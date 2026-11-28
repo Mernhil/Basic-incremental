@@ -10,6 +10,7 @@ export const RAIDS_COPY = {
   noBest: 'No score yet',
   best: (score: string, share: string, rank: number, of: number) =>
     `Best ${score} (${share}), rank ${rank} of ${of}`,
+  loadout: 'Raid loadout',
   fight: 'Fight',
   fightAgain: 'Fight again',
   ladder: 'Ladder',

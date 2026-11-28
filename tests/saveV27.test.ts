@@ -333,8 +333,13 @@ describe('v26 -> v27 (the table update)', () => {
     const prestige = raided['prestige'] as { shop: Record<string, number> };
     raided['prestige'] = { ...prestige, runFloors: {} };
     // format 47 only sets autoChallenge, which this comparison leaves out; format 48 adds the arena
+    // format 52: Raids and Arena start as a copy of the team, and so does an empty Training team
+    const rc = raided['cards'] as { loadouts: { fighting: { slots: unknown[] } } };
+    const team = rc.loadouts.fighting.slots;
     expect(again).toEqual({
       ...raided,
+      cards: { ...rc, modes: { raids: { slots: team }, arena: { slots: team } } },
+      dummy: { ...(raided['dummy'] as object), team },
       arena: initialArena(),
       bossHp: null,
       activeDungeonId: 'mossy_cellar',

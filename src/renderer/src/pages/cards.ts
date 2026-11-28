@@ -4,13 +4,16 @@ import {
   buyHeirloomNode,
   heirloomEntry,
   heirloomTreeInfo,
+  LOADOUT_MODES,
   respecHeirloomTree,
   resolveCard,
   TIER_LABELS,
   type GameState,
   type HeirloomTreeInfo,
+  type LoadoutMode,
   type TierUp,
 } from '../../../game';
+import { takeLoadoutRequest } from './loadoutMode';
 import { COPY } from '../copy';
 import { frame, h } from '../shell/shell';
 import { attachTooltip, hide as hideTip, tipTable } from '../shell/tooltip';
@@ -118,6 +121,8 @@ export function createCardsPage(
 
   // ---- view state ----
   let tab: Tab = 'collection';
+  /** The mode whose loadout the Loadouts tab shows and edits (view state only). */
+  let mode: LoadoutMode = 'dungeons';
   let jobFilter: Job | null = null;
   let readyOnly = false;
   let roleFilter: 'tank' | 'dps' | 'support' | null = null;
@@ -1053,7 +1058,7 @@ export function createCardsPage(
         if (!usable) return;
         const key = `slot-${lo.job}-${slot}`;
         pick = null;
-        act(model.place(ctx.state(), slot, c.id), key);
+        act(model.place(ctx.state(), slot, c.id, mode), key);
       });
       const note = h('span', 'cp-pick__note bi-num', COPY.cards.pickCost(c.cost));
       li.append(b, note);
@@ -1066,6 +1071,30 @@ export function createCardsPage(
   }
 
   // ---- loadouts ----
+  /** One tab per mode: Dungeons, Raids, Arena, Training (DESIGN.md section 2, A loadout per mode). */
+  function modeTabs(): HTMLElement {
+    const bar = h('div', 'cp-tabs cp-tabs--modes');
+    bar.setAttribute('role', 'tablist');
+    bar.setAttribute('aria-label', COPY.cards.modes);
+    for (const m of LOADOUT_MODES) {
+      const b = h('button', 'cp-tab', COPY.cards.modeName[m]);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(m === mode));
+      b.tabIndex = m === mode ? 0 : -1;
+      b.dataset.key = `mode-${m}`;
+      b.addEventListener('click', () => {
+        if (m === mode) return;
+        mode = m;
+        pick = null;
+        message = '';
+        build(`mode-${m}`);
+      });
+      bar.append(b);
+    }
+    return bar;
+  }
+
   function loadouts(state: GameState, entries: CardEntry[]): HTMLElement {
     const wrap = h('div', 'cp-loadouts');
     const head = h('div', 'cp-head');
@@ -1074,10 +1103,12 @@ export function createCardsPage(
     const byId = new Map(entries.map((e) => [e.id, e]));
     // Only fighting has a loadout; logging and mining cards work on the Production page.
     for (const job of ['fighting'] as const) {
-      const lo = model.loadout(state, job);
-      const { el, body } = frame(COPY.cards.jobLoadout(JOB_NAMES[job]));
+      const lo = model.loadout(state, job, mode);
+      const { el, body } = frame(COPY.cards.modeLoadout[mode]);
       el.classList.add('cp-job');
       el.dataset['deal'] = '';
+      el.dataset['mode'] = mode;
+      body.append(modeTabs(), h('p', 'cp-mode-about', COPY.cards.modeAbout[mode]));
       const meter = h('div', 'cp-level');
       const row = h('div', 'cp-level__row');
       row.append(
@@ -1161,7 +1192,7 @@ export function createCardsPage(
           rm.dataset.key = `rm-${job}-${i}`;
           rm.setAttribute('aria-label', `${COPY.cards.remove}: ${e.name}`);
           rm.addEventListener('click', () =>
-            act(model.remove(ctx.state(), e.id), `slot-${job}-${i}`),
+            act(model.removeAt(ctx.state(), i, mode), `slot-${job}-${i}`),
           );
           buttons.append(details, rm);
           // the label sits under the card: the card's crest covers the space above it
@@ -1187,22 +1218,23 @@ export function createCardsPage(
       enableLoadoutDrag({
         root: el,
         check: (id, slot) => {
-          const r = model.place(ctx.state(), slot, id);
+          const r = model.place(ctx.state(), slot, id, mode);
           return r.ok ? null : r.reason;
         },
         drop: (id, slot) => {
           pick = null;
-          act(model.place(ctx.state(), slot, id), `slot-${job}-${slot}`);
+          act(model.place(ctx.state(), slot, id, mode), `slot-${job}-${slot}`);
         },
         refuse: (reason) => act({ ok: false, reason }),
         dropOut: (id, slot) => {
           pick = null;
-          act(model.remove(ctx.state(), id), `slot-${job}-${slot}`);
+          act(model.removeAt(ctx.state(), slot, mode), `slot-${job}-${slot}`);
         },
       });
       wrap.append(el);
     }
-    wrap.append(teamsPanel(teamRows(state, content)));
+    // the team each dungeon remembers belongs to the Dungeons mode only
+    if (mode === 'dungeons') wrap.append(teamsPanel(teamRows(state, content)));
     return wrap;
   }
 
@@ -1238,6 +1270,14 @@ export function createCardsPage(
       switchTab(next, job);
     },
     opened(from) {
+      // the Raids and Arena screens open this page on their own loadout
+      const wanted = takeLoadoutRequest();
+      if (wanted) {
+        mode = wanted;
+        tab = 'loadouts';
+        pick = null;
+        build(undefined, true);
+      }
       // the grid's cards are dealt out of the pile, after the toolbar and the detail panel (motion E)
       const body = page.parentElement;
       if (!body) return;

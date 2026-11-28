@@ -4,6 +4,7 @@ import {
   ascensionMultiplier,
   ascensionPreview,
   buyStarlightItem,
+  CURRENT_SAVE_VERSION,
   collectModifiers,
   createSaveText,
   Decimal,
@@ -301,7 +302,7 @@ describe('save format 46', () => {
 
   it('loads at the current version with the new fields', () => {
     const text = createSaveText(freshState(), 1);
-    expect(JSON.parse(text).version).toBe(51);
+    expect(JSON.parse(text).version).toBe(CURRENT_SAVE_VERSION);
     expect(readSave(text, content).state.prestige.runFloors).toEqual({});
   });
 });

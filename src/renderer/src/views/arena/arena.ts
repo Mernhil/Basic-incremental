@@ -18,6 +18,7 @@ import { fmt } from '../../settings/numberFormat';
 import { h } from '../../shell/shell';
 import type { TableContext, ViewApi, ViewHandle } from '../../table/contract';
 import { coinHtml, shopCards } from '../../ui/shopCards';
+import { requestLoadoutMode } from '../../pages/loadoutMode';
 import { createDuelShow, type DuelBox, type DuelShow } from './duelShow';
 import { ARENA_COPY as T } from './copy';
 import {
@@ -481,6 +482,16 @@ export function createArenaView(host: HTMLElement, ctx: TableContext, api: ViewA
     tabs.replaceChildren(
       tabButton(T.tabArena, tab === 'arena', () => go('arena'), 'arena-tab'),
       tabButton(T.tabShop, tab === 'shop', () => go('shop'), 'arena-shop-tab'),
+      // the arena has a loadout of its own (DESIGN.md section 2, A loadout per mode)
+      tabButton(
+        T.loadout,
+        false,
+        () => {
+          requestLoadoutMode('arena');
+          ctx.open('cards');
+        },
+        'arena-loadout',
+      ),
     );
   }
 
@@ -502,7 +513,7 @@ export function createArenaView(host: HTMLElement, ctx: TableContext, api: ViewA
       tab,
       whole,
       state.arena,
-      state.cards.loadouts.fighting.slots,
+      state.cards.modes.arena.slots,
       state.prestigeCount,
       state.clearedDungeons.length,
       today(),

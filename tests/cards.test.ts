@@ -658,6 +658,10 @@ describe('saving cards (save format v5)', () => {
     // an old save has no positions: its lone card is placed in the front row
     const fresh = freshState();
     fresh.cards.loadouts.fighting.slots = [null, 'ember_squire', null, null];
+    fresh.cards.modes = {
+      raids: { slots: [null, 'ember_squire', null, null] },
+      arena: { slots: [null, 'ember_squire', null, null] },
+    };
     expect(serializeState(loaded).cards).toEqual(serializeState(fresh).cards);
   });
 });

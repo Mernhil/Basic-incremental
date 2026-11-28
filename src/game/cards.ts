@@ -486,6 +486,10 @@ export function arrangeSavedFormations(state: GameState, content: Content): void
     return owned ? cardHealth(content, id, owned) : new Decimal(0);
   };
   state.cards.loadouts.fighting = arrangeFormation(state.cards.loadouts.fighting, healthOf);
+  state.cards.modes.raids = arrangeFormation(state.cards.modes.raids, healthOf);
+  state.cards.modes.arena = arrangeFormation(state.cards.modes.arena, healthOf);
+  // an old save's Training team is a copy of the fighting one (format 52): same formation
+  state.dummy.team = arrangeFormation({ slots: state.dummy.team }, healthOf).slots;
   for (const [id, preset] of Object.entries(state.presets.dungeons)) {
     state.presets.dungeons[id] = arrangeFormation(preset, healthOf);
   }

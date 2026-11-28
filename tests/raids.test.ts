@@ -34,6 +34,11 @@ function teamOf(ids: string[], open = true): GameState {
   state.cards.loadouts.fighting = {
     slots: [ids[0] ?? null, ids[1] ?? null, ids[2] ?? null, ids[3] ?? null],
   };
+  // Raids and Arena fight with their own loadout (a loadout per mode): the same team here.
+  state.cards.modes = {
+    raids: { slots: [...state.cards.loadouts.fighting.slots] },
+    arena: { slots: [...state.cards.loadouts.fighting.slots] },
+  };
   return state;
 }
 const mods = (s: GameState) => collectModifiers(s, content);
@@ -122,6 +127,7 @@ describe('opening and tries', () => {
     const s = freshState();
     s.prestigeCount = 1;
     s.cards.loadouts.fighting = { slots: [null, null, null, null] };
+    s.cards.modes.raids = { slots: [null, null, null, null] };
     expect(tryRaid(s, content, mods(s), 'tide_queen', TODAY)).toEqual({
       ok: false,
       reason: 'no-team',
