@@ -1,4 +1,5 @@
 import { loadContent, type Content } from '../src/data';
+import kitEffectsBefore from './fixtures/kitEffectsBeforeFightRework.json';
 import {
   createInitialState,
   Decimal,
@@ -98,6 +99,67 @@ function pinNoElements(bundled: Content): Content {
 }
 
 /**
+ * The fight rework's numbers (DESIGN.md §2 Fights last and matter) switched off: enemies keep their
+ * HP and pay, nothing blocks a hit and a hit taken fills no gauge, so rule tests count exact
+ * damage. The fight-rework tests use the real `loadContent()`.
+ */
+function pinNoFightRework(bundled: Content): Content {
+  const one = { wave: 1, miniboss: 1, boss: 1 };
+  const fight = {
+    ...bundled.combat.fight,
+    takenFill: 0,
+    enemyReduction: { wave: 0, miniboss: 0, boss: 0 },
+    hpScale: one,
+    rewardScale: one,
+  };
+  const reduction = {
+    ...bundled.cardRules.reduction,
+    role: { tank: 0, dps: 0, support: 0 },
+  };
+  // The moves are what they were before the rework: one effect on the skill from Bronze, one on
+  // the ultimate from Silver (a support's heal at every tier), no trigger, no chain, no stronger
+  // hit or heal. The ladder tests use the real `loadContent()`.
+  const none = { skill: [], ult: [] };
+  const kits = Object.fromEntries(
+    Object.entries(bundled.moves.kits).map(([k, kit]) => {
+      const old = kitEffectsBefore[k as keyof typeof kitEffectsBefore];
+      const support = kit.ult.strike === 0;
+      const at = (
+        skill: boolean,
+        ult: boolean,
+      ): Content['moves']['kits']['sword']['ladder']['wood'] => ({
+        skill: skill ? (old.skill as never) : [],
+        ult: ult || support ? (old.ult as never) : [],
+      });
+      const ladder = {
+        wood: at(false, false),
+        bronze: at(true, false),
+        silver: at(true, true),
+        gold: at(true, true),
+        prismatic: at(true, true),
+      };
+      return [k, { ...kit, ladder, trigger: none, chain: none }];
+    }),
+  ) as unknown as Content['moves']['kits'];
+  const tiers = Object.fromEntries(
+    Object.entries(bundled.moves.tiers).map(([t, v]) => [t, { ...v, strike: 1 }]),
+  ) as unknown as Content['moves']['tiers'];
+  return {
+    ...bundled,
+    combat: {
+      ...bundled.combat,
+      fight,
+      challenge: {
+        ...bundled.combat.challenge,
+        timerSeconds: { wave: 30, miniboss: 45, boss: 60 },
+      },
+    },
+    cardRules: { ...bundled.cardRules, reduction },
+    moves: { ...bundled.moves, kits, tiers, healPower: 1 },
+  };
+}
+
+/**
  * The numbers the rule tests were written against, pinned so the balance run (DESIGN.md §14) can
  * tune them without moving those tests: the Mossy Cellar's boss (12,900 HP, 15 damage every 3 s,
  * purses of 1,000 to 1,500), the wave and mini-boss shares of the floors, Hard and Nightmare at a thousand times the tier below (purses half as
@@ -161,7 +223,9 @@ function pinRuleNumbers(bundled: Content): Content {
 
 /** The pinned content with the shipped floors of every dungeon back in. */
 export const floorsContent: Content = pinRuleNumbers(
-  pinNoElements(pinStarBar(pinProductionRates(loadContent({ uiLooksVaulted: false })))),
+  pinNoFightRework(
+    pinNoElements(pinStarBar(pinProductionRates(loadContent({ uiLooksVaulted: false })))),
+  ),
 );
 
 export const content: Content = pinOneFloor(floorsContent);

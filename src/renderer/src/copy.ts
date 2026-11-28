@@ -1791,7 +1791,6 @@ export const COPY = {
     ultSupportPlain: 'On a full gauge',
     closed: 'Not opened yet: open it with Cores.',
     noSlot: (tier: string) => `No skill at this tier: weapons have one from ${tier} up.`,
-    ultEffectsLater: 'Its effects come from Silver up.',
     open: 'Open skill',
     openFor: 'Open the skill for',
     short: 'Not enough Cores yet.',
@@ -1833,6 +1832,16 @@ export const COPY = {
         `Regen: ${who} gets back ${p} of max health a second ${lasts}`,
       shield: (who: string, p: string) => `Shield: ${who} gets a shield of ${p} of max health`,
       drain: (who: string, p: string) => `Drain: ${who} heals ${p} of the damage`,
+      ward: (who: string, p: string, lasts: string) =>
+        `Ward: ${who} takes ${p} less damage ${lasts}`,
     },
+    /** What an effect waits for, and how it grows (the skill ladder, user 2026-11-28). */
+    when: {
+      debuffed: 'while the enemy is under a debuff',
+      'below-half': 'while the enemy is below half health',
+      front: 'in the front row',
+      back: 'in the back row',
+    },
+    stacks: (p: string) => `grows up to ${p} more over the fight`,
   },
 } as const;

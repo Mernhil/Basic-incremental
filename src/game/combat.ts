@@ -457,6 +457,8 @@ export interface FightStage {
   intervalSeconds: number;
   /** What the difficulty multiplies the drops, the wage and card XP by. */
   scale: DifficultyScale;
+  /** What a kill's XP is multiplied by, as its HP is (the XP a second needs no such factor). */
+  killPay: number;
 }
 
 /**
@@ -488,8 +490,14 @@ function stageOf(
 ): FightStage {
   const spec = floorSpec(content, dungeon, difficulty, floor);
   let upto = new Decimal(0);
+  // Fights last (the fight rework, user 2026-11-28): the floor's HP grows by its kind's factor and
+  // by what the enemy blocks, and each kill pays the same factor more, so the pay a minute holds.
+  const fight = content.combat.fight;
+  const hpFactor = fight.hpScale[spec.kind] / (1 - fight.enemyReduction[spec.kind] / 100);
+  // what the enemy blocks is paid back too, so a kill pays as much as the HP it asks for
+  const pay = fight.rewardScale[spec.kind] / (1 - fight.enemyReduction[spec.kind] / 100);
   const enemies = spec.enemies.map((enemy): StageEnemy => {
-    const hp = enemyMaxHp(dungeon, enemy.hp, modifiers);
+    const hp = enemyMaxHp(dungeon, enemy.hp, modifiers).mul(hpFactor);
     upto = upto.add(hp);
     return { ...enemy, hp, upto };
   });
@@ -504,7 +512,12 @@ function stageOf(
     hp: upto,
     attack,
     intervalSeconds: spec.intervalSeconds,
-    scale: spec.scale,
+    scale: {
+      ...spec.scale,
+      purse: spec.scale.purse * pay,
+      material: spec.scale.material * pay,
+    },
+    killPay: pay,
   };
 }
 
@@ -1116,8 +1129,12 @@ export function loadoutHealth(
   const ko = state.combat.knockoutSeconds;
   const current = ko > 0 ? new Decimal(0) : teamHealthLeft(state, team);
   const stage = dungeon ? fightStage(state, content, dungeon.id, modifiers) : null;
+  const hit = enemyTarget(state, team);
   const incoming = stage
-    ? stage.attack.mul(weakenFactor(state, team)).div(stage.intervalSeconds)
+    ? stage.attack
+        .mul(weakenFactor(state, team))
+        .mul(1 - (hit?.reduction ?? 0))
+        .div(stage.intervalSeconds)
     : new Decimal(0);
   return { max, current, knockoutSeconds: ko, incoming };
 }
@@ -1149,10 +1166,14 @@ export function bossAttackView(
     : null;
   if (!stage || state.combat.knockoutSeconds > 0) return null;
   const team = buildTeam(state, content, modifiers, stage.dungeon.id);
-  if (!enemyTarget(state, team)) return null;
+  const hit = enemyTarget(state, team);
+  if (!hit) return null;
   const pattern = content.combat.bossPattern;
   const interval = stage.intervalSeconds;
-  const damages = attackDamages(stage.attack.mul(weakenFactor(state, team)), pattern);
+  const damages = attackDamages(
+    stage.attack.mul(weakenFactor(state, team)).mul(1 - hit.reduction),
+    pattern,
+  );
   if (damages.normal.lte(0)) return null;
   const clock = fightClock(state);
   const landed = bossAttacksBy(clock, interval);
@@ -1219,7 +1240,7 @@ export function survivalSeconds(
   const view: Damaged = { combat: { cardDamage: {}, cardsOut: [] } };
   let attacks = 0;
   for (let target = enemyTarget(view, team); target; target = enemyTarget(view, team)) {
-    const hit = normal.mul(weakenFactor(view, team));
+    const hit = normal.mul(weakenFactor(view, team)).mul(1 - target.reduction);
     attacks += meanAttacksToKnockout(target.maxHealth, hit, pattern);
     knockOut(view, target);
   }
@@ -1653,6 +1674,8 @@ function fightDungeon(
     const target = enemyTarget(next, team);
     const interval = stage.intervalSeconds;
     const normal = stage.attack.mul(weakenFactor(next, team));
+    // What lands on the card being hit: its damage reduction takes its share off.
+    const normalT = target ? normal.mul(1 - target.reduction) : normal;
     // The boss's abilities (DESIGN.md §6 Boss abilities): their attacks hit other cards
     // (one that would hit the card the enemy is hitting anyway is just another light attack)
     const abilities = abilitiesFor(
@@ -1672,7 +1695,7 @@ function fightDungeon(
           const k = hit.last - i * hit.ability.every;
           const weight = i < picks - 1 ? 1 : hit.count - (picks - 1);
           for (const card of abilityTargets(next, team, hit.ability, k)) {
-            const damage = each.mul(weight);
+            const damage = each.mul(weight).mul(1 - card.reduction);
             hurt(card, damage);
             pushBossAttack(report.bossAttacks, {
               dungeon: dungeon.id,
@@ -1695,7 +1718,7 @@ function fightDungeon(
         }
       }
     };
-    const attacked = target !== null && normal.gt(0);
+    const attacked = target !== null && normalT.gt(0);
     const lastCard =
       attacked && team.filter((c) => c.maxHealth.gt(0) && isStanding(next, c)).length === 1;
     // A healer's signature changes the health: it ends the span.
@@ -1708,7 +1731,7 @@ function fightDungeon(
       ? Decimal.max(target.maxHealth.sub(damageTaken(next, target.id)), 0)
       : new Decimal(0);
     const lethal = attacked
-      ? lethalBossAttack(frontLeft, normal, done, pattern, abilities)
+      ? lethalBossAttack(frontLeft, normalT, done, pattern, abilities)
       : Infinity;
     const falls = lethal <= last;
     const untilDown = falls ? Math.min(segment, Math.max(0, lethal * interval - clock)) : segment;
@@ -1727,7 +1750,7 @@ function fightDungeon(
       if (!attacked) return true;
       // The team lands `hitsPerClear` hits at least as fast as its fastest card alone.
       const perClear = Math.ceil((hitsPerClear * fastest) / interval) + 1;
-      const worst = normal.mul(
+      const worst = normalT.mul(
         perClear * pattern.lightMultiplier +
           Math.ceil(perClear / pattern.attacksPerCycle) * pattern.slamMultiplier,
       );
@@ -1806,7 +1829,7 @@ function fightDungeon(
           dungeon.id,
           done,
           end,
-          normal,
+          normalT,
           interval,
           pattern,
           false,
@@ -1816,7 +1839,7 @@ function fightDungeon(
         // Each clear refilled the health: only the attacks since the last one are still on it.
         const since =
           clears > 0 ? Math.max(done, bossAttacksBy(clock + toLastClear, interval)) : done;
-        hurt(target!, bossDamageBetween(since, end, normal, pattern, abilities));
+        hurt(target!, bossDamageBetween(since, end, normalT, pattern, abilities));
         abilityStrikes(since, end);
       }
       settled = Math.max(done, end);
@@ -1840,14 +1863,14 @@ function fightDungeon(
           dungeon.id,
           done,
           landed,
-          normal,
+          normalT,
           interval,
           pattern,
           false,
           target!.id,
           abilities,
         );
-        hurt(target!, bossDamageBetween(done, landed, normal, pattern, abilities));
+        hurt(target!, bossDamageBetween(done, landed, normalT, pattern, abilities));
         abilityStrikes(done, landed);
       }
       const from = clock;
@@ -1870,14 +1893,14 @@ function fightDungeon(
     pass(untilDown);
     if (!falls) {
       if (attacked) {
-        hurt(target!, bossDamageBetween(done, last, normal, pattern, abilities));
+        hurt(target!, bossDamageBetween(done, last, normalT, pattern, abilities));
         abilityStrikes(done, last);
         recordBossAttacks(
           report,
           dungeon.id,
           done,
           last,
-          normal,
+          normalT,
           interval,
           pattern,
           false,
@@ -1896,7 +1919,7 @@ function fightDungeon(
       dungeon.id,
       done,
       lethal,
-      normal,
+      normalT,
       interval,
       pattern,
       lastCard,
@@ -2180,7 +2203,7 @@ function killEnemies(
   grantAccountXp(
     state,
     content,
-    killXp(content, dungeon.tier).mul(worth * slow),
+    killXp(content, dungeon.tier).mul(worth * stage.killPay * slow),
     modifiers,
     'fighting',
   );
@@ -2188,7 +2211,9 @@ function killEnemies(
     state,
     content,
     'fighting',
-    fightingXpPerKill(content, dungeon, modifiers).mul(worth * stage.scale.xp * slow),
+    fightingXpPerKill(content, dungeon, modifiers).mul(
+      worth * stage.killPay * stage.scale.xp * slow,
+    ),
   );
 }
 

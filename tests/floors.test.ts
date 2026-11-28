@@ -311,9 +311,9 @@ describe('farming and Challenge (DESIGN.md §6)', () => {
     expect(state.combat.knockoutSeconds).toBe(0);
   });
 
-  it('times a Challenge by what its floor holds: 30 s a wave, 45 s a mini-boss, 60 s a boss', () => {
+  it('times a Challenge by what its floor holds: 45 s a wave, 90 s a mini-boss, 120 s a boss', () => {
     expect(rawCombat.challenge).toEqual({
-      timerSeconds: { wave: 30, miniboss: 45, boss: 60 },
+      timerSeconds: { wave: 45, miniboss: 90, boss: 120 },
       autoWaitSeconds: 60,
     });
     const timer = (dungeonId: string, floor: number): number | undefined => {

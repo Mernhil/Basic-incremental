@@ -1,54 +1,54 @@
 {
-  "$comment": "Three attacks per card (DESIGN.md section 2): the kits of Wood to Prismatic, the element and side layers of T6 and Heirloom cards, and each T6 and Heirloom card's named moves. Every number is a placeholder tuned with the sim. Source: design/moveset-2026-11-22.json, approved by the user 2026-11-22.",
+  "$comment": "Three attacks per card (DESIGN.md section 2): the kits of Wood to Prismatic, the element and side layers of T6 and Heirloom cards, and each T6 and Heirloom card's named moves. Every number is a placeholder tuned with the sim. Source: design/moveset-2026-11-22.json, approved by the user 2026-11-22. Fight rework 2026-11-28: each kit carries its ladder (the effects of the skill and the ultimate at each tier), the T6 trigger and the Heirloom chain; healPower, conditions and stackAverage are placeholders tuned with the sim.",
   "tiers": {
     "wood": {
       "skill": false,
-      "ultEffects": false,
       "every": 1,
       "seconds": 1,
-      "ultEffect": 1
+      "ultEffect": 1,
+      "strike": 1
     },
     "bronze": {
       "skill": true,
-      "ultEffects": false,
       "every": 1,
       "seconds": 1,
-      "ultEffect": 1
+      "ultEffect": 1,
+      "strike": 1.05
     },
     "silver": {
       "skill": true,
-      "ultEffects": true,
       "every": 1,
       "seconds": 1,
-      "ultEffect": 1
+      "ultEffect": 1,
+      "strike": 1.1
     },
     "gold": {
       "skill": true,
-      "ultEffects": true,
       "every": 0.8,
       "seconds": 1.5,
-      "ultEffect": 1
+      "ultEffect": 1,
+      "strike": 1.25
     },
     "prismatic": {
       "skill": true,
-      "ultEffects": true,
       "every": 0.8,
       "seconds": 1.5,
-      "ultEffect": 1.5
+      "ultEffect": 1.5,
+      "strike": 1.45
     },
     "mythic": {
       "skill": true,
-      "ultEffects": true,
       "every": 0.8,
       "seconds": 1.5,
-      "ultEffect": 1.5
+      "ultEffect": 1.5,
+      "strike": 1.7
     },
     "heirloom": {
       "skill": true,
-      "ultEffects": true,
       "every": 0.8,
       "seconds": 1.5,
-      "ultEffect": 1.5
+      "ultEffect": 1.5,
+      "strike": 2
     }
   },
   "unlock": {
@@ -112,25 +112,136 @@
       "skill": {
         "name": "Cross Cut",
         "every": 10,
-        "strike": 2,
-        "effects": [
-          {
-            "kind": "rally",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 5
-          }
-        ]
+        "strike": 2
       },
       "ult": {
         "name": "Cleave",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "haste",
+              "on": "self",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "rally",
+              "on": "self",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "haste",
+              "on": "self",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "rally",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "haste",
+              "on": "team",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "rally",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "haste",
+              "on": "team",
+              "value": 0.15,
+              "seconds": 6
+            },
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 3
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "rally",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 5,
+              "stacks": 1
+            }
+          ],
+          "ult": [
+            {
+              "kind": "haste",
+              "on": "team",
+              "value": 0.15,
+              "seconds": 6
+            },
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.12,
+              "seconds": 6,
+              "when": "debuffed"
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
           {
-            "kind": "haste",
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 2
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "mark",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 6
+          }
+        ],
+        "ult": [
+          {
+            "kind": "rally",
             "on": "team",
             "value": 0.15,
-            "seconds": 6
+            "seconds": 6,
+            "when": "debuffed"
           }
         ]
       }
@@ -139,24 +250,138 @@
       "skill": {
         "name": "Heavy Swing",
         "every": 12,
-        "strike": 2.5,
-        "effects": [
-          {
-            "kind": "shield",
-            "on": "self",
-            "value": 0.15
-          }
-        ]
+        "strike": 2.5
       },
       "ult": {
         "name": "Sunder",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "shield",
+              "on": "self",
+              "value": 0.15
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "ward",
+              "on": "row",
+              "value": 0.08,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "shield",
+              "on": "self",
+              "value": 0.15
+            },
+            {
+              "kind": "ward",
+              "on": "self",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "ward",
+              "on": "row",
+              "value": 0.1,
+              "seconds": 5,
+              "stacks": 1
+            },
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 2,
+              "when": "front"
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            },
+            {
+              "kind": "shield",
+              "on": "team",
+              "value": 0.1
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
           {
-            "kind": "expose",
+            "kind": "charge",
+            "on": "team",
+            "value": 1
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "wound",
             "on": "enemy",
-            "value": 0.15,
+            "value": 0.2,
             "seconds": 6
+          }
+        ],
+        "ult": [
+          {
+            "kind": "execute",
+            "on": "enemy",
+            "value": 0.6,
+            "below": 0.4
           }
         ]
       }
@@ -165,24 +390,141 @@
       "skill": {
         "name": "Crush",
         "every": 12,
-        "strike": 1.8,
-        "effects": [
-          {
-            "kind": "weaken",
-            "on": "enemy",
-            "value": 0.15,
-            "seconds": 6
-          }
-        ]
+        "strike": 1.8
       },
       "ult": {
         "name": "Quake",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 3
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "weaken",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ],
+          "ult": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 3
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "weaken",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ],
+          "ult": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 3
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "weaken",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            },
+            {
+              "kind": "ward",
+              "on": "self",
+              "value": 0.1,
+              "seconds": 6
+            }
+          ],
+          "ult": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 3
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "weaken",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6,
+              "stacks": 1
+            },
+            {
+              "kind": "ward",
+              "on": "row",
+              "value": 0.08,
+              "seconds": 6
+            }
+          ],
+          "ult": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 3,
+              "when": "debuffed"
+            },
+            {
+              "kind": "charge",
+              "on": "team",
+              "value": 2
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
+          {
+            "kind": "shield",
+            "on": "lowest",
+            "value": 0.1
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
           {
             "kind": "stagger",
             "on": "enemy",
-            "value": 3
+            "value": 2
+          }
+        ],
+        "ult": [
+          {
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.2,
+            "seconds": 6
+          },
+          {
+            "kind": "rally",
+            "on": "team",
+            "value": 0.12,
+            "seconds": 6
           }
         ]
       }
@@ -191,23 +533,137 @@
       "skill": {
         "name": "Brace",
         "every": 14,
-        "strike": 1.5,
-        "effects": [
-          {
-            "kind": "shield",
-            "on": "front",
-            "value": 0.12
-          }
-        ]
+        "strike": 1.5
       },
       "ult": {
         "name": "Bulwark Charge",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "shield",
+              "on": "self",
+              "value": 0.15
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "shield",
+              "on": "self",
+              "value": 0.12
+            }
+          ],
+          "ult": [
+            {
+              "kind": "shield",
+              "on": "self",
+              "value": 0.15
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "shield",
+              "on": "front",
+              "value": 0.12
+            }
+          ],
+          "ult": [
+            {
+              "kind": "shield",
+              "on": "team",
+              "value": 0.15
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "shield",
+              "on": "front",
+              "value": 0.12
+            },
+            {
+              "kind": "ward",
+              "on": "front",
+              "value": 0.08,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "shield",
+              "on": "team",
+              "value": 0.15
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "shield",
+              "on": "front",
+              "value": 0.12,
+              "stacks": 1
+            },
+            {
+              "kind": "ward",
+              "on": "front",
+              "value": 0.1,
+              "seconds": 5,
+              "when": "front"
+            }
+          ],
+          "ult": [
+            {
+              "kind": "shield",
+              "on": "team",
+              "value": 0.15
+            },
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
+          {
+            "kind": "heal",
+            "on": "lowest",
+            "value": 0.1
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "ward",
+            "on": "team",
+            "value": 0.1,
+            "seconds": 6
+          }
+        ],
+        "ult": [
           {
             "kind": "shield",
             "on": "team",
-            "value": 0.15
+            "value": 0.2
+          },
+          {
+            "kind": "regen",
+            "on": "team",
+            "value": 0.02,
+            "seconds": 6
           }
         ]
       }
@@ -216,24 +672,125 @@
       "skill": {
         "name": "Pin",
         "every": 10,
-        "strike": 2,
-        "effects": [
-          {
-            "kind": "stagger",
-            "on": "enemy",
-            "value": 1.5
-          }
-        ]
+        "strike": 2
       },
       "ult": {
         "name": "Piercing Lunge",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 1.5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 1.5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 1.5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6
+            },
+            {
+              "kind": "wound",
+              "on": "enemy",
+              "value": 0.2,
+              "seconds": 6
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "stagger",
+              "on": "enemy",
+              "value": 1.5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.15,
+              "seconds": 6,
+              "stacks": 1
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
           {
-            "kind": "expose",
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 2
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "mark",
             "on": "enemy",
-            "value": 0.15,
+            "value": 0.1,
             "seconds": 6
+          }
+        ],
+        "ult": [
+          {
+            "kind": "execute",
+            "on": "enemy",
+            "value": 0.8,
+            "below": 0.35
           }
         ]
       }
@@ -242,23 +799,137 @@
       "skill": {
         "name": "Quick Cut",
         "every": 8,
-        "strike": 1.5,
-        "effects": [
-          {
-            "kind": "charge",
-            "on": "emptiest",
-            "value": 3
-          }
-        ]
+        "strike": 1.5
       },
       "ult": {
         "name": "Flurry",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "wound",
+              "on": "enemy",
+              "value": 0.4,
+              "seconds": 6
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "charge",
+              "on": "self",
+              "value": 3
+            }
+          ],
+          "ult": [
+            {
+              "kind": "wound",
+              "on": "enemy",
+              "value": 0.4,
+              "seconds": 6
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 3
+            }
+          ],
+          "ult": [
+            {
+              "kind": "wound",
+              "on": "enemy",
+              "value": 0.4,
+              "seconds": 6
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 3
+            }
+          ],
+          "ult": [
+            {
+              "kind": "wound",
+              "on": "enemy",
+              "value": 0.4,
+              "seconds": 6
+            },
+            {
+              "kind": "haste",
+              "on": "self",
+              "value": 0.15,
+              "seconds": 6
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 3
+            },
+            {
+              "kind": "haste",
+              "on": "team",
+              "value": 0.08,
+              "seconds": 5,
+              "when": "debuffed"
+            }
+          ],
+          "ult": [
+            {
+              "kind": "wound",
+              "on": "enemy",
+              "value": 0.4,
+              "seconds": 6,
+              "stacks": 1
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
+          {
+            "kind": "charge",
+            "on": "team",
+            "value": 1
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.12,
+            "seconds": 6
+          }
+        ],
+        "ult": [
           {
             "kind": "wound",
             "on": "enemy",
-            "value": 0.4,
+            "value": 0.5,
+            "seconds": 6
+          },
+          {
+            "kind": "focus",
+            "on": "self",
+            "value": 0.2,
             "seconds": 6
           }
         ]
@@ -268,24 +939,130 @@
       "skill": {
         "name": "Harvest",
         "every": 12,
-        "strike": 2,
-        "effects": [
-          {
-            "kind": "drain",
-            "on": "self",
-            "value": 0.3
-          }
-        ]
+        "strike": 2
       },
       "ult": {
         "name": "Reap",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "execute",
+              "on": "enemy",
+              "value": 1,
+              "below": 0.3
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "drain",
+              "on": "self",
+              "value": 0.3
+            }
+          ],
+          "ult": [
+            {
+              "kind": "execute",
+              "on": "enemy",
+              "value": 1,
+              "below": 0.3
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "drain",
+              "on": "self",
+              "value": 0.3
+            }
+          ],
+          "ult": [
+            {
+              "kind": "execute",
+              "on": "enemy",
+              "value": 1,
+              "below": 0.3
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "drain",
+              "on": "self",
+              "value": 0.3
+            }
+          ],
+          "ult": [
+            {
+              "kind": "execute",
+              "on": "enemy",
+              "value": 1,
+              "below": 0.3
+            },
+            {
+              "kind": "drain",
+              "on": "self",
+              "value": 0.2
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "drain",
+              "on": "self",
+              "value": 0.3,
+              "stacks": 1
+            }
+          ],
+          "ult": [
+            {
+              "kind": "execute",
+              "on": "enemy",
+              "value": 1,
+              "below": 0.3,
+              "when": "below-half"
+            },
+            {
+              "kind": "drain",
+              "on": "lowest",
+              "value": 0.2
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
+          {
+            "kind": "heal",
+            "on": "self",
+            "value": 0.08
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "mark",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 6
+          }
+        ],
+        "ult": [
           {
             "kind": "execute",
             "on": "enemy",
-            "value": 1,
-            "below": 0.3
+            "value": 1.2,
+            "below": 0.4
           }
         ]
       }
@@ -294,25 +1071,136 @@
       "skill": {
         "name": "Aimed Shot",
         "every": 10,
-        "strike": 2.2,
-        "effects": [
-          {
-            "kind": "focus",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 5
-          }
-        ]
+        "strike": 2.2
       },
       "ult": {
         "name": "Volley",
-        "strike": 1,
-        "effects": [
+        "strike": 1
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "focus",
+              "on": "self",
+              "value": 1,
+              "seconds": 1
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "focus",
+              "on": "self",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "focus",
+              "on": "self",
+              "value": 1,
+              "seconds": 1
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "focus",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "focus",
+              "on": "self",
+              "value": 1,
+              "seconds": 1
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "focus",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 5
+            },
+            {
+              "kind": "haste",
+              "on": "self",
+              "value": 0.1,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "focus",
+              "on": "self",
+              "value": 1,
+              "seconds": 1
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "focus",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 5,
+              "stacks": 1
+            }
+          ],
+          "ult": [
+            {
+              "kind": "focus",
+              "on": "self",
+              "value": 1,
+              "seconds": 1
+            },
+            {
+              "kind": "expose",
+              "on": "enemy",
+              "value": 0.12,
+              "seconds": 6,
+              "when": "below-half"
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
+          {
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 2
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "mark",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 6
+          }
+        ],
+        "ult": [
           {
             "kind": "focus",
-            "on": "self",
-            "value": 1,
-            "seconds": 1
+            "on": "team",
+            "value": 0.2,
+            "seconds": 6
           }
         ]
       }
@@ -321,24 +1209,140 @@
       "skill": {
         "name": "Renew",
         "every": 10,
-        "strike": 1,
-        "effects": [
-          {
-            "kind": "regen",
-            "on": "team",
-            "value": 0.02,
-            "seconds": 5
-          }
-        ]
+        "strike": 1
       },
       "ult": {
         "name": "Mend",
-        "strike": 0,
-        "effects": [
+        "strike": 0
+      },
+      "ladder": {
+        "wood": {
+          "skill": [],
+          "ult": [
+            {
+              "kind": "heal",
+              "on": "self",
+              "value": 0.3
+            }
+          ]
+        },
+        "bronze": {
+          "skill": [
+            {
+              "kind": "regen",
+              "on": "self",
+              "value": 0.02,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "heal",
+              "on": "self",
+              "value": 0.3
+            }
+          ]
+        },
+        "silver": {
+          "skill": [
+            {
+              "kind": "regen",
+              "on": "team",
+              "value": 0.02,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "heal",
+              "on": "team",
+              "value": 0.3
+            }
+          ]
+        },
+        "gold": {
+          "skill": [
+            {
+              "kind": "regen",
+              "on": "team",
+              "value": 0.02,
+              "seconds": 5
+            }
+          ],
+          "ult": [
+            {
+              "kind": "heal",
+              "on": "team",
+              "value": 0.3
+            },
+            {
+              "kind": "ward",
+              "on": "team",
+              "value": 0.08,
+              "seconds": 5
+            }
+          ]
+        },
+        "prismatic": {
+          "skill": [
+            {
+              "kind": "regen",
+              "on": "team",
+              "value": 0.02,
+              "seconds": 5,
+              "stacks": 1
+            },
+            {
+              "kind": "charge",
+              "on": "emptiest",
+              "value": 2,
+              "when": "back"
+            }
+          ],
+          "ult": [
+            {
+              "kind": "heal",
+              "on": "team",
+              "value": 0.3
+            },
+            {
+              "kind": "ward",
+              "on": "team",
+              "value": 0.08,
+              "seconds": 5
+            }
+          ]
+        }
+      },
+      "trigger": {
+        "skill": [
+          {
+            "kind": "charge",
+            "on": "team",
+            "value": 1
+          }
+        ],
+        "ult": []
+      },
+      "chain": {
+        "skill": [
+          {
+            "kind": "shield",
+            "on": "team",
+            "value": 0.1
+          }
+        ],
+        "ult": [
           {
             "kind": "heal",
             "on": "team",
-            "value": 0.3
+            "value": 0.2
+          },
+          {
+            "kind": "rally",
+            "on": "team",
+            "value": 0.12,
+            "seconds": 6
           }
         ]
       }
@@ -1281,9 +2285,10 @@
       "extra": {
         "skill": [
           {
-            "kind": "charge",
-            "on": "team",
-            "value": 1
+            "kind": "ward",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 0
           }
         ]
       },
@@ -1378,12 +2383,12 @@
       "skill": "Volley Opener",
       "ult": "Victor's Salvo",
       "extra": {
-        "skill": [
+        "ult": [
           {
-            "kind": "focus",
+            "kind": "ward",
             "on": "team",
-            "value": 0.1,
-            "seconds": 10
+            "value": 0.12,
+            "seconds": 8
           }
         ]
       }
@@ -1392,12 +2397,11 @@
       "skill": "Pit Thrust",
       "ult": "Arena Impale",
       "extra": {
-        "ult": [
+        "skill": [
           {
-            "kind": "wound",
-            "on": "enemy",
-            "value": 0.2,
-            "seconds": 6
+            "kind": "charge",
+            "on": "team",
+            "value": 2
           }
         ]
       }
@@ -1408,10 +2412,9 @@
       "extra": {
         "ult": [
           {
-            "kind": "rally",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 5
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 5
           }
         ]
       }
@@ -1422,9 +2425,10 @@
       "extra": {
         "skill": [
           {
-            "kind": "shield",
+            "kind": "haste",
             "on": "self",
-            "value": 0.075
+            "value": 0.2,
+            "seconds": 0
           }
         ]
       }
@@ -1433,11 +2437,12 @@
       "skill": "Root Cleave",
       "ult": "Titan's Fall",
       "extra": {
-        "skill": [
+        "ult": [
           {
-            "kind": "shield",
-            "on": "self",
-            "value": 0.075
+            "kind": "rally",
+            "on": "team",
+            "value": 0.2,
+            "seconds": 10
           }
         ]
       }
@@ -1446,12 +2451,12 @@
       "skill": "Stone Hew",
       "ult": "Quarry Quake",
       "extra": {
-        "ult": [
+        "skill": [
           {
-            "kind": "weaken",
-            "on": "enemy",
-            "value": 0.1,
-            "seconds": 3
+            "kind": "focus",
+            "on": "self",
+            "value": 0.25,
+            "seconds": 0
           }
         ]
       }
@@ -1462,10 +2467,10 @@
       "extra": {
         "ult": [
           {
-            "kind": "regen",
-            "on": "team",
-            "value": 0.01,
-            "seconds": 5
+            "kind": "wound",
+            "on": "enemy",
+            "value": 0.35,
+            "seconds": 8
           }
         ]
       }
@@ -1474,12 +2479,12 @@
       "skill": "Cinder Flick",
       "ult": "Tyrant's Ash",
       "extra": {
-        "ult": [
+        "skill": [
           {
-            "kind": "rally",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 6
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.2,
+            "seconds": 5
           }
         ]
       }
@@ -1490,10 +2495,10 @@
       "extra": {
         "ult": [
           {
-            "kind": "execute",
+            "kind": "weaken",
             "on": "enemy",
-            "value": 0.2,
-            "below": 0.4
+            "value": 0.25,
+            "seconds": 8
           }
         ]
       }
@@ -1502,12 +2507,12 @@
       "skill": "Pyre Ward",
       "ult": "Tyrant's Blaze",
       "extra": {
-        "ult": [
+        "skill": [
           {
-            "kind": "rally",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 5
+            "kind": "regen",
+            "on": "self",
+            "value": 0.03,
+            "seconds": 0
           }
         ]
       }
@@ -1516,12 +2521,11 @@
       "skill": "Tide Shot",
       "ult": "Queen's Flood",
       "extra": {
-        "skill": [
+        "ult": [
           {
-            "kind": "focus",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 10
+            "kind": "shield",
+            "on": "front",
+            "value": 0.2
           }
         ]
       }
@@ -1530,12 +2534,11 @@
       "skill": "Trident Jab",
       "ult": "Tidal Spear",
       "extra": {
-        "ult": [
+        "skill": [
           {
-            "kind": "wound",
-            "on": "enemy",
-            "value": 0.2,
-            "seconds": 6
+            "kind": "heal",
+            "on": "lowest",
+            "value": 0.15
           }
         ]
       }
@@ -1544,11 +2547,11 @@
       "skill": "Brine Rend",
       "ult": "Riptide Cut",
       "extra": {
-        "skill": [
+        "ult": [
           {
-            "kind": "shield",
-            "on": "front",
-            "value": 0.06
+            "kind": "drain",
+            "on": "self",
+            "value": 0.4
           }
         ]
       }
@@ -1557,12 +2560,11 @@
       "skill": "Drown Smash",
       "ult": "Sunken Toll",
       "extra": {
-        "ult": [
+        "skill": [
           {
-            "kind": "weaken",
+            "kind": "stagger",
             "on": "enemy",
-            "value": 0.1,
-            "seconds": 3
+            "value": 2.5
           }
         ]
       }
@@ -1573,10 +2575,10 @@
       "extra": {
         "ult": [
           {
-            "kind": "rally",
-            "on": "team",
-            "value": 0.1,
-            "seconds": 6
+            "kind": "execute",
+            "on": "enemy",
+            "value": 0.7,
+            "below": 0.3
           }
         ]
       }
@@ -1587,9 +2589,10 @@
       "extra": {
         "skill": [
           {
-            "kind": "shield",
-            "on": "self",
-            "value": 0.075
+            "kind": "ward",
+            "on": "front",
+            "value": 0.12,
+            "seconds": 6
           }
         ]
       }
@@ -1600,10 +2603,10 @@
       "extra": {
         "ult": [
           {
-            "kind": "execute",
-            "on": "enemy",
+            "kind": "haste",
+            "on": "team",
             "value": 0.2,
-            "below": 0.4
+            "seconds": 8
           }
         ]
       }
@@ -1612,12 +2615,12 @@
       "skill": "Bone Mend",
       "ult": "Lich Dirge",
       "extra": {
-        "ult": [
+        "skill": [
           {
             "kind": "rally",
             "on": "team",
-            "value": 0.1,
-            "seconds": 5
+            "value": 0.15,
+            "seconds": 6
           }
         ]
       }
@@ -1628,10 +2631,10 @@
       "extra": {
         "ult": [
           {
-            "kind": "regen",
+            "kind": "focus",
             "on": "team",
-            "value": 0.01,
-            "seconds": 5
+            "value": 0.2,
+            "seconds": 8
           }
         ]
       }
@@ -1642,9 +2645,10 @@
       "extra": {
         "skill": [
           {
-            "kind": "shield",
-            "on": "front",
-            "value": 0.06
+            "kind": "ward",
+            "on": "self",
+            "value": 0.195,
+            "seconds": 0
           }
         ]
       }
@@ -1653,15 +2657,20 @@
       "skill": "Feather Shot",
       "ult": "Dawn Volley",
       "extra": {
-        "skill": [
+        "ult": [
           {
-            "kind": "focus",
+            "kind": "ward",
             "on": "team",
-            "value": 0.1,
-            "seconds": 10
+            "value": 0.156,
+            "seconds": 8
           }
         ]
       }
     }
-  }
+  },
+  "healPower": 1.6,
+  "conditions": {
+    "belowHalf": 0.5
+  },
+  "stackAverage": 0.5
 }

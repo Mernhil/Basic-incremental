@@ -295,13 +295,13 @@ describe('sim player: floor Challenges and the team of four', () => {
     expect(team.cards.loadouts.fighting.slots).toContain('bronze_forgehand');
     expect(margin(team, hard)).toBeGreaterThanOrEqual(CHALLENGE_WIN);
     // A team that already wins is left as it is.
-    expect(teamForChallenge(state, withBossAttack(real, 'mossy_cellar', 21, 2))).toBe(state);
+    expect(teamForChallenge(state, withBossAttack(real, 'mossy_cellar', 10, 2))).toBe(state);
   });
 
   it('leaves auto-challenge on only while it wins, and tries a close Challenge by hand now and then', () => {
     const cellar = real.dungeonById.get('mossy_cellar')!;
     // Wins: auto-challenge on, nothing pressed.
-    const easy = withBossAttack(real, 'mossy_cellar', 21, 2);
+    const easy = withBossAttack(real, 'mossy_cellar', 10, 2);
     const owner = withAutoChallenge(atBossWall(), false);
     const on = chooseAutoChallenge(owner, easy, 0, null);
     expect(floorPosition(on.state, cellar).autoChallenge).toBe(true);
@@ -310,7 +310,7 @@ describe('sim player: floor Challenges and the team of four', () => {
     // (No guard here: the team is the damage team.)
     const state = withAutoChallenge(atBossWall(), true);
     delete state.cards.owned['bronze_forgehand'];
-    const close = withBossAttack(real, 'mossy_cellar', 78, 2);
+    const close = withBossAttack(real, 'mossy_cellar', 38, 2);
     expect(margin(state, close)).toBeGreaterThan(CHALLENGE_TRY_MARGIN);
     expect(margin(state, close)).toBeLessThan(CHALLENGE_WIN);
     const tried = chooseAutoChallenge(state, close, 1000, null);
@@ -320,7 +320,7 @@ describe('sim player: floor Challenges and the team of four', () => {
     const again = chooseAutoChallenge(state, close, 1000 + CHALLENGE_RETRY_SECONDS - 1, 1000);
     expect(again.tried).toBe(false);
     // Hopeless: off, and not even tried.
-    const hopeless = withBossAttack(real, 'mossy_cellar', 220, 2);
+    const hopeless = withBossAttack(real, 'mossy_cellar', 160, 2);
     expect(margin(state, hopeless)).toBeLessThan(CHALLENGE_TRY_MARGIN);
     expect(chooseAutoChallenge(state, hopeless, 1000, null).tried).toBe(false);
   });

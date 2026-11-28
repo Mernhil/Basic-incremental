@@ -23,9 +23,9 @@
   "knockoutSeconds": 10,
   "challenge": {
     "timerSeconds": {
-      "wave": 30,
-      "miniboss": 45,
-      "boss": 60
+      "wave": 45,
+      "miniboss": 90,
+      "boss": 120
     },
     "autoWaitSeconds": 60
   },
@@ -148,5 +148,25 @@
       "kinds": ["boss"],
       "difficulties": ["nightmare"]
     }
-  ]
+  ],
+  "fight": {
+    "takenFill": 1,
+    "defaultEnemyInterval": 2,
+    "maxReduction": 75,
+    "enemyReduction": {
+      "wave": 0,
+      "miniboss": 10,
+      "boss": 20
+    },
+    "hpScale": {
+      "wave": 4.5,
+      "miniboss": 2,
+      "boss": 1.5
+    },
+    "rewardScale": {
+      "wave": 4.5,
+      "miniboss": 2,
+      "boss": 1.5
+    }
+  }
 }
