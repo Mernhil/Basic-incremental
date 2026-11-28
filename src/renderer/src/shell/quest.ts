@@ -34,6 +34,7 @@ interface RowUi {
 
 function buildRow(row: QuestRow, handlers: QuestHandlers): RowUi {
   const root = h('li', 'shell-quest__row');
+  root.dataset['id'] = row.id;
   const main = h('button', 'shell-quest__goal');
   main.type = 'button';
   main.dataset['closes'] = '1';
@@ -104,7 +105,12 @@ function createRowList(
 export function createQuestScroll(
   slot: HTMLElement,
   handlers: QuestHandlers,
-): { update(view: QuestView): void; showList(): void } {
+): {
+  update(view: QuestView): void;
+  showList(): void;
+  /** The Claim button of a waiting quest (null while the list is closed or the quest is not shown). */
+  claimButton(id: string): HTMLElement | null;
+} {
   // the quest list
   const listPane = h('div', 'shell-quest__pane');
   const head = h('div', 'shell-quest__head');
@@ -153,12 +159,17 @@ export function createQuestScroll(
   slot.append(listPane, allPane);
 
   const paintClaimable = createRowList(claimList, handlers);
+  const claimButtons = (id: string): HTMLElement | null =>
+    [...slot.querySelectorAll<HTMLElement>('.shell-quest__row')]
+      .find((r) => r.dataset['id'] === id)
+      ?.querySelector<HTMLElement>('.shell-quest__claim') ?? null;
   const paintNext = createRowList(nextList, handlers);
   const groupLists = new Map<string, (rows: QuestRow[]) => void>();
   let groupKey = '';
 
   return {
     showList: () => showAll(false),
+    claimButton: claimButtons,
     update(view) {
       paintClaimable(view.claimable);
       paintNext(view.next, view.claimable.length === 0 ? COPY.progress.quests.empty : '');

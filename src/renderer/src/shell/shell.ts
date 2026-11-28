@@ -84,6 +84,13 @@ export interface Shell {
    * collected). `null` releases it and the counter rolls up.
    */
   holdCurrency(id: string, amount: Decimal | null): void;
+  /**
+   * A claimed reward is on its way: keeps `amount` off the counter until its icon lands
+   * (`landCurrency`). Several claims add up; the game state is already paid.
+   */
+  holdClaim(id: string, amount: Decimal): void;
+  /** An icon landed: the counter gains `amount` (never below what is held) and pops. */
+  landCurrency(id: string, amount: Decimal, animate: boolean): void;
   /** The Details button (opens the panel with every resource the header leaves out). */
   detailsButton: HTMLButtonElement;
   /** Slot at the right end of the header for quick toggles (sound). */
@@ -153,7 +160,7 @@ export function createShell(opts: {
   /** Rolling counters (DESIGN.md §11): shown value, target and held-back part per resource. */
   const counters = new Map<
     string,
-    { shown: Decimal; target: Decimal; held: Decimal; instant: boolean }
+    { shown: Decimal; target: Decimal; held: Decimal; claimHeld: Decimal; instant: boolean }
   >();
   // the Details button: resources the header leaves out land their coins here
   const detailsBtn = h('button', 'shell-details');
@@ -196,6 +203,7 @@ export function createShell(opts: {
       shown: new Decimal(0),
       target: new Decimal(0),
       held: new Decimal(0),
+      claimHeld: new Decimal(0),
       // Money shows its real value at once: it moves by what was won, when it is won (UI_RULES §2 Numbers)
       instant: !c.crystal,
     });
@@ -250,7 +258,7 @@ export function createShell(opts: {
 
   onFrame((dt) => {
     for (const [id, c] of counters) {
-      const goal = Decimal.max(c.target.sub(c.held), 0);
+      const goal = Decimal.max(c.target.sub(c.held).sub(c.claimHeld), 0);
       if (c.shown.eq(goal)) continue;
       c.shown = c.instant ? goal : rollToward(c.shown, goal, dt);
       // whole-number amounts (crystals, cores) roll through whole numbers only
@@ -345,6 +353,50 @@ export function createShell(opts: {
       replay(item ?? detailsBtn, crystals.has(id) ? 'is-pulsing-big' : 'is-pulsing', 560);
     },
     detailsButton: detailsBtn,
+    holdClaim(id, amount) {
+      const c = counters.get(id);
+      if (c) c.claimHeld = c.claimHeld.add(amount);
+    },
+    landCurrency(id, amount, animate) {
+      const c = counters.get(id);
+      if (c) c.claimHeld = Decimal.max(c.claimHeld.sub(amount), 0);
+      const item = currencyItems.get(id);
+      const value = currencyValues.get(id);
+      if (!item || !value || typeof value.animate !== 'function') return;
+      if (!animate) {
+        // reduced motion: no movement, the number just fades in
+        value.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+        return;
+      }
+      // the pop: scale 1.35 and a warm yellow (260 ms), with a soft gold glow behind the icon
+      value.animate(
+        [
+          { transform: 'scale(1)', color: 'inherit' },
+          { transform: 'scale(1.35)', color: '#ffe27a', offset: 0.4 },
+          { transform: 'scale(1)', color: 'inherit' },
+        ],
+        { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.4)' },
+      );
+      const glyph = currencyGlyphs.get(id);
+      if (!glyph) return;
+      const glow = h('span', 'shell-currency__glow');
+      glow.setAttribute('aria-hidden', 'true');
+      glow.style.left = `${glyph.offsetLeft + glyph.offsetWidth / 2}px`;
+      glow.style.top = `${glyph.offsetTop + glyph.offsetHeight / 2}px`;
+      item.append(glow);
+      const done = (): void => glow.remove();
+      glow
+        .animate(
+          [
+            { opacity: 0, transform: 'translate(-50%, -50%) scale(0.4)' },
+            { opacity: 1, transform: 'translate(-50%, -50%) scale(0.9)', offset: 0.3 },
+            { opacity: 0, transform: 'translate(-50%, -50%) scale(1.6)' },
+          ],
+          { duration: 420, easing: 'ease-out' },
+        )
+        .addEventListener('finish', done);
+      window.setTimeout(done, 600);
+    },
     holdCurrency(id, amount) {
       const c = counters.get(id);
       if (c) c.held = amount ?? new Decimal(0);

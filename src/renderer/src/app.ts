@@ -67,6 +67,8 @@ import {
   type QuestRow,
 } from './pages/progressionModel';
 import { createQuestScroll } from './shell/quest';
+import { playClaim } from './shell/claimFly';
+import { centreOf } from './stage/fly';
 import { playTierUps } from './stage/tierUp';
 import { installArtDefs } from './art/defs';
 import { createDirector } from './stage/director';
@@ -264,7 +266,22 @@ export async function startGame(root: HTMLElement, version: string): Promise<voi
     const gains = r.quests.flatMap((q) =>
       q.reward.map((x) => rewardText(content, { ...q, reward: [x] })),
     );
+    // where each quest's icons start: its own Claim button (the Goals button if it is not shown);
+    // measured now, before the list is rebuilt
+    const goalsAt = centreOf(shell.goalsButton);
+    const batches = r.quests.map((q) => {
+      const button = quest.claimButton(q.id);
+      const box = button?.getBoundingClientRect();
+      return {
+        from: box && box.width > 0 ? centreOf(button!) : goalsAt,
+        rewards: q.reward.map((x) => ({ resource: x.resource, amount: x.amount })),
+      };
+    });
     applyAndSave(r.state);
+    playClaim(shell, batches, (id) => {
+      const res = content.resourceById.get(id);
+      return !!res && isHeaderResource(res);
+    });
     playSound('achievement');
     toast(
       COPY.progress.quests.claimedToast(r.quests.length),
