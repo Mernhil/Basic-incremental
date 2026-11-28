@@ -1,4 +1,6 @@
 import { cardStyle } from '../../../data';
+import { loadoutKey } from './loadoutKey';
+export { loadoutKey };
 import type { Content, ItemKind } from '../../../data';
 import {
   cardDisplayName,
@@ -81,17 +83,6 @@ export function cardFaceProps(
   const card = content.cardById.get(cardId);
   if (!props || !card) return null;
   return { ...props, label: card.job.charAt(0).toUpperCase() + card.job.slice(1) };
-}
-
-/** Key that changes whenever the fighting loadout or one of its cards' rank / level does. */
-export function loadoutKey(state: GameState): string {
-  return JSON.stringify([
-    state.cardSkins,
-    ...state.cards.loadouts.fighting.slots.map((id) => {
-      const owned = id ? state.cards.owned[id] : undefined;
-      return owned ? [id, owned.tier, owned.stars, owned.level] : null;
-    }),
-  ]);
 }
 
 /** Markup of a weapon's art for the skin picker: a skin's art, or the type's own (interim) art. */

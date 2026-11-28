@@ -758,7 +758,7 @@ Cosmetics are kept through an ascension (`ASCENSION_PERSISTS` in `src/game/prest
 - The loadout is `state.cosmetics.loadout`: `slots` (global) and `cards` (per card, card slots only). `equipCosmetic` and `unequipCosmetic` are in `wardrobe.ts`; the checks are `equipProblem` in `theme.ts`.
 - An item with `exclusiveCard` can be equipped on that card only, never globally.
 - `resolveCard` decides what a card shows: its own choice, else the global one. The item shows only if the card's rank (tier and stars) meets `wearRequirement`, read from `wearRules.json` (`border`, `finish`, `exclusive`); otherwise the card shows the starter.
-- A worn non-starter border hides the card's base frame (`data-border-worn`, set in `src/renderer/src/theme/apply.ts`, rule in `theme/base.css`).
+- The duel's hand is rebuilt when `loadoutKey` (`pages/loadoutKey.ts`: loadout, card ranks and the worn cosmetics) changes, so a border change shows in the fight. A worn non-starter border hides the card's base frame (`data-border-worn`, set in `src/renderer/src/theme/apply.ts`, rule in `theme/base.css`).
 
 ### Card skins and legacy skins
 
