@@ -334,6 +334,13 @@ export const STATS = [
   'combat.health',
   /** Percent of boss damage blocked (0 by default, clamped to 0..90). Scope: dungeon. */
   'combat.defence',
+  /** Percent of every enemy hit a card takes less (its role's and tier's base, DESIGN.md §2 Fights
+   *  last and matter); clamped to `combat.json` `fight.maxReduction`. Scope: dungeon. */
+  'combat.reduction',
+  /** Gauge points a card gains each time it is hit (base `combat.json` `fight.takenFill`). Scope: job. */
+  'burst.takenFill',
+  /** Strength of heals, shields, regen and drain (base `moves.json` `healPower`). Scope: job. */
+  'move.healPower',
   /** Chance a hit or signature attack crits (clamped to 0..1). Scope: dungeon. */
   'combat.critChance',
   /** Damage multiplier of a crit (at least 1). Scope: dungeon. */
@@ -736,6 +743,18 @@ export const cardRulesSchema = z.strictObject({
    * base health. The signature, gauge and crit parts of an identity are on the cards' main
    * abilities; these two keep the types' total power within about 10% of each other.
    */
+  /**
+   * Damage reduction (the fight rework, user 2026-11-28): the percent of every enemy hit a card
+   * takes less is its role's `role` times its tier's `tier` factor, through `combat.reduction`.
+   */
+  reduction: z.strictObject({
+    role: z.strictObject({
+      tank: z.number().min(0),
+      dps: z.number().min(0),
+      support: z.number().min(0),
+    }),
+    tier: perLadderTier(z.number().min(0)),
+  }),
   /** The role most cards of each weapon type have (DESIGN.md §5 Roles). */
   weaponRoles: z.strictObject({
     sword: z.enum(CARD_ROLES),
@@ -1381,6 +1400,33 @@ export const combatSchema = z.strictObject({
    * (`slamMultiplier`). A cycle must add up to `attacksPerCycle` normal attacks, so the damage
    * per minute in dungeons.json holds.
    */
+  /**
+   * How long fights last (the fight rework, user 2026-11-28). `takenFill`: gauge points a card
+   * gains per hit it takes. `defaultEnemyInterval`: seconds between enemy hits where no dungeon
+   * says. `maxReduction`: most percent a card's damage reduction can reach. `enemyReduction`:
+   * percent of our damage an enemy of that kind blocks. `hpScale`: factor on the HP of a floor of
+   * that kind; `rewardScale`: factor on its kill rewards, so the pay per minute holds.
+   */
+  fight: z.strictObject({
+    takenFill: z.number().min(0),
+    defaultEnemyInterval: z.number().gt(0),
+    maxReduction: z.number().min(0).max(95),
+    enemyReduction: z.strictObject({
+      wave: z.number().min(0).max(95),
+      miniboss: z.number().min(0).max(95),
+      boss: z.number().min(0).max(95),
+    }),
+    hpScale: z.strictObject({
+      wave: z.number().gt(0),
+      miniboss: z.number().gt(0),
+      boss: z.number().gt(0),
+    }),
+    rewardScale: z.strictObject({
+      wave: z.number().gt(0),
+      miniboss: z.number().gt(0),
+      boss: z.number().gt(0),
+    }),
+  }),
   bossPattern: z
     .strictObject({
       attacksPerCycle: z.number().int().min(2),
@@ -2665,6 +2711,7 @@ export const MOVE_EFFECT_KINDS = [
   'regen',
   'shield',
   'drain',
+  'ward',
 ] as const;
 export type MoveEffectKind = (typeof MOVE_EFFECT_KINDS)[number];
 /** Who an effect lands on: the enemy, the card itself, its row, a row, the team, the ally with the
@@ -2686,12 +2733,20 @@ export type MoveTarget = (typeof MOVE_TARGETS)[number];
  * charge. `seconds` is how long it lasts (0 = the whole fight; left out for one-off effects: heal,
  * shield, drain, charge, stagger). `below` is an execute's health line.
  */
+export const MOVE_CONDITIONS = ['debuffed', 'below-half', 'front', 'back'] as const;
+export type MoveCondition = (typeof MOVE_CONDITIONS)[number];
+
 export const moveEffectSchema = z.strictObject({
   kind: z.enum(MOVE_EFFECT_KINDS),
   on: z.enum(MOVE_TARGETS),
   value: z.number().min(0),
   seconds: z.number().min(0).optional(),
   below: z.number().gt(0).max(1).optional(),
+  /** Only counts while the condition holds (Gold and up): the enemy is under a debuff, below half
+   *  health, or the card stands in the front or back row. */
+  when: z.enum(MOVE_CONDITIONS).optional(),
+  /** Grows over the fight: up to this many times `value` more at the end (Prismatic and up). */
+  stacks: z.number().gt(0).optional(),
 });
 export type MoveEffect = z.output<typeof moveEffectSchema>;
 
@@ -2700,22 +2755,41 @@ export const kitSkillSchema = z.strictObject({
   name,
   every: z.number().gt(0),
   strike: z.number().min(0),
-  effects: z.array(moveEffectSchema),
 });
 /** A kit's ultimate, on the full gauge: `strike` times the signature attack, plus its effects. */
 export const kitUltSchema = z.strictObject({
   name,
   strike: z.number().min(0),
-  effects: z.array(moveEffectSchema),
+});
+/** The effects a move carries at one tier of the ladder (the skill ladder, user 2026-11-28). */
+const ladderStepSchema = z.strictObject({
+  skill: z.array(moveEffectSchema),
+  ult: z.array(moveEffectSchema),
 });
 export type KitSkill = z.output<typeof kitSkillSchema>;
 export type KitUlt = z.output<typeof kitUltSchema>;
-const kitSchema = z.strictObject({ skill: kitSkillSchema, ult: kitUltSchema });
+const kitSchema = z.strictObject({
+  skill: kitSkillSchema,
+  ult: kitUltSchema,
+  /** Wood to Prismatic: the effects of the skill and the ultimate at each tier. */
+  ladder: z.strictObject({
+    wood: ladderStepSchema,
+    bronze: ladderStepSchema,
+    silver: ladderStepSchema,
+    gold: ladderStepSchema,
+    prismatic: ladderStepSchema,
+  }),
+  /** T6 and Heirloom on top of Prismatic: the trigger (skill lands: a teammate's gauge fills; the
+   *  shield breaks: a heal). */
+  trigger: ladderStepSchema,
+  /** Heirloom on top of that: the chain, the skill sets up what the ultimate cashes in. */
+  chain: ladderStepSchema,
+});
 const moveTierSchema = z.strictObject({
   /** Whether the tier has a skill slot (it is still opened with Cores). */
   skill: z.boolean(),
-  /** Whether the ultimate carries its effects. */
-  ultEffects: z.boolean(),
+  /** Factor on the hit of the skill and the ultimate: each step up hits harder. */
+  strike: z.number().gt(0),
   /** Factors on the skill's timer, every effect's seconds and the ultimate's effect values. */
   every: z.number().gt(0),
   seconds: z.number().gt(0),
@@ -2760,6 +2834,13 @@ export const movesFileSchema = z.strictObject({
   }),
   /** The Mark every T6 and Heirloom ultimate leaves: its element deals `value` more for `seconds`. */
   mark: z.strictObject({ value: z.number().min(0), seconds: z.number().gt(0) }),
+  /** Factor on every heal, shield, regen and drain (the fight rework, user 2026-11-28). */
+  healPower: z.number().gt(0),
+  /** Share of the fight an enemy is below half health, for effects that wait for it (an enemy under a
+   *  debuff is worked out from the team's own debuffs). */
+  conditions: z.strictObject({ belowHalf: z.number().min(0).max(1) }),
+  /** The average growth of a stacking effect over the fight, as a share of its `stacks`. */
+  stackAverage: z.number().min(0).max(1),
   kits: z.strictObject({
     sword: kitSchema,
     greatsword: kitSchema,

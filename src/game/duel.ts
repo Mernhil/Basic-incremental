@@ -1,5 +1,5 @@
 import type { Content, Skill } from '../data';
-import { cardBaseDamage, cardEffectModifiers, cardHealth } from './cards';
+import { cardBaseDamage, cardEffectModifiers, cardHealth, cardReductionPercent } from './cards';
 import { lethalBossAttack, type BossPattern } from './bossAttacks';
 import { burstStats, critFactor, critStats, type CritStats } from './combat';
 import { challengeExcludedCards } from './challenges';
@@ -65,6 +65,11 @@ export interface TeamCard {
    *  for bare hands, which nothing targets. */
   maxHealth: Decimal;
   crit: CritStats;
+  /** Share of every enemy hit it takes less, 0 to 0.95 (its role and tier, plus its team's Ward;
+   *  the fight rework, user 2026-11-28). */
+  reduction: number;
+  /** Gauge points each hit it takes gives (tanks cast too). */
+  takenFill: number;
 }
 
 /** The team's cards with the loadout slot each stands in, left to right: owned fighting cards
@@ -188,6 +193,8 @@ export function buildTeam(
         skillEvery: 0,
         maxHealth: new Decimal(0),
         crit,
+        reduction: 0,
+        takenFill: 0,
       },
     ];
   }
@@ -232,9 +239,25 @@ export function buildTeam(
       skillEvery: 0,
       maxHealth: healths[slot]!.mul(healthFactor).mul(skill.health),
       crit,
+      reduction: baseReduction(content, cardReductionPercent(content, id, owned), mods, ctx),
+      takenFill: Math.max(
+        0,
+        computeStat('burst.takenFill', content.combat.fight.takenFill, mods, ctx).value.toNumber(),
+      ),
     };
   });
   return withMovesApplied ? withMoves(content, base, dungeonId) : base;
+}
+
+/** A card's reduction as a share (0 to the cap), after the `combat.reduction` modifiers. */
+function baseReduction(
+  content: Content,
+  percent: number,
+  mods: readonly Modifier[],
+  ctx: StatContext,
+): number {
+  const value = computeStat('combat.reduction', percent, mods, ctx).value.toNumber();
+  return Math.max(0, Math.min(content.combat.fight.maxReduction, value)) / 100;
 }
 
 /**
@@ -258,7 +281,11 @@ export function soloCard(
 
 /** The team after its moves (moves.ts `applyMoves`): the skills, the ultimates and their effects. */
 function withMoves(content: Content, team: TeamCard[], dungeonId: string | null): TeamCard[] {
-  const fighters = team.map((c): MoveFighter => {
+  const shares = hitShares(team);
+  const interval =
+    (dungeonId ? content.dungeonById.get(dungeonId)?.boss.attack.intervalSeconds : undefined) ??
+    content.combat.fight.defaultEnemyInterval;
+  const fighters = team.map((c, i): MoveFighter => {
     const element = c.moves?.element ?? null;
     const percent =
       element && dungeonId ? elementDamagePercent(content, dungeonId, element).toNumber() : 0;
@@ -275,9 +302,15 @@ function withMoves(content: Content, team: TeamCard[], dungeonId: string | null)
       element,
       resisted: percent < 0 && percent > -100 ? 1 / (1 + percent / 100) - 1 : 0,
       moves: c.moves,
+      takenFill: c.takenFill,
+      takenPerSecond: shares[i]! / interval,
     };
   });
-  const out = applyMoves(fighters);
+  const out = applyMoves(fighters, {
+    belowHalf: content.moves.conditions.belowHalf,
+    stackAverage: content.moves.stackAverage,
+  });
+  const cap = content.combat.fight.maxReduction / 100;
   return team.map((c, i) => {
     const o = out[i]!;
     const heals = [...c.heals];
@@ -296,7 +329,25 @@ function withMoves(content: Content, team: TeamCard[], dungeonId: string | null)
       heal: heals.filter((h) => h.on === 'team').reduce((a, h) => a + h.share, 0),
       weaken: o.weaken,
       skillEvery: o.skillEvery,
+      reduction: c.maxHealth.gt(0) ? Math.min(cap, 1 - (1 - c.reduction) * (1 - o.ward)) : 0,
     };
+  });
+}
+
+/**
+ * The share of the enemy's hits each card takes on average (they sum to 1): the standing guard of
+ * the front row takes them all; with none, the front row's cards share them; with no front card, the
+ * back row's (`enemyTarget`).
+ */
+export function hitShares(team: readonly TeamCard[]): number[] {
+  const hittable = team.filter((c) => c.maxHealth.gt(0));
+  const front = hittable.filter((c) => c.row === 'front');
+  const pool = front.length > 0 ? front : hittable;
+  const guard = pool.find((c) => c.skill.guard);
+  return team.map((c) => {
+    if (!pool.includes(c)) return 0;
+    if (guard) return c === guard ? 1 : 0;
+    return 1 / pool.length;
   });
 }
 
@@ -722,7 +773,7 @@ export function teamLethalAttack(
   };
   let k = after;
   for (let target = enemyTarget(view, team); target; target = enemyTarget(view, team)) {
-    const hit = normal.mul(weakenFactor(view, team));
+    const hit = normal.mul(weakenFactor(view, team)).mul(1 - target.reduction);
     if (hit.lte(0)) return Number.MAX_SAFE_INTEGER;
     const pool = Decimal.max(target.maxHealth.sub(damageTaken(view, target.id)), 0);
     k = lethalBossAttack(pool, hit, k, pattern, abilities);

@@ -210,5 +210,20 @@
     "bow": "dps",
     "staff": "support",
     "scythe": "dps"
+  },
+  "reduction": {
+    "role": {
+      "tank": 20,
+      "dps": 4,
+      "support": 8
+    },
+    "tier": {
+      "wood": 1,
+      "bronze": 1.2,
+      "silver": 1.5,
+      "gold": 1.9,
+      "prismatic": 2.4,
+      "mythic": 3
+    }
   }
 }

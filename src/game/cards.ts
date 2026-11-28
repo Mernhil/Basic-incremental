@@ -362,6 +362,19 @@ export function cardHealth(content: Content, cardId: string, owned: OwnedCard): 
 }
 
 /**
+ * A card's damage reduction (the fight rework, user 2026-11-28): the percent of every enemy hit
+ * it takes less, from its role and tier (`cardRules.reduction`). 0 for unknown ids.
+ */
+export function cardReductionPercent(content: Content, cardId: string, owned: OwnedCard): number {
+  const card = content.cardById.get(cardId);
+  if (!card) return 0;
+  const tier = ladderTier(owned.seal === undefined ? card : { tier: strengthTier(content, owned) });
+  if (card.job !== 'fighting') return 0;
+  const rules = content.cardRules.reduction;
+  return rules.role[card.role] * rules.tier[tier];
+}
+
+/**
  * A card's base damage per second (DESIGN.md §5): its rarity's base damage × its base-stat
  * power, so it grows with level, stars and tier like its health. 0 for unknown ids. The fighting
  * value is the base of that card's damage; the modifiers (team bonuses, tree, mastery) come on top.

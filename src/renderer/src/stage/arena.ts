@@ -596,6 +596,7 @@ export function createArena(ctx: ArenaContext): Arena {
           fmt(c.health),
           fmt(c.maxHealth),
         ),
+        ...(c.reduction > 0 ? [DUEL_COPY.blocks(Math.round(c.reduction * 100))] : []),
         ...(c.moves ? [DUEL_COPY.movesTip(c.moves.skill, c.moves.skillOpen, c.moves.ult)] : []),
         ...(c.knockedOut ? [DUEL_COPY.cardOut] : []),
         ...(c.targeted ? [DUEL_COPY.targeted] : []),
