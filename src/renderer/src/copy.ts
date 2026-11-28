@@ -406,6 +406,27 @@ export const COPY = {
     openCard: 'Details',
     changeCard: (slot: string, name: string) => `${slot}: ${name}. Click to change`,
     jobLoadout: (job: string) => `${job} loadout`,
+    /** The loadout of each mode (DESIGN.md section 2, A loadout per mode): the tab and the frame title. */
+    modes: 'Loadout for',
+    modeName: {
+      dungeons: 'Dungeons',
+      raids: 'Raids',
+      arena: 'Arena',
+      training: 'Training',
+    },
+    modeLoadout: {
+      dungeons: 'Dungeon loadout',
+      raids: 'Raid loadout',
+      arena: 'Arena loadout',
+      training: 'Training loadout',
+    },
+    modeAbout: {
+      dungeons: 'Used in every dungeon and its farming.',
+      raids: 'Used against the raid bosses.',
+      arena: 'Used in the arena duels.',
+      training: 'The trial team on the Training ground dummy.',
+    },
+    modeButton: 'Loadout',
     nextStar: (stars: number, tier: string) => `Next star: ${tier} ★${stars}`,
     starNote: (multiplier: number) =>
       `Base damage and health ×${multiplier}. Costs only copies of the card.`,

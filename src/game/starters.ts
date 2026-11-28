@@ -4,6 +4,7 @@ import { dungeonProgress, floorCount } from './floors';
 import { collectModifiers, type Modifier } from './modifiers';
 import { Decimal } from './num';
 import { canAfford, finalPrice, pay, type Price } from './production';
+import { copyTeamToEmptyModes } from './modes';
 import { cloneState, newOwnedCard, type GameState } from './state';
 
 /**
@@ -113,6 +114,7 @@ export function claimStarter(state: GameState, content: Content, cardId: string)
   const slots = next.cards.loadouts.fighting.slots;
   const free = slots.indexOf(null);
   if (free >= 0 && starterCount(content, slots) < MAX_LOADOUT_STARTERS) slots[free] = cardId;
+  copyTeamToEmptyModes(next);
   return { ok: true, state: next };
 }
 

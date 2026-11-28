@@ -2,7 +2,6 @@ import {
   buyShopHeirloom,
   cardDisplayName,
   claimSeasonChest,
-  collectModifiers,
   localDay,
   raidSeasonRank,
   raidShop,
@@ -11,6 +10,7 @@ import {
   raidBossHp,
   raidLevel,
   raidsOpen,
+  raidModifiers,
   tryRaid,
   type RaidTry,
 } from '../../../../game';
@@ -20,6 +20,7 @@ import { h } from '../../shell/shell';
 import type { TableContext, ViewApi, ViewHandle } from '../../table/contract';
 import { coinHtml, shopCards } from '../../ui/shopCards';
 import { durationText } from '../arena/arenaModel';
+import { requestLoadoutMode } from '../../pages/loadoutMode';
 import { RAIDS_COPY as T } from './copy';
 import {
   bossRows,
@@ -101,7 +102,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
 
   function start(bossId: string): void {
     const state = ctx.state();
-    const r = tryRaid(state, content, collectModifiers(state, content), bossId, today());
+    const r = tryRaid(state, content, raidModifiers(state, content), bossId, today());
     if (!r.ok) return;
     ctx.apply(r.state);
     played = { try: r.result, startedAt: performance.now(), skipped: false };
@@ -143,7 +144,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
               raidBossHp(
                 content,
                 content.raidById.get(row.id)!,
-                collectModifiers(ctx.state(), content),
+                raidModifiers(ctx.state(), content),
                 row.level,
               ).mul(row.best),
             ),
@@ -173,6 +174,15 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     const state = ctx.state();
     const head = h('section', 'rd-head px-panel');
     head.append(h('h2', 'px-display', T.title), h('p', 'rd-note', T.note));
+    // the raids have a loadout of their own (DESIGN.md section 2, A loadout per mode)
+    const loadout = h('button', 'px-btn', T.loadout) as HTMLButtonElement;
+    loadout.type = 'button';
+    loadout.dataset['key'] = 'raid-loadout';
+    loadout.addEventListener('click', () => {
+      requestLoadoutMode('raids');
+      ctx.open('cards');
+    });
+    head.append(loadout);
     const season = state.arena.season;
     if (season > 0) {
       const place = raidSeasonRank(state, content, Date.now());
@@ -210,7 +220,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     }
     if (notice) head.append(h('p', 'rd-gold', notice));
     if (!raidsOpen(state, content)) head.append(h('p', 'rd-warn', T.sealed));
-    else if (!state.cards.loadouts.fighting.slots.some((id) => id !== null))
+    else if (!state.cards.modes.raids.slots.some((id) => id !== null))
       head.append(h('p', 'rd-warn', T.noTeam));
     const list = h('div', 'rd-list');
     list.append(...bossRows(state, content, today()).map(bossCard));
@@ -243,7 +253,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     );
     const team = h('div', 'rd-team');
     const state = ctx.state();
-    const ids = state.cards.loadouts.fighting.slots.filter((id): id is string => id !== null);
+    const ids = state.cards.modes.raids.slots.filter((id): id is string => id !== null);
     const cards = ids.map((id) => {
       const card = content.cardById.get(id);
       const el = h('div', 'rd-card px-panel', card ? cardDisplayName(content, card) : id);
@@ -403,12 +413,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
   function buildLadder(bossId: string): void {
     const state = ctx.state();
     const boss = content.raidById.get(bossId)!;
-    const hp = raidBossHp(
-      content,
-      boss,
-      collectModifiers(state, content),
-      raidLevel(state, bossId),
-    );
+    const hp = raidBossHp(content, boss, raidModifiers(state, content), raidLevel(state, bossId));
     const panel = h('section', 'rd-ladder px-panel');
     panel.append(h('h2', 'px-display', T.ladderTitle(boss.name)), h('p', 'rd-note', T.ladderNote));
     const table = h('ol', 'rd-ladder__rows');
@@ -463,7 +468,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
       mode,
       s.raids,
       s.prestigeCount,
-      s.cards.loadouts.fighting.slots,
+      s.cards.modes.raids.slots,
       s.arena,
       notice,
       today(),

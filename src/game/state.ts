@@ -904,6 +904,9 @@ export interface CardState {
   owned: Record<string, OwnedCard>;
   /** Only fighting has a loadout (DESIGN.md §5 Loadouts). */
   loadouts: { fighting: CardLoadout };
+  /** The loadouts of the Raids and the Arena (DESIGN.md section 2, A loadout per mode).
+   *  `loadouts.fighting` is the Dungeons one; Training's is the dummy's trial team. */
+  modes: { raids: CardLoadout; arena: CardLoadout };
   /** From duplicates gained past ★6 (DESIGN.md §5). */
   shards: number;
   /** Card ids marked to hunt in the Card Portal (DESIGN.md §7 Wishlist), in the order marked.
@@ -917,6 +920,8 @@ export const LOADOUT_SLOTS = 4;
 /** The two central slots are the front row; the outer two are the back row. */
 export const FRONT_SLOTS: readonly number[] = [1, 2];
 export const isFrontSlot = (slot: number): boolean => FRONT_SLOTS.includes(slot);
+
+const copyOf = (l: CardLoadout): CardLoadout => ({ slots: [...l.slots] });
 
 export function emptyCardLoadout(): CardLoadout {
   return { slots: Array<string | null>(LOADOUT_SLOTS).fill(null) };
@@ -941,6 +946,7 @@ export function initialCards(content: Content): CardState {
   const cards: CardState = {
     owned: {},
     loadouts: { fighting: emptyCardLoadout() },
+    modes: { raids: emptyCardLoadout(), arena: emptyCardLoadout() },
     shards: 0,
     wishlist: [],
   };
@@ -950,6 +956,7 @@ export function initialCards(content: Content): CardState {
     cards.owned[id] = newOwnedCard();
     if (card.job === 'fighting') cards.loadouts.fighting.slots[0] = id;
   }
+  cards.modes = { raids: copyOf(cards.loadouts.fighting), arena: copyOf(cards.loadouts.fighting) };
   return cards;
 }
 
@@ -964,9 +971,14 @@ export function createNewGame(content: Content): GameState {
   if (!area) return state;
   for (const id of content.cardRules.droppedStartCards) {
     delete state.cards.owned[id];
-    state.cards.loadouts.fighting.slots = state.cards.loadouts.fighting.slots.map((s) =>
-      s === id ? null : s,
-    );
+    const drop = (l: CardLoadout): CardLoadout => ({
+      slots: l.slots.map((s) => (s === id ? null : s)),
+    });
+    state.cards.loadouts.fighting = drop(state.cards.loadouts.fighting);
+    state.cards.modes = {
+      raids: drop(state.cards.modes.raids),
+      arena: drop(state.cards.modes.arena),
+    };
   }
   state.activeDungeonId = area.id;
   state.tutorial = { given: 0 };
@@ -983,6 +995,7 @@ export function cloneCards(c: CardState): CardState {
       ]),
     ),
     loadouts: { fighting: loadout(c.loadouts.fighting) },
+    modes: { raids: loadout(c.modes.raids), arena: loadout(c.modes.arena) },
     shards: c.shards,
     wishlist: [...c.wishlist],
   };

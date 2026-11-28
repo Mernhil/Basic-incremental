@@ -3,6 +3,7 @@ export const ARENA_COPY = {
   title: 'Arena',
   hub: '← Hub',
   tabArena: 'Arena',
+  loadout: 'Arena loadout',
   tabShop: 'Shop',
   header: (season: number, left: string) => `Arena · Season ${season} · ends in ${left}`,
   sealed: 'The arena opens after Frostspire Vault on Normal.',

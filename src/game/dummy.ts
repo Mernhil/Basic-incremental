@@ -1,5 +1,13 @@
 import type { Content } from '../data';
-import { isStarterCard, MAX_LOADOUT_STARTERS, starterCount } from './cards';
+import {
+  heirloomCount,
+  isStarterCard,
+  loadoutCostCap,
+  loadoutCost,
+  MAX_LOADOUT_HEIRLOOMS,
+  MAX_LOADOUT_STARTERS,
+  starterCount,
+} from './cards';
 import { Decimal } from './num';
 import { cloneState, LOADOUT_SLOTS, type GameState } from './state';
 
@@ -11,7 +19,13 @@ import { cloneState, LOADOUT_SLOTS, type GameState } from './state';
  */
 
 export type DummyFailure =
-  'unknown' | 'not-owned' | 'not-fighting' | 'invalid-damage' | 'too-many-starters';
+  | 'unknown'
+  | 'not-owned'
+  | 'not-fighting'
+  | 'invalid-damage'
+  | 'too-many-starters'
+  | 'too-many-heirlooms'
+  | 'over-cost-cap';
 export type DummyResult = { ok: true; state: GameState } | { ok: false; reason: DummyFailure };
 
 /** Sets the damage per second the dummy deals, clamped to 0..`dummy.maxDamage`. */
@@ -45,6 +59,16 @@ export function setDummyCard(
     }
   }
   next.dummy.team[slot] = cardId;
+  // The trial team keeps the loadout rules: the Heirloom limit and the cost cap, like every mode.
+  if (cardId !== null) {
+    if (heirloomCount(content, next.dummy.team) > MAX_LOADOUT_HEIRLOOMS) {
+      return { ok: false, reason: 'too-many-heirlooms' };
+    }
+    const team = { slots: next.dummy.team };
+    if (loadoutCost(content, team, next.cards.owned) > loadoutCostCap(next, content, 'fighting')) {
+      return { ok: false, reason: 'over-cost-cap' };
+    }
+  }
   return { ok: true, state: next };
 }
 

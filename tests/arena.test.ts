@@ -54,6 +54,11 @@ function teamOf(ids: string[]): GameState {
   state.cards.loadouts.fighting = {
     slots: [ids[0] ?? null, ids[1] ?? null, ids[2] ?? null, ids[3] ?? null],
   };
+  // Raids and Arena fight with their own loadout (a loadout per mode): the same team here.
+  state.cards.modes = {
+    raids: { slots: [...state.cards.loadouts.fighting.slots] },
+    arena: { slots: [...state.cards.loadouts.fighting.slots] },
+  };
   return state;
 }
 const TEAM = ['gilded_knight', 'golden_tilter', 'golden_sharpshot', 'golden_sage'];
@@ -253,6 +258,7 @@ describe('the fight', () => {
     const empty = syncSeason(freshState(), content, now);
     empty.prestigeCount = 1;
     empty.cards.loadouts.fighting = { slots: [null, null, null, null] };
+    empty.cards.modes.arena = { slots: [null, null, null, null] };
     expect(tryArena(empty, content, now, TODAY)).toEqual({ ok: false, reason: 'no-team' });
     expect(tryArena(syncSeason(freshState(), content, now), content, now, TODAY)).toEqual({
       ok: false,
@@ -392,8 +398,8 @@ describe('raid coins and the raid season', () => {
 });
 
 describe('saving', () => {
-  it('the arena is saved and loaded, and the format is 51', () => {
-    expect(CURRENT_SAVE_VERSION).toBe(51);
+  it('the arena is saved and loaded, and the format is 52', () => {
+    expect(CURRENT_SAVE_VERSION).toBe(52);
     const s = syncSeason(teamOf(TEAM), content, S1 + DAY);
     s.arena.coins = 42;
     s.arena.raidCoins = { tide_queen: 9 };

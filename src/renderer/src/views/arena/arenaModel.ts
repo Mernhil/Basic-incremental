@@ -185,7 +185,7 @@ export function arenaScreen(
     triesLeft: arenaTriesLeft(state, content, today),
     triesMax: content.arena.fights.perDay,
     coins: state.arena.coins,
-    you: teamSlots(content, state.cards.loadouts.fighting.slots),
+    you: teamSlots(content, state.cards.modes.arena.slots),
     yourPower,
     rival: rival
       ? {

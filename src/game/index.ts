@@ -48,6 +48,7 @@ export * from './wardrobe';
 export * from './achievements';
 export * from './quests';
 export * from './presets';
+export * from './modes';
 export * from './bonds';
 export * from './expeditions';
 export * from './farming';

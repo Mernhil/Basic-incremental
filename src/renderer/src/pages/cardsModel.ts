@@ -4,6 +4,7 @@ import {
   MAX_LOADOUT_HEIRLOOMS,
   MAX_LOADOUT_STARTERS,
   type GameState,
+  type LoadoutMode,
   type TierUp,
 } from '../../../game';
 import type { CardFace } from '../ui/cardFace';
@@ -319,7 +320,8 @@ export interface CardsModel {
   entries(state: GameState): CardEntry[];
   /** One card's entry (cheaper than `entries` when a panel follows a single card), or null. */
   entry(state: GameState, id: string): CardEntry | null;
-  loadout(state: GameState, job: 'fighting'): JobLoadout;
+  /** The loadout of a mode (Dungeons unless said; DESIGN.md section 2, A loadout per mode). */
+  loadout(state: GameState, job: 'fighting', mode?: LoadoutMode): JobLoadout;
   shards(state: GameState): string;
   /** Changes in what the page shows structurally (not per-tick numbers). */
   signature(state: GameState): string;
@@ -328,7 +330,9 @@ export interface CardsModel {
   remove(state: GameState, id: string): ModelResult;
   /** Puts a card in a slot (0 to 3, left to right) of its job's loadout; a card already in
    *  another slot swaps with the slot's card. */
-  place(state: GameState, slot: number, id: string): ModelResult;
+  place(state: GameState, slot: number, id: string, mode?: LoadoutMode): ModelResult;
+  /** Empties one slot of a mode's loadout. */
+  removeAt(state: GameState, slot: number, mode: LoadoutMode): ModelResult;
   /** Takes the card's next star (from the star bar) or its next tier. */
   /** Adds a star (from copies or dust), or opens the card's skill with Cores (DESIGN.md §2). */
   upgrade(state: GameState, id: string, kind: 'star' | 'dust' | 'skill'): ModelResult;

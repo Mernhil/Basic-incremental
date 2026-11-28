@@ -17,6 +17,7 @@ import {
 import { elementMatchup } from './elements';
 import { firstAscensionOpen } from './prestige';
 import { collectModifiers, type Modifier } from './modifiers';
+import { modeView } from './modes';
 import { Decimal } from './num';
 import {
   cloneState,
@@ -611,11 +612,13 @@ export function youForArena(
   content: Content,
   rivalTags: readonly string[],
 ): { team: TeamCard[]; modifiers: Modifier[] } {
+  // The arena fights with its own loadout (DESIGN.md section 2, A loadout per mode).
+  const view = modeView(state, 'arena');
   const modifiers = [
-    ...collectModifiers(state, content),
-    ...shopPerkModifiers(state, content, rivalTags, 'vs'),
+    ...collectModifiers(view, content),
+    ...shopPerkModifiers(view, content, rivalTags, 'vs'),
   ];
-  return { team: buildTeam(state, content, modifiers, ARENA_ID), modifiers };
+  return { team: buildTeam(view, content, modifiers, ARENA_ID), modifiers };
 }
 
 /** The player's team power (without any perk that names a tag). */
@@ -656,7 +659,7 @@ export function arenaTriesLeft(state: GameState, content: Content, today: string
 
 /** The player's team has a card that can fight. */
 export function arenaHasTeam(state: GameState, content: Content): boolean {
-  return buildTeam(state, content, [], ARENA_ID).some((c) => c.maxHealth.gt(0));
+  return buildTeam(modeView(state, 'arena'), content, [], ARENA_ID).some((c) => c.maxHealth.gt(0));
 }
 
 /**

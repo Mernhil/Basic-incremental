@@ -134,7 +134,26 @@ export const MIGRATIONS: MigrationTable = {
   /** v50 -> v51: Ascension fully resets the maps (DESIGN.md section 2): `clearedBefore` (dungeons
    *  cleared in earlier runs) starts empty and each tier's `record` is its best floor. */
   50: v50ToV51,
+  /** v51 -> v52: a loadout per mode (DESIGN.md section 2, Fights): Raids and Arena start as a copy of
+   *  the current team, and an empty Training team does too. */
+  51: v51ToV52,
 };
+
+function v51ToV52(state: Record<string, unknown>): Record<string, unknown> {
+  const cards = isRecord(state['cards']) ? state['cards'] : {};
+  const loadouts = isRecord(cards['loadouts']) ? cards['loadouts'] : {};
+  const fighting = isRecord(loadouts['fighting']) ? loadouts['fighting'] : {};
+  const slots = Array.isArray(fighting['slots']) ? fighting['slots'] : [null, null, null, null];
+  const copy = (): { slots: unknown[] } => ({ slots: [...slots] });
+  const dummy = isRecord(state['dummy']) ? state['dummy'] : null;
+  const team = dummy && Array.isArray(dummy['team']) ? dummy['team'] : [];
+  const empty = team.every((id: unknown) => id === null || id === undefined);
+  return {
+    ...state,
+    cards: { ...cards, modes: { raids: copy(), arena: copy() } },
+    ...(dummy ? { dummy: { ...dummy, team: empty ? [...slots] : team } } : {}),
+  };
+}
 
 function v50ToV51(state: Record<string, unknown>): Record<string, unknown> {
   const combat = isRecord(state['combat']) ? state['combat'] : {};
