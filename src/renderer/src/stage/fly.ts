@@ -17,7 +17,7 @@ export const MAX_FLYING = 24;
 let flying = 0;
 let layer: HTMLElement | null = null;
 
-function flyLayer(): HTMLElement {
+export function flyLayer(): HTMLElement {
   if (!layer?.isConnected) {
     layer = document.createElement('div');
     layer.className = 'st-fly-layer';
