@@ -293,8 +293,12 @@ describe('fights last, and the pay holds', () => {
 
   it('an hour away still earns Money and moves the player on (farming rates work offline)', () => {
     const start = freshState();
-    start.cards.owned['ember_squire']!.stars = 6;
-    start.cards.owned['ember_squire']!.level = 20;
+    // Mossy Cellar is sized for a pulled Gold or Prismatic team (fresh high tiers start strong, DESIGN.md "A higher
+    // tier clearly beats the tier below"), so the farming card is a maxed Prismatic one
+    const squire = start.cards.owned['ember_squire']!;
+    squire.tier = 'prismatic';
+    squire.stars = 6;
+    squire.level = 100;
     const r = setActiveDungeon(start, live, 'mossy_cellar');
     if (!r.ok) throw new Error(r.reason);
     const { state: after, report } = advance(r.state, live, 3_600_000, () => 0.5);

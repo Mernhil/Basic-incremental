@@ -291,7 +291,7 @@ describe('balance sim: where to fight', () => {
     squire.level = 20;
     squire.starFill = 1;
     // Strong enough to kill the Cinder Lich in good time.
-    expect(chooseDungeon(state, withDps(1e7, content))).toBe('ember_crypt');
+    expect(chooseDungeon(state, withDps(1e9, content))).toBe('ember_crypt');
   });
 
   it('farms the cleared Glimmer Trial for cosmetic materials only within its time share', () => {

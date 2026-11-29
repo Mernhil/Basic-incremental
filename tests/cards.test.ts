@@ -270,8 +270,8 @@ describe('card effects through the modifier pipeline (DESIGN.md §14, §5)', () 
     expect(at({ stars: 6 }) - at({ stars: 5 })).toBeGreaterThan(
       at({ stars: 5 }) - at({ stars: 4 }) * 2,
     );
-    // the tier step comes with the card's levels: a Silver card has it once past Lv 40
-    expect(at({ tier: 'silver' })).toBe(1);
+    // the tier step comes with the card's levels: a Silver card starts on its fresh step and has the full one at Lv 60
+    expect(at({ tier: 'silver' })).toBe(content.cardRules.power.fresh.tier.silver);
     expect(at({ tier: 'silver', level: 60 }) / at({ tier: 'wood', level: 60 })).toBeCloseTo(1.5);
     expect(at({ tier: 'prismatic', stars: 6, level: 100 })).toBeGreaterThan(10);
 

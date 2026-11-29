@@ -284,31 +284,22 @@ export function starterCount(content: Content, ids: readonly (string | null)[]):
 
 /**
  * The step of a tier table (`power.tier`, `power.statTier`) a card stands on at its level (DESIGN.md
- * §5 Strength comes with the card's levels). A card is its tier from the first pull, but its numbers
- * climb the tiers with its own levels: it starts on the Wood step and gains the step to the next
- * tier as it passes that tier's level cap (20, 40, 60, 80, 100), spread over the next
- * `power.tierStepLevels` levels, up to its own tier. So a Prismatic card at Lv 1 has the Wood step
- * and its full Prismatic step from a little past Lv 80. An Heirloom card has its own fixed step.
+ * §5 Strength comes with the card's levels). A card starts a new pull on its tier's fresh step
+ * (`power.fresh`, about as strong as a max-level card of the tier below) and climbs to the tier's
+ * full step by its own level cap, geometrically from level to level. A Wood card is flat. An
+ * Heirloom card has its own fixed step.
  */
 export function tierStepAt(
   content: Content,
   table: Record<RankTier, number>,
+  fresh: Record<RankTier, number>,
   tier: RankTier,
   level: number,
 ): number {
   if (tier === 'heirloom') return table.heirloom;
-  const { levelCaps, power } = content.cardRules;
-  const ramp = Math.max(1, power.tierStepLevels);
-  const top = RANK_TIERS.indexOf(tier);
-  let value = table.wood;
-  for (let k = 0; k < top; k++) {
-    const from = RANK_TIERS[k]!;
-    const to = RANK_TIERS[k + 1]!;
-    const part = Math.min(1, (level - levelCaps[from]) / ramp);
-    if (part <= 0) break;
-    value = table[from] * Math.pow(table[to] / table[from], part);
-  }
-  return value;
+  const cap = content.cardRules.levelCaps[tier];
+  const part = Math.min(1, Math.max(0, (level - 1) / Math.max(1, cap - 1)));
+  return fresh[tier] * Math.pow(table[tier] / fresh[tier], part);
 }
 
 /**
@@ -321,7 +312,7 @@ export function cardPower(content: Content, owned: OwnedCard): number {
   const levelPart = 1 + p.perLevel * (owned.level - 1);
   const starPart =
     1 + p.perStar * (owned.stars - 1) + (owned.stars >= MAX_STARS ? p.star6Bonus : 0);
-  return levelPart * starPart * tierStepAt(content, p.tier, tier, owned.level);
+  return levelPart * starPart * tierStepAt(content, p.tier, p.fresh.tier, tier, owned.level);
 }
 
 /**
@@ -335,7 +326,9 @@ export function cardStatPower(content: Content, owned: OwnedCard): number {
   const p = content.cardRules.power;
   const star = owned.stars <= 1 ? 1 : p.starMultiplier[owned.stars - 2]!;
   return (
-    (1 + p.perLevel * (owned.level - 1)) * star * tierStepAt(content, p.statTier, tier, owned.level)
+    (1 + p.perLevel * (owned.level - 1)) *
+    star *
+    tierStepAt(content, p.statTier, p.fresh.statTier, tier, owned.level)
   );
 }
 

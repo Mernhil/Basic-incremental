@@ -124,11 +124,12 @@ describe('fighting damage comes from the main card', () => {
 
   it('sums the base damage of every loadout card: the four cards are equal', () => {
     const state = leadWith('ember_squire');
-    state.cards.owned['storm_duelist'] = newOwnedCard('gold');
+    const gold = newOwnedCard('gold');
+    state.cards.owned['storm_duelist'] = gold;
     state.cards.loadouts.fighting.slots[1] = 'storm_duelist';
-    expect(
-      approxEq(baseDamage(state, content), rules.baseDamage.wood.add(rules.baseDamage.gold)),
-    ).toBe(true);
+    // a fresh Gold card stands on its fresh stat step (power.fresh)
+    const goldDamage = rules.baseDamage.gold.mul(cardStatPower(content, gold));
+    expect(approxEq(baseDamage(state, content), rules.baseDamage.wood.add(goldDamage))).toBe(true);
   });
 
   it('keeps a small bare-hands damage when no card leads', () => {
