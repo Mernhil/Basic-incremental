@@ -14,6 +14,7 @@ import {
 } from './duel';
 import { raidCoinsFor } from './arena';
 import { collectModifiers, computeStat, statValue, type Modifier } from './modifiers';
+import { modeView } from './modes';
 import { Decimal } from './num';
 import { cloneState, type GameState } from './state';
 
@@ -348,6 +349,11 @@ export interface RaidTry {
 export type RaidTryResult =
   { ok: true; state: GameState; result: RaidTry } | { ok: false; reason: RaidFailure };
 
+/** The modifiers of the Raids loadout's team (what `tryRaid` wants). */
+export function raidModifiers(state: GameState, content: Content): Modifier[] {
+  return collectModifiers(modeView(state, 'raids'), content);
+}
+
 /**
  * Spends one of today's tries on a boss and fights it. The best score is kept, and the rank
  * rewards it reaches for the first time are paid (`ladder.rewards`, once per boss).
@@ -361,10 +367,12 @@ export function tryRaid(
 ): RaidTryResult {
   if (!content.raidById.has(bossId)) return { ok: false, reason: 'unknown' };
   if (!raidsOpen(state, content)) return { ok: false, reason: 'locked' };
-  if (!buildTeam(state, content, modifiers, bossId).some((c) => c.maxHealth.gt(0)))
+  // The raids fight with their own loadout; `modifiers` are that team's (`raidModifiers`).
+  const view = modeView(state, 'raids');
+  if (!buildTeam(view, content, modifiers, bossId).some((c) => c.maxHealth.gt(0)))
     return { ok: false, reason: 'no-team' };
   if (raidTriesLeft(state, content, bossId, today) <= 0) return { ok: false, reason: 'no-tries' };
-  const fight = fightRaid(state, content, modifiers, bossId)!;
+  const fight = fightRaid(view, content, modifiers, bossId)!;
   const next = cloneState(state);
   if (next.raids.day !== today) {
     next.raids.day = today;

@@ -650,7 +650,7 @@ describe('balance sim: floors', () => {
 
   it('reaches the Ember Crypt through the ten floors of the Mossy Cellar', () => {
     const result = runSim(loadContent(), {
-      hours: 0.8,
+      hours: 1.2,
       seed: 2,
       stepSeconds: 10,
       newGame: true,

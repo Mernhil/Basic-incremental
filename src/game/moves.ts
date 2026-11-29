@@ -71,13 +71,17 @@ const ADDS_UP: readonly MoveEffect['kind'][] = [
   'shield',
   'regen',
   'drain',
+  'ward',
 ];
+
+/** Effects the heal power (moves.json `healPower`) strengthens. */
+const HEALING: readonly MoveEffect['kind'][] = ['heal', 'shield', 'regen', 'drain'];
 
 /** One move's effects with each kind and target once (its kit, layers and twist merged). */
 export function mergeEffects(list: readonly MoveEffect[]): MoveEffect[] {
   const out: MoveEffect[] = [];
   for (const e of list) {
-    const same = out.findIndex((x) => x.kind === e.kind && x.on === e.on);
+    const same = out.findIndex((x) => x.kind === e.kind && x.on === e.on && x.when === e.when);
     if (same < 0) {
       out.push({ ...e });
       continue;
@@ -96,15 +100,22 @@ export function mergeEffects(list: readonly MoveEffect[]): MoveEffect[] {
       value: ADDS_UP.includes(a.kind) ? a.value + e.value : Math.max(a.value, e.value),
       ...(seconds !== undefined ? { seconds } : {}),
       ...(below > 0 ? { below } : {}),
+      ...(a.when ? { when: a.when } : {}),
+      ...(a.stacks || e.stacks ? { stacks: Math.max(a.stacks ?? 0, e.stacks ?? 0) } : {}),
     };
   }
   return out;
 }
 
-function scaled(list: readonly MoveEffect[], value: number, seconds: number): MoveEffect[] {
+function scaled(
+  list: readonly MoveEffect[],
+  value: number,
+  seconds: number,
+  healPower = 1,
+): MoveEffect[] {
   return mergeEffects(list).map((e) => ({
     ...e,
-    value: e.value * value,
+    value: e.value * value * (HEALING.includes(e.kind) ? healPower : 1),
     ...(e.seconds !== undefined && e.seconds > 0 ? { seconds: e.seconds * seconds } : {}),
   }));
 }
@@ -135,6 +146,12 @@ export function cardMoves(
   const power = Math.max(0, stat('move.effectPower', 1));
   const lasts = Math.max(0, stat('move.effectSeconds', 1));
   const seconds = tier.seconds * lean.seconds * lasts;
+  const heal = Math.max(0, stat('move.healPower', rules.healPower));
+  // The ladder (the skill ladder, user 2026-11-28): Wood to Prismatic carry their own step; a
+  // T6 or Heirloom card stands on Prismatic's, adds its trigger and, as an Heirloom, its chain.
+  const step = kit.ladder[top ? 'prismatic' : (card.tier as keyof typeof kit.ladder)];
+  const trigger = top ? kit.trigger : { skill: [], ult: [] };
+  const chain = card.tier === 'heirloom' ? kit.chain : { skill: [], ult: [] };
 
   let skill: ResolvedSkill | null = null;
   if (tier.skill) {
@@ -142,45 +159,42 @@ export function cardMoves(
     skill = {
       name: own?.skill ?? kit.skill.name,
       every: Math.max(1, stat('move.skillInterval', kit.skill.every * tier.every * lean.every)),
-      strike: Math.max(0, stat('move.skillPower', kit.skill.strike * lean.strike)),
+      strike: Math.max(0, stat('move.skillPower', kit.skill.strike * tier.strike * lean.strike)),
       effects: scaled(
-        [...kit.skill.effects, ...layer, ...(own?.extra?.skill ?? [])],
+        [...step.skill, ...trigger.skill, ...chain.skill, ...layer, ...(own?.extra?.skill ?? [])],
         lean.skillEffect * power,
         seconds,
+        heal,
       ),
       open: owned?.skillOpen === true,
     };
   }
 
-  // A support ultimate (no hit, a Mend) always does its one job; the others gain their effects from
-  // the tier that opens them.
-  const support = kit.ult.strike === 0;
-  let ultEffects: MoveEffect[] = [];
-  if (tier.ultEffects || support) {
-    const sides =
-      element === null
-        ? []
-        : card.tier === 'heirloom'
-          ? [...rules.elements[element].mythic, ...rules.elements[element].void]
-          : card.side === 'void'
-            ? rules.elements[element].void
-            : rules.elements[element].mythic;
-    const mark: MoveEffect[] =
-      element === null
-        ? []
-        : [{ kind: 'mark', on: 'enemy', value: rules.mark.value, seconds: rules.mark.seconds }];
-    const list = tier.ultEffects
-      ? [...kit.ult.effects, ...mark, ...sides, ...(own?.extra?.ult ?? [])]
-      : kit.ult.effects;
-    ultEffects = scaled(list, (tier.ultEffects ? tier.ultEffect : 1) * power, seconds);
-  }
+  const sides =
+    element === null
+      ? []
+      : card.tier === 'heirloom'
+        ? [...rules.elements[element].mythic, ...rules.elements[element].void]
+        : card.side === 'void'
+          ? rules.elements[element].void
+          : rules.elements[element].mythic;
+  const mark: MoveEffect[] =
+    element === null
+      ? []
+      : [{ kind: 'mark', on: 'enemy', value: rules.mark.value, seconds: rules.mark.seconds }];
+  const ultEffects = scaled(
+    [...step.ult, ...trigger.ult, ...chain.ult, ...mark, ...sides, ...(own?.extra?.ult ?? [])],
+    tier.ultEffect * power,
+    seconds,
+    heal,
+  );
   return {
     kind,
     element,
     skill,
     ult: {
       name: own?.ult ?? kit.ult.name,
-      strike: Math.max(0, stat('move.ultPower', kit.ult.strike * lean.strike)),
+      strike: Math.max(0, stat('move.ultPower', kit.ult.strike * tier.strike * lean.strike)),
       effects: ultEffects,
     },
   };
@@ -215,6 +229,18 @@ export interface MoveFighter {
    *  (0 when not resisted), for as long as the Mark lasts. */
   resisted: number;
   moves: CardMoves | null;
+  /** Gauge points a hit it takes gives, and the hits it takes a second on average (the enemy's
+   *  rate times the share of its hits that land on this card). */
+  takenFill?: number;
+  takenPerSecond?: number;
+}
+
+/** The numbers an effect's `when` and `stacks` average with (moves.json). */
+export interface MoveRules {
+  /** Share of the fight an enemy is below half health. */
+  belowHalf: number;
+  /** Average growth of a stacking effect, as a share of its `stacks`. */
+  stackAverage: number;
 }
 
 /** What the moves make of one card for the fight. */
@@ -228,9 +254,14 @@ export interface MoveOutcome {
   weaken: number;
   /** Seconds between its skills, 0 when it has none open. */
   skillEvery: number;
+  /** Share of every enemy hit its Ward takes off, while it lasts on average. */
+  ward: number;
 }
 
 const critAverage = (chance: number, damage: Decimal): Decimal => damage.sub(1).mul(chance).add(1);
+
+/** The effect kinds that count as a debuff on the enemy. */
+const DEBUFFS: readonly MoveEffect['kind'][] = ['wound', 'expose', 'weaken', 'stagger', 'mark'];
 
 /** Share of the time an effect lasting `seconds` out of every `period` is on (0 = the whole fight). */
 function uptime(e: MoveEffect, period: number): number {
@@ -243,7 +274,10 @@ function uptime(e: MoveEffect, period: number): number {
  * The moves of the whole team, applied together (the same effect from two cards does not stack:
  * the stronger counts; Wounds and charges add up). Pure: one pass over the cards' own timings.
  */
-export function applyMoves(cards: readonly MoveFighter[]): MoveOutcome[] {
+export function applyMoves(
+  cards: readonly MoveFighter[],
+  rules: MoveRules = { belowHalf: 0.5, stackAverage: 0.5 },
+): MoveOutcome[] {
   const n = cards.length;
   const ultPeriod = cards.map((c) => (c.fill > 0 ? (c.interval * c.size) / c.fill : Infinity));
   const rally = new Array<number>(n).fill(0);
@@ -254,6 +288,7 @@ export function applyMoves(cards: readonly MoveFighter[]): MoveOutcome[] {
   const weaken = new Array<number>(n).fill(0);
   const stagger = new Array<number>(n).fill(0);
   const execute = new Array<number>(n).fill(1);
+  const ward = new Array<number>(n).fill(0);
   const sureCrit = new Array<boolean>(n).fill(false);
   const heals: HealShare[][] = cards.map(() => []);
   const mark = new Map<CardElement, number>();
@@ -292,6 +327,36 @@ export function applyMoves(cards: readonly MoveFighter[]): MoveOutcome[] {
     else heals[i]!.push({ on: target, share });
   };
 
+  const periodOf = (c: MoveFighter, ult: boolean): number =>
+    ult ? (c.fill > 0 ? (c.interval * c.size) / c.fill : Infinity) : (c.moves?.skill?.every ?? 0);
+  // How much of the fight the enemy is under a debuff from the team (for effects that wait for one).
+  let debuffed = 0;
+  cards.forEach((c) => {
+    if (!c.moves) return;
+    for (const ult of [false, true]) {
+      if (!ult && !c.moves.skill?.open) continue;
+      const period = periodOf(c, ult);
+      if (!Number.isFinite(period) || period <= 0) continue;
+      for (const e of ult ? c.moves.ult.effects : (c.moves.skill?.effects ?? [])) {
+        if (e.on === 'enemy' && DEBUFFS.includes(e.kind) && !e.when) {
+          debuffed = Math.max(debuffed, e.kind === 'stagger' ? 0.3 : uptime(e, period));
+        }
+      }
+    }
+  });
+  const conditionShare = (c: MoveEffect['when'], i: number): number => {
+    switch (c) {
+      case undefined:
+        return 1;
+      case 'debuffed':
+        return debuffed;
+      case 'below-half':
+        return rules.belowHalf;
+      default:
+        return cards[i]!.row === c ? 1 : 0;
+    }
+  };
+
   cards.forEach((c, i) => {
     const m = c.moves;
     if (!m) return;
@@ -314,7 +379,13 @@ export function applyMoves(cards: readonly MoveFighter[]): MoveOutcome[] {
       if (!Number.isFinite(ev.period) || ev.period <= 0) continue;
       // A skill's heals land with the card's ultimates, as many as fit (the fight heals on them).
       const perUlt = ev.ult ? 1 : Number.isFinite(ultPeriod[i]!) ? ultPeriod[i]! / ev.period : 0;
-      for (const e of ev.effects) {
+      for (const src of ev.effects) {
+        // A condition scales the effect by how often it holds, a stack by its average growth.
+        const e: MoveEffect = {
+          ...src,
+          value:
+            src.value * conditionShare(src.when, i) * (1 + (src.stacks ?? 0) * rules.stackAverage),
+        };
         const u = uptime(e, ev.period);
         const part = e.value * u;
         switch (e.kind) {
@@ -353,6 +424,9 @@ export function applyMoves(cards: readonly MoveFighter[]): MoveOutcome[] {
             break;
           case 'charge':
             for (const r of receivers(i, e.on)) charge[r] = charge[r]! + e.value / ev.period;
+            break;
+          case 'ward':
+            for (const r of receivers(i, e.on)) ward[r] = Math.max(ward[r]!, part);
             break;
           case 'heal':
           case 'shield':
@@ -393,12 +467,14 @@ export function applyMoves(cards: readonly MoveFighter[]): MoveOutcome[] {
       .mul(dmg);
     return {
       interval,
-      fill: c.fill + charge[i]! * interval,
+      fill:
+        c.fill + charge[i]! * interval + (c.takenFill ?? 0) * (c.takenPerSecond ?? 0) * interval,
       hit,
       signature,
       heals: heals[i]!,
       weaken: 1 - (1 - weaken[i]!) * (1 - stagger[i]!),
       skillEvery: m?.skill?.open ? m.skill.every : 0,
+      ward: Math.min(0.9, ward[i]!),
     };
   });
 }
@@ -458,4 +534,5 @@ export const EFFECT_WORDS: Readonly<Record<MoveEffectKind, string>> = {
   regen: 'Regen',
   shield: 'Shield',
   drain: 'Drain',
+  ward: 'Ward',
 };

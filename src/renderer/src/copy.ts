@@ -406,6 +406,27 @@ export const COPY = {
     openCard: 'Details',
     changeCard: (slot: string, name: string) => `${slot}: ${name}. Click to change`,
     jobLoadout: (job: string) => `${job} loadout`,
+    /** The loadout of each mode (DESIGN.md section 2, A loadout per mode): the tab and the frame title. */
+    modes: 'Loadout for',
+    modeName: {
+      dungeons: 'Dungeons',
+      raids: 'Raids',
+      arena: 'Arena',
+      training: 'Training',
+    },
+    modeLoadout: {
+      dungeons: 'Dungeon loadout',
+      raids: 'Raid loadout',
+      arena: 'Arena loadout',
+      training: 'Training loadout',
+    },
+    modeAbout: {
+      dungeons: 'Used in every dungeon and its farming.',
+      raids: 'Used against the raid bosses.',
+      arena: 'Used in the arena duels.',
+      training: 'The trial team on the Training ground dummy.',
+    },
+    modeButton: 'Loadout',
     nextStar: (stars: number, tier: string) => `Next star: ${tier} ★${stars}`,
     starNote: (multiplier: number) =>
       `Base damage and health ×${multiplier}. Costs only copies of the card.`,
@@ -699,7 +720,7 @@ export const COPY = {
     unlocked: 'Unlocked',
     notUnlocked: 'Not unlocked',
     unlockedShort: 'Owned',
-    headStart: (percent: number) => `New runs start on ${percent}% of your best floors`,
+    headStart: (percent: number) => `New runs skip the first ${percent}% of your best floors`,
     buy: 'Buy level',
     maxed: 'Max level',
     price: (amount: string) => `${amount} Starlight`,
@@ -1770,7 +1791,6 @@ export const COPY = {
     ultSupportPlain: 'On a full gauge',
     closed: 'Not opened yet: open it with Cores.',
     noSlot: (tier: string) => `No skill at this tier: weapons have one from ${tier} up.`,
-    ultEffectsLater: 'Its effects come from Silver up.',
     open: 'Open skill',
     openFor: 'Open the skill for',
     short: 'Not enough Cores yet.',
@@ -1812,6 +1832,16 @@ export const COPY = {
         `Regen: ${who} gets back ${p} of max health a second ${lasts}`,
       shield: (who: string, p: string) => `Shield: ${who} gets a shield of ${p} of max health`,
       drain: (who: string, p: string) => `Drain: ${who} heals ${p} of the damage`,
+      ward: (who: string, p: string, lasts: string) =>
+        `Ward: ${who} takes ${p} less damage ${lasts}`,
     },
+    /** What an effect waits for, and how it grows (the skill ladder, user 2026-11-28). */
+    when: {
+      debuffed: 'while the enemy is under a debuff',
+      'below-half': 'while the enemy is below half health',
+      front: 'in the front row',
+      back: 'in the back row',
+    },
+    stacks: (p: string) => `grows up to ${p} more over the fight`,
   },
 } as const;

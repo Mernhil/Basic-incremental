@@ -48,6 +48,8 @@ export interface TeamCardView {
   /** Its own average damage per second (hits, signature and crits at their expected value). */
   averageDps: Decimal;
   hitSeconds: number;
+  /** Share of every enemy hit it takes less, 0..1 (its role and tier, and any Ward on it). */
+  reduction: number;
   /** Its chance that a hit crits, 0..1 (the stage rolls it for show only). */
   critChance: number;
   /** Its signature gauge, 0..1. */
@@ -96,6 +98,7 @@ export function teamView(
       targeted: target?.id === card.id,
       averageDps: cardAverageDps(card),
       hitSeconds: card.interval,
+      reduction: card.reduction,
       critChance: card.crit.chance,
       gauge: gaugeAt(card, clock),
       moves: card.moves

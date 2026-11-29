@@ -2,6 +2,7 @@ import type { Content } from '../data';
 import type { Dungeon, TutorialRole } from '../data/schemas';
 import { floorPosition } from './floors';
 import { isStarterCard } from './cards';
+import { copyTeamToEmptyModes } from './modes';
 import { cloneState, newOwnedCard, type GameState } from './state';
 
 /**
@@ -72,6 +73,7 @@ export function claimTutorialHandout(state: GameState, content: Content): Tutori
     const slots = next.cards.loadouts.fighting.slots;
     const free = slots.indexOf(null);
     if (free >= 0) slots[free] = handout.card;
+    copyTeamToEmptyModes(next);
   }
   return { ok: true, state: next, handout };
 }

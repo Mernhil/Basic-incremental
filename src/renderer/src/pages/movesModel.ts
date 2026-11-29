@@ -53,6 +53,16 @@ const secs = (v: number): string => `${Math.round(v * 10) / 10} s`;
 /** What one effect does, in a line. */
 export function effectText(e: MoveEffect, element: string | null): string {
   const c = COPY.moves;
+  const base = effectBase(e, element);
+  const extra = [
+    ...(e.when ? [c.when[e.when]] : []),
+    ...(e.stacks ? [c.stacks(pct(e.stacks))] : []),
+  ];
+  return extra.length > 0 ? `${base} (${extra.join(', ')})` : base;
+}
+
+function effectBase(e: MoveEffect, element: string | null): string {
+  const c = COPY.moves;
   const who = c.who[e.on];
   const lasts =
     e.seconds === undefined ? '' : e.seconds === 0 ? c.wholeFight : c.forSeconds(secs(e.seconds));
@@ -87,6 +97,8 @@ export function effectText(e: MoveEffect, element: string | null): string {
       return c.effect.shield(who, pct(e.value));
     case 'drain':
       return c.effect.drain(who, pct(e.value));
+    case 'ward':
+      return c.effect.ward(who, pct(e.value), lasts);
   }
 }
 
@@ -166,10 +178,7 @@ export function movesView(
           ? c.ultPlain(pct(u.strike))
           : c.ultText(String(hits), num(strike)),
     effects: u.effects.map((e) => effectText(e, moves.element)),
-    note:
-      u.effects.length === 0 && u.strike > 0 && !content.moves.tiers[card.tier].ultEffects
-        ? c.ultEffectsLater
-        : null,
+    note: null,
     state: 'open',
   });
 

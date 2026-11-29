@@ -10,8 +10,11 @@ import {
   resetEnhancements,
   setCardSkin,
   levelCap,
+  loadoutCost,
   loadoutInfo,
+  modeSlots,
   setLoadoutSlot,
+  setModeSlot,
   starUp,
   openCardSkill,
   starUpWithDust,
@@ -169,9 +172,19 @@ export function createCardsModel(
       const info = cardInfo(state, content, id);
       return info ? entry(info, state) : null;
     },
-    loadout(state, job) {
+    loadout(state, job, mode = 'dungeons') {
       const lo = loadoutInfo(state, content, job);
-      return { job, slots: lo.slots, cost: lo.cost, cap: lo.cap, nextRise: lo.nextRise };
+      if (mode === 'dungeons') {
+        return { job, slots: lo.slots, cost: lo.cost, cap: lo.cap, nextRise: lo.nextRise };
+      }
+      const slots = modeSlots(state, mode);
+      return {
+        job,
+        slots,
+        cost: loadoutCost(content, { slots }, state.cards.owned),
+        cap: lo.cap,
+        nextRise: lo.nextRise,
+      };
     },
     shards: (state) => String(state.cards.shards),
     signature(state) {
@@ -185,6 +198,8 @@ export function createCardsModel(
           o.enhancements,
         ]),
         state.cards.loadouts,
+        state.cards.modes,
+        state.dummy.team,
         state.camp,
         state.cardSkins,
         state.legacySkins,
@@ -200,10 +215,14 @@ export function createCardsModel(
       if (free < 0 || free >= LOADOUT_SLOTS) return { ok: false, reason: COPY.cards.reasons.full };
       return wrap(setLoadoutSlot(state, content, 'fighting', free, id));
     },
-    place(state, slot, id) {
+    place(state, slot, id, mode = 'dungeons') {
       if (!content.cardById.has(id)) return { ok: false, reason: reason('unknown') };
       if (!fighting(id)) return { ok: false, reason: reason('wrong-job') };
-      return wrap(setLoadoutSlot(state, content, 'fighting', slot, id));
+      if (mode === 'dungeons') return wrap(setLoadoutSlot(state, content, 'fighting', slot, id));
+      return wrap(setModeSlot(state, content, mode, slot, id));
+    },
+    removeAt(state, slot, mode) {
+      return wrap(setModeSlot(state, content, mode, slot, null));
     },
     remove(state, id) {
       const info = cardInfo(state, content, id);

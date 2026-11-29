@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cardInfo,
   cardNameById,
   Decimal,
   portalInfo,
@@ -25,6 +26,7 @@ import {
   deckLayers,
   handSummary,
   lastHandView,
+  lockedHeirloomState,
   oddsTable,
   portalView,
   tierBoxes,
@@ -32,6 +34,9 @@ import {
   revealViews,
   wishlistPanelView,
 } from '../src/renderer/src/pages/summonModel';
+import { cardStyle } from '../src/data';
+import { resolveCard } from '../src/game';
+import { sprite } from '../src/renderer/src/art/pixel/sprites';
 import { content, freshState } from './helpers';
 
 const portal = content.portals[0]!;
@@ -336,5 +341,35 @@ describe('the new reveal', () => {
     const cuts = t.steps.filter((s) => s.kind === 'cutin');
     expect(cuts).toHaveLength(2);
     expect(cuts[1]!.at).toBeGreaterThanOrEqual(cuts[0]!.at + CUTIN_MS);
+  });
+});
+
+describe('a locked Heirloom in the reveal (the pull lock bug)', () => {
+  it('previews an unlocked card without breaking the numbers or touching the save', () => {
+    const state = freshState();
+    const card = content.cards.find((c) => c.heirloom)!;
+    expect(state.cards.owned[card.id]).toBeUndefined();
+    const ghost = lockedHeirloomState(state, card.id);
+    expect(ghost.cards.owned[card.id]?.tier).toBe('heirloom');
+    expect(state.cards.owned[card.id]).toBeUndefined();
+    // the Cards page maths reads resources as Decimals; a structuredClone turned them into plain objects
+    expect(() => cardInfo(ghost, content, card.id)).not.toThrow();
+    expect(ghost.resources['star_dust'] ?? new Decimal(0)).toBeInstanceOf(Decimal);
+  });
+});
+
+describe('shop Heirlooms wear a card kit and a backdrop', () => {
+  it('every arena and raid shop Heirloom resolves to a baked kit and backdrop picture', () => {
+    const shop = content.cards.filter((c) => c.shop);
+    expect(shop.length).toBeGreaterThan(0);
+    for (const c of shop) {
+      const theme = resolveCard(
+        content,
+        { slots: {}, cards: {} },
+        { id: c.id, rank: { tier: 'heirloom', stars: 1 }, rarity: cardStyle(c) },
+      );
+      expect(sprite(`${theme.baseKit}-window`), c.id).toBeTruthy();
+      expect(theme.backdrop && sprite(theme.backdrop.bg), c.id).toBeTruthy();
+    }
   });
 });

@@ -43,6 +43,7 @@ export const DUEL_COPY = {
   movesTip: (skill: string | null, open: boolean, ult: string) =>
     `Ultimate: ${ult}.` + (skill ? ` Skill: ${skill}${open ? '' : ' (not opened yet)'}.` : ''),
   cardOut: 'Out until the floor is won',
+  blocks: (percent: number) => `Blocks ${percent}% of each hit.`,
   targeted: 'The enemy hits this card next',
   heal: 'Heal',
   plate2: (skill: string, card: string) => `${skill} · ${card}`,

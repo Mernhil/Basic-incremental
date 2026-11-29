@@ -1,0 +1,156 @@
+{
+  "sword": {
+    "skill": [
+      {
+        "kind": "rally",
+        "on": "team",
+        "value": 0.1,
+        "seconds": 5
+      }
+    ],
+    "ult": [
+      {
+        "kind": "haste",
+        "on": "team",
+        "value": 0.15,
+        "seconds": 6
+      }
+    ]
+  },
+  "greatsword": {
+    "skill": [
+      {
+        "kind": "shield",
+        "on": "self",
+        "value": 0.15
+      }
+    ],
+    "ult": [
+      {
+        "kind": "expose",
+        "on": "enemy",
+        "value": 0.15,
+        "seconds": 6
+      }
+    ]
+  },
+  "hammer": {
+    "skill": [
+      {
+        "kind": "weaken",
+        "on": "enemy",
+        "value": 0.15,
+        "seconds": 6
+      }
+    ],
+    "ult": [
+      {
+        "kind": "stagger",
+        "on": "enemy",
+        "value": 3
+      }
+    ]
+  },
+  "lance": {
+    "skill": [
+      {
+        "kind": "shield",
+        "on": "front",
+        "value": 0.12
+      }
+    ],
+    "ult": [
+      {
+        "kind": "shield",
+        "on": "team",
+        "value": 0.15
+      }
+    ]
+  },
+  "spear": {
+    "skill": [
+      {
+        "kind": "stagger",
+        "on": "enemy",
+        "value": 1.5
+      }
+    ],
+    "ult": [
+      {
+        "kind": "expose",
+        "on": "enemy",
+        "value": 0.15,
+        "seconds": 6
+      }
+    ]
+  },
+  "dagger": {
+    "skill": [
+      {
+        "kind": "charge",
+        "on": "emptiest",
+        "value": 3
+      }
+    ],
+    "ult": [
+      {
+        "kind": "wound",
+        "on": "enemy",
+        "value": 0.4,
+        "seconds": 6
+      }
+    ]
+  },
+  "scythe": {
+    "skill": [
+      {
+        "kind": "drain",
+        "on": "self",
+        "value": 0.3
+      }
+    ],
+    "ult": [
+      {
+        "kind": "execute",
+        "on": "enemy",
+        "value": 1,
+        "below": 0.3
+      }
+    ]
+  },
+  "bow": {
+    "skill": [
+      {
+        "kind": "focus",
+        "on": "team",
+        "value": 0.1,
+        "seconds": 5
+      }
+    ],
+    "ult": [
+      {
+        "kind": "focus",
+        "on": "self",
+        "value": 1,
+        "seconds": 1
+      }
+    ]
+  },
+  "staff": {
+    "skill": [
+      {
+        "kind": "regen",
+        "on": "team",
+        "value": 0.02,
+        "seconds": 5
+      }
+    ],
+    "ult": [
+      {
+        "kind": "heal",
+        "on": "team",
+        "value": 0.3
+      }
+    ]
+  }
+}

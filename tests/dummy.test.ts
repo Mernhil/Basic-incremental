@@ -63,6 +63,7 @@ describe('test dummies', () => {
 
   it('one starter weapon at most on the trial team', () => {
     const s = freshState();
+    s.account.level = 40; // the trial team keeps the cost cap, so the cap is lifted
     const starters = content.starters.base;
     s.cards.owned[starters[0]!] = newOwnedCard();
     s.cards.owned[starters[1]!] = newOwnedCard();
@@ -76,6 +77,7 @@ describe('test dummies', () => {
 
   it('is saved and read back, dropping a card that is not owned or not a fighter', () => {
     let s = two();
+    s.account.level = 40; // the trial team keeps the cost cap, so the cap is lifted
     const set = setDummyCard(s, content, 2, 'dawnblade_regent');
     if (!set.ok) throw new Error(set.reason);
     const dmg = setDummyDamage(set.state, content, new Decimal(250));

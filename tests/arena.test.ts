@@ -54,6 +54,11 @@ function teamOf(ids: string[]): GameState {
   state.cards.loadouts.fighting = {
     slots: [ids[0] ?? null, ids[1] ?? null, ids[2] ?? null, ids[3] ?? null],
   };
+  // Raids and Arena fight with their own loadout (a loadout per mode): the same team here.
+  state.cards.modes = {
+    raids: { slots: [...state.cards.loadouts.fighting.slots] },
+    arena: { slots: [...state.cards.loadouts.fighting.slots] },
+  };
   return state;
 }
 const TEAM = ['gilded_knight', 'golden_tilter', 'golden_sharpshot', 'golden_sage'];
@@ -198,6 +203,32 @@ describe('the fight', () => {
     expect(mirror.seconds).toBeLessThanOrEqual(content.arena.fights.maxSeconds);
   });
 
+  it('records every blow for the screen: who hit whom, when, and each knockout', () => {
+    const s = state();
+    const row = currentRival(s, content, now)!;
+    const fight = fightArena(s, content, row)!;
+    const ids = new Set([...s.cards.loadouts.fighting.slots.filter(Boolean)] as string[]);
+    expect(fight.events.length).toBeGreaterThan(5);
+    let last = 0;
+    for (const e of fight.events) {
+      expect(e.t).toBeGreaterThanOrEqual(last);
+      expect(e.t).toBeLessThanOrEqual(fight.seconds + 1e-6);
+      last = e.t;
+      if (e.kind === 'hit' || e.kind === 'burst') {
+        expect(e.target).toBeTruthy();
+        expect(e.share).toBeGreaterThan(0);
+        expect(e.damage?.gt(0)).toBe(true);
+        expect(ids.has(e.card)).toBe(e.side === 'you');
+      }
+    }
+    expect(fight.events.some((e) => e.kind === 'hit')).toBe(true);
+    // one 'down' per knocked-out card, on the side it fell
+    const downs = (side: string) =>
+      fight.events.filter((e) => e.kind === 'down' && e.side === side);
+    expect(downs('you').map((e) => e.card)).toEqual(fight.youOut);
+    expect(downs('rival').map((e) => e.card)).toEqual(fight.rivalOut);
+  });
+
   it('the stronger team wins', () => {
     const row = currentRival(state(), content, now)!;
     const weak = rivalTeam(content, row.archetype!, { ...row.band!, damage: 0.05, health: 0.05 });
@@ -227,6 +258,7 @@ describe('the fight', () => {
     const empty = syncSeason(freshState(), content, now);
     empty.prestigeCount = 1;
     empty.cards.loadouts.fighting = { slots: [null, null, null, null] };
+    empty.cards.modes.arena = { slots: [null, null, null, null] };
     expect(tryArena(empty, content, now, TODAY)).toEqual({ ok: false, reason: 'no-team' });
     expect(tryArena(syncSeason(freshState(), content, now), content, now, TODAY)).toEqual({
       ok: false,
@@ -366,8 +398,8 @@ describe('raid coins and the raid season', () => {
 });
 
 describe('saving', () => {
-  it('the arena is saved and loaded, and the format is 50', () => {
-    expect(CURRENT_SAVE_VERSION).toBe(50);
+  it('the arena is saved and loaded, and the format is 52', () => {
+    expect(CURRENT_SAVE_VERSION).toBe(52);
     const s = syncSeason(teamOf(TEAM), content, S1 + DAY);
     s.arena.coins = 42;
     s.arena.raidCoins = { tide_queen: 9 };
