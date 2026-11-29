@@ -64,10 +64,10 @@ function leadWith(
 }
 
 describe('base damage by rarity (DESIGN.md §5)', () => {
-  it('follows the rarity ratios: 1, 1.49, 2.18, 3.24, 5.2, 8.22, 8.22 times the Common value (Mythic = Void)', () => {
+  it('follows the rarity ratios: 1, 2.5, 6.25, 15.625, 39.0625, 97.65625, 97.65625 times the Common value (Mythic = Void)', () => {
     const common = rules.baseDamage.wood;
     expect(common.gt(0)).toBe(true);
-    const ratios = [1, 1.49, 2.18, 3.24, 5.2, 8.22, 8.22];
+    const ratios = [1, 2.5, 6.25, 15.625, 39.0625, 97.65625, 97.65625];
     TIERS.forEach((rarity, i) => {
       expect(approxEq(rules.baseDamage[rarity], common.mul(ratios[i]!))).toBe(true);
     });
@@ -124,7 +124,7 @@ describe('fighting damage comes from the main card', () => {
 
   it('sums the base damage of every loadout card: the four cards are equal', () => {
     const state = leadWith('ember_squire');
-    state.cards.owned['storm_duelist'] = newOwnedCard();
+    state.cards.owned['storm_duelist'] = newOwnedCard('gold');
     state.cards.loadouts.fighting.slots[1] = 'storm_duelist';
     expect(
       approxEq(baseDamage(state, content), rules.baseDamage.wood.add(rules.baseDamage.gold)),
@@ -156,19 +156,19 @@ describe('card XP from fighting time (DESIGN.md §5)', () => {
 
   it('gives every fighting card in the loadout XP for each second of a fight with no kill', () => {
     const state = freshState();
-    state.cards.owned['storm_duelist'] = newOwnedCard();
-    state.cards.loadouts.fighting.slots[1] = 'storm_duelist';
+    state.cards.owned['stable_squire'] = newOwnedCard();
+    state.cards.loadouts.fighting.slots[1] = 'stable_squire';
     const { state: after, report } = advance(state, content, 100_000, rng);
     expect(report.bossKills).toBe(0);
     const expected = rules.xp.perSecond.mul(100);
-    for (const id of ['ember_squire', 'storm_duelist']) {
+    for (const id of ['ember_squire', 'stable_squire']) {
       expect(approxEq(totalXp(after.cards.owned[id]!), expected)).toBe(true);
     }
   });
 
   it('gives nothing to cards outside the fighting loadout', () => {
     const state = freshState();
-    state.cards.owned['storm_duelist'] = newOwnedCard();
+    state.cards.owned['storm_duelist'] = newOwnedCard('gold');
     const { state: after } = advance(state, content, 60_000, rng);
     expect(totalXp(after.cards.owned['storm_duelist']!).eq(0)).toBe(true);
   });

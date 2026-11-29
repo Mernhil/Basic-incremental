@@ -292,7 +292,10 @@ describe('fights last, and the pay holds', () => {
   });
 
   it('an hour away still earns Money and moves the player on (farming rates work offline)', () => {
-    const r = setActiveDungeon(freshState(), live, 'mossy_cellar');
+    const start = freshState();
+    start.cards.owned['ember_squire']!.stars = 6;
+    start.cards.owned['ember_squire']!.level = 20;
+    const r = setActiveDungeon(start, live, 'mossy_cellar');
     if (!r.ok) throw new Error(r.reason);
     const { state: after, report } = advance(r.state, live, 3_600_000, () => 0.5);
     expect(report.enemyKills + report.bossKills).toBeGreaterThan(0);

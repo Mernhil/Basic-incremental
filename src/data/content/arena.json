@@ -65,7 +65,7 @@
   },
   "strength": {
     "adapt": 0.8,
-    "anchorPower": 69000
+    "anchorPower": 350
   },
   "ranks": [
     {

@@ -84,7 +84,7 @@ Run by hand, with Playwright against a running dev app (its `--remote-debugging-
 
 - **Balance sim**: `scripts/sim/sim.ts` `runSim` plays the real game rules fast with a scripted player and records when each pacing milestone is reached, as an `active` or an `idle` player. `tests/sim.test.ts` runs it.
 - **Running it**: `npm run sim` (`scripts/sim/cli.ts`) runs several seeds in child processes and prints the milestone table. Flags: `--hours`, `--seeds`, `--seed`, `--step`, `--late-step`, `--profile`, `--strict`.
-- **Extra reports** (`npx tsx scripts/sim/<file>`): `breakdown.ts` (damage sources), `timeline.ts` (state over time), `ranges.ts` (number ranges), `tiers.ts` (tier gaps), `quests.ts` (with and without quests).
+- **Extra reports** (`npx tsx scripts/sim/<file>`): `breakdown.ts` (damage sources), `timeline.ts` (state over time), `ranges.ts` (number ranges), `tiers.ts` (tier gaps), `matchups.ts` (four-card teams of two tiers and star counts fight through `duelTeams`: power ratio, win rate and fight length at equal levels or at each tier's cap; `--level N`), `quests.ts` (with and without quests).
 - **Cheats**: `src/game/dev.ts` holds pure functions: grant resources, clear a dungeon, set a floor, set a card's stars and level, add account XP, grant a cosmetic, advance time, reset the game.
 - **Panel**: `src/renderer/src/dev/devPanel.ts` calls them and adds game speed buttons (`GAME_SPEEDS` in `src/game/loop.ts`). The Dev button or Ctrl+Shift+D toggles it. Reset first copies the save to `save.before-reset-<time>.json`.
 - The sim player opens the fighting loadout's skills with Cores as soon as it can (`openSkills` in `scripts/sim/sim.ts`).
