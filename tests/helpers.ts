@@ -193,7 +193,14 @@ function pinRuleNumbers(bundled: Content): Content {
     miniBossHpShare: 0.6,
     miniBossAttackShare: 0.55,
   };
-  const power = { ...bundled.cardRules.power, statTier: bundled.cardRules.power.tier };
+  const power = {
+    ...bundled.cardRules.power,
+    statTier: bundled.cardRules.power.tier,
+    fresh: {
+      tier: bundled.cardRules.power.fresh.tier,
+      statTier: bundled.cardRules.power.fresh.tier,
+    },
+  };
   const xpCurve = { ...bundled.cardRules.xpCurve, base: new Decimal(10) };
   const scaled = <T extends Record<string, Decimal>>(stats: T, common: number): T =>
     Object.fromEntries(

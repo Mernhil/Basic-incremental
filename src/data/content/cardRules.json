@@ -75,9 +75,29 @@
       "gold": 24.2,
       "prismatic": 70.1,
       "mythic": 203,
-      "heirloom": 1630
+      "heirloom": 1780
     },
-    "tierStepLevels": 5
+    "tierStepLevels": 5,
+    "fresh": {
+      "tier": {
+        "wood": 1,
+        "bronze": 1.1,
+        "silver": 1.34,
+        "gold": 1.84,
+        "prismatic": 2.8,
+        "mythic": 4.18,
+        "heirloom": 7
+      },
+      "statTier": {
+        "wood": 1,
+        "bronze": 1.06,
+        "silver": 4.2,
+        "gold": 15,
+        "prismatic": 51,
+        "mythic": 152,
+        "heirloom": 1780
+      }
+    }
   },
   "abilityGrowth": {
     "fighting": [

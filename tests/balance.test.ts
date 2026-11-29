@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, RANK_TIERS } from '../src/data';
-import { cardStatPower, newOwnedCard, tierStepAt } from '../src/game';
+import { tierStepAt } from '../src/game';
+import { matchup } from '../scripts/sim/matchups';
 
 /** Rules of the balance run (DESIGN.md §14) checked on the shipped numbers. */
 const shipped = loadContent();
@@ -17,38 +18,41 @@ describe('shipped balance (DESIGN.md §5, §6, §14)', () => {
   });
 
   it("brings a card's strength in with its levels (DESIGN.md §5 Strength comes with the card's levels)", () => {
-    const { statTier, tierStepLevels } = shipped.cardRules.power;
+    const { statTier, fresh } = shipped.cardRules.power;
     const caps = shipped.cardRules.levelCaps;
     const at = (tier: (typeof RANK_TIERS)[number], level: number): number =>
-      tierStepAt(shipped, statTier, tier, level);
-    // every card starts on the Wood step, whatever its tier
-    for (const tier of RANK_TIERS.slice(0, 6)) expect(at(tier, 1), tier).toBe(statTier.wood);
-    // a Prismatic card gains each step as it passes the old caps 20, 40, 60 and 80
-    expect(at('prismatic', caps.wood)).toBe(statTier.wood);
-    expect(at('prismatic', caps.wood + tierStepLevels)).toBeCloseTo(statTier.bronze);
-    expect(at('prismatic', caps.bronze + tierStepLevels)).toBeCloseTo(statTier.silver);
-    expect(at('prismatic', caps.silver + tierStepLevels)).toBeCloseTo(statTier.gold);
-    expect(at('prismatic', caps.gold + tierStepLevels)).toBeCloseTo(statTier.prismatic);
-    expect(at('prismatic', caps.prismatic)).toBeCloseTo(statTier.prismatic);
-    // it never passes its own tier, and it never goes down with a level
-    expect(at('bronze', 40)).toBeCloseTo(statTier.bronze);
-    expect(at('wood', 20)).toBe(statTier.wood);
+      tierStepAt(shipped, statTier, fresh.statTier, tier, level);
+    // a card starts on its tier's fresh step and reaches its full step at its own level cap
     for (const tier of RANK_TIERS.slice(0, 6)) {
+      expect(at(tier, 1), tier).toBeCloseTo(fresh.statTier[tier]);
+      expect(at(tier, caps[tier]), tier).toBeCloseTo(statTier[tier]);
+      expect(fresh.statTier[tier], tier).toBeLessThanOrEqual(statTier[tier]);
       for (let level = 2; level <= caps[tier]; level++) {
         expect(at(tier, level), `${tier} ${level}`).toBeGreaterThanOrEqual(at(tier, level - 1));
       }
-      expect(at(tier, caps[tier]), tier).toBeCloseTo(statTier[tier]);
     }
-    // a T6 card has its full step from a little past Lv 100; an Heirloom has its own
-    expect(at('mythic', caps.prismatic + tierStepLevels)).toBeCloseTo(statTier.mythic);
+    expect(at('wood', 1)).toBe(statTier.wood);
+    // an Heirloom has its own fixed step
     expect(at('heirloom', 1)).toBe(statTier.heirloom);
-    // a fresh card of a higher tier still beats a fresh card of the tier below (its base stats)
-    const fresh = (tier: (typeof RANK_TIERS)[number]) =>
-      cardStatPower(shipped, newOwnedCard(tier)) *
-      shipped.cardRules.baseDamage[tier === 'heirloom' ? 'mythic' : tier].toNumber();
-    for (let i = 1; i < 6; i++)
-      expect(fresh(RANK_TIERS[i]!)).toBeGreaterThan(fresh(RANK_TIERS[i - 1]!));
+    expect(at('heirloom', 99)).toBe(statTier.heirloom);
   });
+
+  it('starts a fresh higher tier about as strong as a max-level card of the tier below (DESIGN.md "A higher tier clearly beats the tier below")', () => {
+    // four-card teams through the game's own duel code (scripts/sim/matchups.ts), power = dps x health
+    const { levelCaps } = shipped.cardRules;
+    for (let i = 1; i < RANK_TIERS.length; i++) {
+      const tier = RANK_TIERS[i]!;
+      const below = RANK_TIERS[i - 1]!;
+      const lo = { tier: below, stars: 5, level: levelCaps[below] };
+      const fresh = matchup({ tier, stars: 1, level: 1 }, lo);
+      expect(fresh.ratio, `${tier} fresh`).toBeGreaterThanOrEqual(0.9);
+      expect(fresh.ratio, `${tier} fresh`).toBeLessThanOrEqual(1.1);
+      // and it clearly beats it by the middle of its levels
+      const mid = matchup({ tier, stars: 1, level: Math.round(levelCaps[tier] / 2) }, lo);
+      expect(mid.ratio, `${tier} mid`).toBeGreaterThanOrEqual(1.5);
+      expect(mid.winA, `${tier} mid`).toBe(1);
+    }
+  }, 60_000);
 
   it('pays more of everything on a harder tier: Money per HP, wage, card XP and materials', () => {
     const { hard, nightmare } = shipped.combat.difficulties;

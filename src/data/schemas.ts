@@ -715,6 +715,16 @@ export const cardRulesSchema = z.strictObject({
      *  cap (DESIGN.md §5 Strength comes with the card's levels). */
     tierStepLevels: z.number().int().min(1),
     statTier: perTier(z.number().positive()),
+    /**
+     * The step a fresh Lv 1 card of each tier stands on (DESIGN.md "A higher tier clearly beats the
+     * tier below"): `tier` for card power, `statTier` for base damage and health. It climbs to the
+     * tier's full step (`tier`, `statTier` above) by the tier's own level cap, so a new high-tier
+     * card starts about as strong as a max-level card of the tier below. Never above the full step.
+     */
+    fresh: z.strictObject({
+      tier: perTier(z.number().positive()),
+      statTier: perTier(z.number().positive()),
+    }),
   }),
   /**
    * What a main card adds to its job as it grows (11.2: base power, gauge speed). Each value is

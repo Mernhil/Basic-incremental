@@ -103,6 +103,13 @@ describe('v26 -> v27: the team and the floor of an old save (DESIGN.md §6)', ()
     const text = readFileSync(resolve(__dirname, 'fixtures/saves/v26-0.6.0.save.txt'), 'utf8');
     let state = readSave(text, real).state;
     expect(state.cards.loadouts.fighting.slots.filter((id) => id !== null)).toHaveLength(3);
+    // the fixture's wood team is far below Mossy Cellar's size now (fresh high tiers start strong,
+    // DESIGN.md "A higher tier clearly beats the tier below"); the test is about the knockout loop,
+    // so its three cards stand as maxed Prismatic cards
+    for (const id of state.cards.loadouts.fighting.slots) {
+      if (id === null) continue;
+      Object.assign(state.cards.owned[id]!, { tier: 'prismatic', level: 100, stars: 6 });
+    }
     const farmed = state.combat.floors[state.activeDungeonId!]!.tiers['normal']!;
     expect(farmed.best).toBeGreaterThan(0);
     expect(state.combat.knockoutSeconds).toBe(0); // the old save was parked mid-knockout
