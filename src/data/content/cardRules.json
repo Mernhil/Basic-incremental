@@ -129,11 +129,11 @@
   },
   "health": {
     "wood": "50",
-    "bronze": "74.5",
-    "silver": "109",
-    "gold": "162",
-    "prismatic": "260",
-    "mythic": "411"
+    "bronze": "125",
+    "silver": "312.5",
+    "gold": "781.25",
+    "prismatic": "1953.125",
+    "mythic": "4882.8125"
   },
   "shards": {
     "wood": 1,
@@ -145,11 +145,11 @@
   },
   "baseDamage": {
     "wood": "7.6",
-    "bronze": "11.324",
-    "silver": "16.568",
-    "gold": "24.624",
-    "prismatic": "39.52",
-    "mythic": "62.472"
+    "bronze": "19",
+    "silver": "47.5",
+    "gold": "118.75",
+    "prismatic": "296.875",
+    "mythic": "742.1875"
   },
   "starBar": {
     "dust": {

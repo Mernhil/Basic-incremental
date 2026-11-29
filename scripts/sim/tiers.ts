@@ -11,7 +11,14 @@ import { cardStatPower, levelCap, type OwnedCard } from '../../src/game';
 const content = loadContent();
 const rules = content.cardRules;
 const TIERS = ['wood', 'bronze', 'silver', 'gold', 'prismatic', 'mythic'] as const;
-const RATIO = { wood: 1, bronze: 1.49, silver: 2.18, gold: 3.24, prismatic: 5.2, mythic: 8.22 };
+const RATIO = {
+  wood: 1,
+  bronze: 2.5,
+  silver: 6.25,
+  gold: 15.625,
+  prismatic: 39.0625,
+  mythic: 97.65625,
+};
 const card = (tier: OwnedCard['tier'], stars: number, level: number): OwnedCard =>
   ({ tier, stars, level, xp: 0, starFill: 0 }) as unknown as OwnedCard;
 

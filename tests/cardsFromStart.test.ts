@@ -153,8 +153,8 @@ describe('star dust (DESIGN.md §5)', () => {
 });
 
 describe('tier ratios (DESIGN.md §5 Base damage)', () => {
-  it('base damage and health follow 1 / 1.49 / 2.18 / 3.24 / 5.2 / 8.22 from Wood to T6', () => {
-    const ratios = [1, 1.49, 2.18, 3.24, 5.2, 8.22];
+  it('base damage and health follow 1 / 2.5 / 6.25 / 15.625 / 39.0625 / 97.65625 from Wood to T6', () => {
+    const ratios = [1, 2.5, 6.25, 15.625, 39.0625, 97.65625];
     const order = ['wood', 'bronze', 'silver', 'gold', 'prismatic', 'mythic'] as const;
     const rules = content.cardRules;
     order.forEach((r, i) => {
