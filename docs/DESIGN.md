@@ -61,6 +61,10 @@ Older files and code comments still point at "DESIGN §N" of the previous layout
 
 - [Differs] **No Mythic or Void Heirlooms** (user, 2026-11-14: "void heirlooms and mythic heirlooms arent a thing"; user, 2026-11-18: "again they arent a thing void and mythic ar for t6"). Mythic and Void belong to T6 only; an Heirloom is not Mythic or Void and is never labelled so. Today: every Heirloom carries a mythic or void side in its data, used for its grade, colour and art, and its detail line and Heirloom Gate pull say "Mythic" or "Void".
 
+### Pacing
+
+- [To build] **Pacing in days, with walls** (user, 2026-11-29, on the sim missing its hour targets: "maybe its better if we review the balance we aim to get?" and "lets look at afk arena balance at go from there"; click windows the same day: content length "Days, with walls", first session "Fast hook", walls "Power check"). AFK Arena is a reference for its pacing principles, never its numbers. The content is paced in real days of mostly idle play, the player logging in a few times a day: about one dungeon every 2 to 4 days, the content lasting about 3 to 4 weeks. The first session is a fast hook: the tutorial area in 3 to 5 minutes, Mossy Cellar in about 15 minutes, the first summon within minutes, and the first wall at about one hour. A wall is a power check: each stage shows a recommended team power; below it the team mostly loses, near it fights are close and long, above it the team wins. The player passes a wall by leveling from idle loot, pulling, or changing the team. Exact numbers and the sim's targets are Claude's, set with the sim. Today: the sim aims at about 40 hours of active play (Dungeon 6 at 36 h), and stages show no recommended power.
+
 ### Fights
 
 _Built (overview, Jobs, roles and elements): the five elements water, fire, earth, light and dark, on T6 and Heirloom cards only (user, 2026-11-21: "i think its best to do the usual water, fire, earth light and dark")._
