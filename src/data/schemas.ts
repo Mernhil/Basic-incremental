@@ -1436,6 +1436,25 @@ export const combatSchema = z.strictObject({
       miniboss: z.number().gt(0),
       boss: z.number().gt(0),
     }),
+    /**
+     * Recommended power (Pacing in days, with walls): a stage's own power is the square root of
+     * its HP times its damage per second (the arena's power formula, `teamPower`), or, when the
+     * Challenge's timer asks more, the damage per second the timer needs (HP over the timer)
+     * times the square root of `teamSeconds` (the seconds of its own damage a team's health
+     * holds): a team of that power just wins it. `factor` (by the stage's kind) calibrates the first term to the fight. A team below `below` times it
+     * mostly loses (shown red), above `above` times it wins (green), and in between the fight is
+     * close and long (amber).
+     */
+    power: z.strictObject({
+      factor: z.strictObject({
+        wave: z.number().gt(0),
+        miniboss: z.number().gt(0),
+        boss: z.number().gt(0),
+      }),
+      teamSeconds: z.number().gt(0),
+      below: z.number().gt(0),
+      above: z.number().gt(0),
+    }),
   }),
   bossPattern: z
     .strictObject({

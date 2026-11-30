@@ -1,7 +1,7 @@
 {
   "difficultyShare": { "normal": 0.25, "hard": 0.5, "nightmare": 1 },
   "rollsPerHour": 30,
-  "perHourPerTier": { "heirloomShards": 0.8, "scrollFragments": 3, "herbBundles": 6 },
+  "perHourPerTier": { "heirloomShards": 0.8, "scrollFragments": 0.5, "herbBundles": 6 },
   "fragmentsPerScroll": 10,
   "level": { "max": 50, "baseHours": 1, "growth": 1.3, "yieldPercent": 3, "traitEvery": 5 },
   "rerollCost": 15,

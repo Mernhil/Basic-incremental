@@ -54,7 +54,7 @@
       "name": "Old Scarecrow",
       "sprite": "old_scarecrow",
       "element": "earth",
-      "hp": "4650",
+      "hp": "1500",
       "hpBars": 3,
       "attack": {
         "damage": "3",
@@ -73,7 +73,12 @@
           "perSecond": "30"
         }
       ],
-      "firstClear": [],
+      "firstClear": [
+        {
+          "resource": "summon_scroll",
+          "amount": "6"
+        }
+      ],
       "currencies": [
         {
           "resource": "money",
@@ -132,10 +137,10 @@
       "name": "Root Warden",
       "art": "root_warden",
       "element": "earth",
-      "hp": "2570000",
+      "hp": "514000",
       "hpBars": 5,
       "attack": {
-        "damage": "1600",
+        "damage": "320",
         "intervalSeconds": 3
       }
     },
@@ -215,10 +220,10 @@
       "name": "Cinder Lich",
       "art": "cinder_lich",
       "element": "dark",
-      "hp": "160000000",
+      "hp": "6400000000",
       "hpBars": 8,
       "attack": {
-        "damage": "669000",
+        "damage": "26800000",
         "intervalSeconds": 2.5
       }
     },
@@ -311,10 +316,10 @@
       "name": "Glacier Colossus",
       "art": "glacier_colossus",
       "element": "water",
-      "hp": "4570000000",
+      "hp": "18300000000",
       "hpBars": 12,
       "attack": {
-        "damage": "34300000",
+        "damage": "137000000",
         "intervalSeconds": 2
       }
     },
@@ -406,10 +411,10 @@
       "name": "Abyssal Anchor Leviathan",
       "sprite": "abyssal_anchor_leviathan",
       "element": "water",
-      "hp": "21500000000",
+      "hp": "108000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "120000000",
+        "damage": "600000000",
         "intervalSeconds": 2
       }
     },
@@ -506,10 +511,10 @@
       "name": "Sanctuary Archangel",
       "sprite": "sanctuary_archangel",
       "element": "light",
-      "hp": "52500000000",
+      "hp": "420000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "213000000",
+        "damage": "1700000000",
         "intervalSeconds": 2
       }
     },
@@ -611,10 +616,10 @@
       "name": "Faceless Void Reaper",
       "sprite": "faceless_void_reaper",
       "element": "dark",
-      "hp": "150000000000",
+      "hp": "1800000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "485000000",
+        "damage": "5820000000",
         "intervalSeconds": 2
       }
     },

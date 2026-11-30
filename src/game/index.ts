@@ -377,5 +377,6 @@ export {
 export * from './elements';
 export * from './raids';
 export * from './arena';
+export * from './power';
 export * from './shopPerks';
 export * from './cardStats';

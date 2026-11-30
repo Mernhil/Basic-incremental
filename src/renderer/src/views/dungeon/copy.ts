@@ -79,6 +79,14 @@ export const DUEL_COPY = {
   waveOf: (n: number) => (n === 1 ? 'Enemy' : `Wave of ${n}`),
   stageHeading: (stage: number) => `Stage ${stage}`,
   hpOf: (hp: string) => `${hp} HP`,
+  // the power check (DESIGN.md Pacing in days, with walls)
+  recommended: (power: string) => `Recommended power ${power}`,
+  yourPower: (power: string) => `Your team ${power}`,
+  powerStanding: {
+    below: 'Your team will mostly lose here.',
+    near: 'A close, long fight.',
+    above: 'Your team should win.',
+  } as Record<string, string>,
   fightStage: (stage: number) => `Fight stage ${stage}`,
   cannotChallenge: 'The team cannot challenge it now.',
   dropsHere: 'Drops here',

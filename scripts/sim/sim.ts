@@ -67,6 +67,7 @@ import {
   createNewGame,
   claimTutorialHandout,
   claimStarter,
+  isStarterCard,
   createSeededRng,
   Decimal,
   CAMP_PLACES,
@@ -281,8 +282,13 @@ export const emptyTableLog = (): TableLog => ({
   completions: [],
 });
 
-const tierAtLeast = (state: GameState, tier: (typeof RANK_TIERS)[number]): boolean =>
-  Object.values(state.cards.owned).some(
+/** Pulled or earned cards only: the starter weapon is a Mythic from the first second. */
+const ownedBesidesStarter = (state: GameState, content: Content): OwnedCard[] =>
+  Object.entries(state.cards.owned)
+    .filter(([id]) => !isStarterCard(content, id))
+    .map(([, card]) => card);
+const tierAtLeast = (state: GameState, content: Content, tier: (typeof RANK_TIERS)[number]) =>
+  ownedBesidesStarter(state, content).some(
     (c) => RANK_TIERS.indexOf(c.tier) >= RANK_TIERS.indexOf(tier),
   );
 const cleared = (id: string) => (state: GameState) => isDungeonCleared(state, id);
@@ -293,70 +299,106 @@ const tierBeaten = (
   difficulty: Difficulty,
 ): boolean => floorPosition(state, dungeon, difficulty).best >= floorCount(dungeon, difficulty);
 
+const DAY = 24;
+
+/**
+ * The pacing targets (DESIGN.md Pacing in days, with walls), for the logins profile: a few short
+ * sessions a day with the game's offline progress between. Hours for the first session, days
+ * after (`d * DAY`). A range is the plan's own spread; a median inside it is on target.
+ */
 export const MILESTONES: Milestone[] = [
   {
     id: 'clear_d1',
     label: 'First dungeon cleared',
-    targetHours: 0.25,
+    targetHours: 0.2,
+    toHours: 0.33,
     reached: cleared('mossy_cellar'),
   },
   {
     id: 'first_summon',
     label: 'First summon',
-    targetHours: 0.125,
-    toHours: 1 / 6,
+    targetHours: 0.03,
+    toHours: 0.1,
+    // The pulled card, not the scroll's spending: a summon is a pull made.
     reached: (_s, _c, log) => log.summons > 0,
   },
   {
     id: 'first_silver',
     label: 'First Silver card',
-    targetHours: 1.5,
-    reached: (s) => tierAtLeast(s, 'silver'),
+    targetHours: 0.05,
+    toHours: 0.25,
+    reached: (s, c) => tierAtLeast(s, c, 'silver'),
   },
-  { id: 'clear_d2', label: 'Dungeon 2 cleared', targetHours: 2, reached: cleared('ember_crypt') },
   {
-    id: 'first_gold',
-    label: 'First Gold card',
-    targetHours: 4,
-    reached: (s) => tierAtLeast(s, 'gold'),
+    id: 'clear_d2',
+    label: 'Dungeon 2 cleared',
+    targetHours: 2 * DAY,
+    toHours: 4 * DAY,
+    reached: cleared('ember_crypt'),
   },
   {
     id: 'first_star6',
     label: 'First ★6 from copies',
-    // 0.5 h (user, 2026-11-11): a Common needs a copy a star and the wishlist sends it every
-    // Common pull, so its stars fill within the first hour.
-    targetHours: 0.5,
-    // Every card starts at ★1, so any ★6 was earned with copies (DESIGN.md §5 Stars).
-    reached: (s) => Object.values(s.cards.owned).some((owned) => owned.stars >= 6),
+    targetHours: 0.1,
+    toHours: 2 * DAY,
+    // Every card starts at ★1, so any ★6 was earned with copies (DESIGN.md §5 Stars); the
+    // starter weapon is no card pulled.
+    reached: (s, c) => ownedBesidesStarter(s, c).some((owned) => owned.stars >= 6),
+  },
+  {
+    id: 'first_gold',
+    label: 'First Gold card',
+    targetHours: 0.05,
+    toHours: 1.5 * DAY,
+    reached: (s, c) => tierAtLeast(s, c, 'gold'),
   },
   {
     id: 'first_prestige',
     label: 'First prestige (Ascension)',
-    targetHours: 8,
+    targetHours: 4 * DAY,
+    toHours: 7 * DAY,
     reached: (s) => s.prestigeCount > 0,
   },
   {
     id: 'clear_d3',
     label: 'Dungeon 3 cleared',
-    targetHours: 12,
+    targetHours: 5 * DAY,
+    toHours: 7 * DAY,
     reached: cleared('frostspire_vault'),
   },
   {
     id: 'clear_trial',
     label: 'Glimmer Trial cleared',
-    targetHours: 15,
+    targetHours: 7 * DAY,
+    toHours: 10 * DAY,
     reached: cleared('glimmer_trial'),
+  },
+  {
+    id: 'first_hard',
+    label: 'First Hard clear',
+    targetHours: 8 * DAY,
+    toHours: 12 * DAY,
+    reached: (s, c) => c.dungeons.some((d) => tierBeaten(s, d, 'hard')),
+  },
+  {
+    id: 'clear_d4',
+    label: 'Dungeon 4 cleared',
+    targetHours: 9 * DAY,
+    toHours: 12 * DAY,
+    reached: cleared('thunderpeak_aerie'),
   },
   {
     id: 'first_prismatic',
     label: 'First Prismatic card',
-    targetHours: 25,
-    reached: (s) => tierAtLeast(s, 'prismatic'),
+    targetHours: 0.1,
+    toHours: 12 * DAY,
+    reached: (s, c) => tierAtLeast(s, c, 'prismatic'),
   },
   {
     id: 'max_cosmetic',
     label: 'First max-level cosmetic',
-    targetHours: 20,
+    targetHours: 12 * DAY,
+    toHours: 20 * DAY,
     reached: (s, c) =>
       Object.entries(s.cosmetics.owned).some(([id, o]) => {
         const cosmetic = c.cosmeticById.get(id);
@@ -368,44 +410,37 @@ export const MILESTONES: Milestone[] = [
       }),
   },
   {
-    id: 'first_hard',
-    label: 'First Hard clear',
-    targetHours: 14,
-    reached: (s, c) => c.dungeons.some((d) => tierBeaten(s, d, 'hard')),
-  },
-  {
-    id: 'clear_d4',
-    label: 'Dungeon 4 cleared',
-    targetHours: 18,
-    reached: cleared('thunderpeak_aerie'),
+    id: 'clear_d5',
+    label: 'Dungeon 5 cleared',
+    targetHours: 13 * DAY,
+    toHours: 17 * DAY,
+    reached: cleared('sunken_sanctum'),
   },
   {
     id: 'first_nightmare',
     label: 'First Nightmare clear',
-    targetHours: 24,
+    targetHours: 15 * DAY,
+    toHours: 22 * DAY,
     reached: (s, c) => c.dungeons.some((d) => tierBeaten(s, d, 'nightmare')),
-  },
-  {
-    id: 'clear_d5',
-    label: 'Dungeon 5 cleared',
-    targetHours: 28,
-    reached: cleared('sunken_sanctum'),
   },
   {
     id: 'clear_d6',
     label: 'Dungeon 6 cleared',
-    targetHours: 36,
+    targetHours: 18 * DAY,
+    toHours: 25 * DAY,
     reached: cleared('void_hollow'),
   },
   {
     id: 'exhausted',
-    label: 'Beta content mostly exhausted',
-    targetHours: 40,
+    label: 'Content mostly exhausted',
+    targetHours: 21 * DAY,
+    toHours: 28 * DAY,
     // Every other milestone reached and a weapon taken to the last tier (T6, Mythic or Void,
-    // DESIGN.md §5): the final upgrade of the beta. Owning every card is not asked (user,
-    // 2026-11-11): the Mythic and Void cards come at 0.2% and 0.1% a pull.
+    // DESIGN.md §5): the final upgrade of the content. Owning every card is not asked (user,
+    // 2026-11-11): the Mythic and Void cards come at 0.2% and 0.1% a pull. A pulled one: the
+    // starter weapon is a Mythic from the first second.
     reached: (s, c, log) =>
-      Object.values(s.cards.owned).some((card) => card.tier === 'mythic') &&
+      tierAtLeast(s, c, 'mythic') &&
       MILESTONES.every((m) => m.id === 'exhausted' || m.pending || m.reached(s, c, log)),
   },
 ];
@@ -2313,18 +2348,56 @@ export interface SimOptions {
   /** Picks this starter weapon (DESIGN.md §2 Starter weapon) at the start and breaks its seals
    *  as soon as the Cores pay for them. Default: no pick, as before the starter existed. */
   starter?: string;
+  /**
+   * Carries on a run that stopped (a long sim is run in pieces that each fit a few minutes): the
+   * state, the sim second it stood at (`hours` is then the end, counted from the start), the
+   * milestones met and the log. What the run keeps only in its head (the Ascension watch, the last
+   * lost Challenge) starts fresh.
+   */
+  resume?: { state: GameState; t: number; hits: Record<string, number | null>; log: SimLog };
 }
 
-/** `active`: plays every step. `idle`: checks in every 30 min and is offline 8 h a day. */
-export type SimProfile = 'active' | 'idle';
+/**
+ * `active`: plays every step. `idle`: checks in every 30 min and is offline 8 h a day. `logins`:
+ * a few short sessions a day (DESIGN.md Pacing in days, with walls), the game closed in between
+ * and its own offline progress taken at each return; the profile the milestone targets are for.
+ */
+export type SimProfile = 'active' | 'idle' | 'logins';
+
+/** Logins profile: when each session of a day starts (seconds into the day) and how long it is. */
+export const LOGIN_STARTS_SECONDS = [0, 5 * 3600, 13 * 3600];
+/** Logins profile: a session is this long (a short play: spend, aim the team, push a floor). */
+export const LOGIN_SESSION_SECONDS = 15 * 60;
+/** Logins profile: the first session of the first day is a whole hour (the fast hook). */
+export const LOGIN_FIRST_SESSION_SECONDS = 3600;
+/** Logins profile: the step an absence is played in (the game's own is a minute; the sim's is
+ *  coarser so that thirty days run in minutes, the totals are the same). */
+const LOGIN_AWAY_CHUNK_MS = 3 * 60_000;
 
 /** Idle profile: seconds between two check-ins while the game is open. */
 export const IDLE_CHECKIN_SECONDS = 30 * 60;
 /** Idle profile: each day is this long awake (game open), then offline for the rest. */
 export const IDLE_AWAKE_SECONDS = 16 * 3600;
-const DAY_SECONDS = 24 * 3600;
+export const DAY_SECONDS = 24 * 3600;
 /** Idle profile: seconds of play per step between check-ins (as offline progress chunks it). */
 const IDLE_STEP_SECONDS = 60;
+
+/**
+ * The logins profile at sim second `t`: inside a session, `until` is where it ends; between
+ * sessions, where the next one starts (the game is closed until then).
+ */
+export function loginWindow(t: number): { inSession: boolean; until: number } {
+  const day = Math.floor(t / DAY_SECONDS);
+  for (let d = day; d <= day + 1; d++) {
+    for (const start of LOGIN_STARTS_SECONDS) {
+      const from = d * DAY_SECONDS + start;
+      const length = from === 0 ? LOGIN_FIRST_SESSION_SECONDS : LOGIN_SESSION_SECONDS;
+      if (t < from) return { inSession: false, until: from };
+      if (t < from + length) return { inSession: true, until: from + length };
+    }
+  }
+  return { inSession: false, until: (day + 1) * DAY_SECONDS };
+}
 
 export interface SimResult {
   /** Milestone id -> sim seconds when reached, or null. */
@@ -2550,12 +2623,13 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
   const content: Content = options.openAllPortals
     ? { ...bundled, portals: bundled.allPortals }
     : bundled;
-  const rng: Rng = createSeededRng(options.seed ?? 1);
+  const resume = options.resume;
+  const rng: Rng = createSeededRng((options.seed ?? 1) + (resume ? Math.round(resume.t) : 0));
   const early = options.stepSeconds ?? 5;
   const late = options.lateStepSeconds ?? Math.max(early, LATE_STEP_SECONDS);
   const total = Math.round(options.hours * 3600);
   const table = emptyTableLog();
-  const log: SimLog = {
+  const log: SimLog = resume?.log ?? {
     summons: 0,
     levelAt: {},
     ascensions: [],
@@ -2577,11 +2651,15 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
   const progress: ProgressSample[] = [];
   let maxedWeaponAt: number | null = null;
   const hits: Record<string, number | null> = Object.fromEntries(
-    MILESTONES.map((m) => [m.id, null]),
+    MILESTONES.map((m) => [m.id, resume?.hits[m.id] ?? null]),
   );
-  let state = options.newGame ? createNewGame(content) : createInitialState(content);
-  if (options.newGame) log.tutorial = { handouts: [], clearedAt: null };
-  if (options.starter) {
+  let state = resume
+    ? resume.state
+    : options.newGame
+      ? createNewGame(content)
+      : createInitialState(content);
+  if (options.newGame && !resume) log.tutorial = { handouts: [], clearedAt: null };
+  if (options.starter && !resume) {
     const picked = claimStarter(state, content, options.starter);
     if (picked.ok) state = picked.state;
   }
@@ -2618,7 +2696,7 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
       ...(at === 'first' ? { held } : {}),
     });
   };
-  let t = 0;
+  let t = resume?.t ?? 0;
   const countSummons = (buys: { bought: string[]; dustSpent: number }): void => {
     for (const id of buys.bought) {
       if (!id.startsWith('summon:')) continue;
@@ -2644,8 +2722,31 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
   const runs: RunRecord[] = [newRun(0)];
   let runBase: RunBase = { moneyEarned: state.upgrades.moneyEarned };
   const idle = options.profile === 'idle';
+  const logins = options.profile === 'logins';
   let sinceCheckin = Infinity;
   while (t < total) {
+    // Logins profile: between sessions the game is closed and its own offline progress is taken at
+    // the next login (the cap is the game's, 8 h).
+    if (logins) {
+      const window = loginWindow(t);
+      if (!window.inSession) {
+        const away = Math.min(window.until, total) - t;
+        state = simulateOffline(state, content, 0, away * 1000, rng, LOGIN_AWAY_CHUNK_MS).state;
+        if (state.activeDungeonId) {
+          log.fought[state.activeDungeonId] = (log.fought[state.activeDungeonId] ?? 0) + away;
+        }
+        t += away;
+        sinceAscendCheck += away;
+        sinceChoose = RECHOOSE_SECONDS;
+        recordProgress();
+        // a probe asked for every so often is taken at the end of an absence too
+        const every = options.probeSeconds;
+        if (options.probe && every && Math.floor(t / every) > Math.floor((t - away) / every)) {
+          options.probe(state, t);
+        }
+        continue;
+      }
+    }
     // Idle profile: the night. The game is closed and its own offline progress is taken on return.
     if (idle && t % DAY_SECONDS >= IDLE_AWAKE_SECONDS) {
       const away = Math.min(DAY_SECONDS - (t % DAY_SECONDS), total - t);
@@ -2704,7 +2805,13 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
       // Expeditions (DESIGN.md §15): the idle cards travel; an hour at a time while the player
       // is at the game, longer when it only checks in (8 h before the night).
       const night = idle && IDLE_AWAKE_SECONDS - (t % DAY_SECONDS) <= IDLE_CHECKIN_SECONDS;
-      const trips = runExpeditions(state, content, idle ? (night ? 8 : 4) : 1);
+      // Logins: the trip sent now runs until the next login, as long as the lengths allow.
+      const away = logins ? loginWindow(loginWindow(t).until).until - loginWindow(t).until : 0;
+      const trips = runExpeditions(
+        state,
+        content,
+        logins ? (away >= 8 * 3600 ? 8 : away >= 4 * 3600 ? 4 : 1) : idle ? (night ? 8 : 4) : 1,
+      );
       state = trips.state;
       table.trips += trips.income.trips;
       table.tripMaterials += trips.income.materials;
@@ -2786,7 +2893,11 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
           IDLE_CHECKIN_SECONDS - sinceCheckin,
           IDLE_AWAKE_SECONDS - (t % DAY_SECONDS),
         )
-      : Math.min(t < LATE_FROM_HOURS * 3600 ? early : late, total - t);
+      : Math.min(
+          t < LATE_FROM_HOURS * 3600 ? early : late,
+          total - t,
+          logins ? loginWindow(t).until - t : Infinity,
+        );
     const before = whereFighting(state, content);
     const { state: next, report } = advance(state, content, dt * 1000, rng);
     state = next;
@@ -2934,15 +3045,23 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
   }
 }
 
-const hoursText = (seconds: number): string => `${(seconds / 3600).toFixed(2)} h`;
+/** A time as hours, or as days from a day on (the plan is in days). */
+const hoursText = (seconds: number): string =>
+  seconds >= DAY_SECONDS
+    ? `${(seconds / DAY_SECONDS).toFixed(1)} d`
+    : `${(seconds / 3600).toFixed(2)} h`;
 
 /** A target in hours, rounded so a range like 5 to 10 minutes does not print sixteen digits. */
 const targetHours = (hours: number): string => String(Number(hours.toFixed(3)));
 /** A milestone's target as text: "4 h" or, for a range, "1.5-2 h". */
-export const targetText = (m: Milestone): string =>
-  m.toHours === undefined
-    ? `${targetHours(m.targetHours)} h`
-    : `${targetHours(m.targetHours)}-${targetHours(m.toHours)} h`;
+export const targetText = (m: Milestone): string => {
+  const days = (m.toHours ?? m.targetHours) >= DAY;
+  const unit = days ? 'd' : 'h';
+  const at = (hours: number): string => targetHours(days ? hours / DAY : hours);
+  return m.toHours === undefined
+    ? `${at(m.targetHours)} ${unit}`
+    : `${at(m.targetHours)}-${at(m.toHours)} ${unit}`;
+};
 
 /** Sim time over target in percent; inside a target range it is 100%, outside the nearest end. */
 export function targetRatio(m: Milestone, hours: number): number {
@@ -3012,7 +3131,8 @@ export function summarizeRuns(
   return out;
 }
 
-const shortHours = (seconds: number): string => (seconds / 3600).toFixed(2);
+const shortHours = (seconds: number): string =>
+  seconds >= DAY_SECONDS ? (seconds / DAY_SECONDS).toFixed(1) : (seconds / 3600).toFixed(2);
 
 /** How far the median may sit from its target (DESIGN.md §14 Sim bands): within 25%. */
 export const BAND_MEDIAN_PERCENT = 25;
@@ -3060,7 +3180,7 @@ export function formatSeedTable(
     if (!s) continue;
     const median = s.median === null ? `> ${hoursText(simSeconds)}` : hoursText(s.median);
     const spread =
-      s.min === null || s.max === null ? '-' : `${shortHours(s.min)}-${shortHours(s.max)} h`;
+      s.min === null || s.max === null ? '-' : `${shortHours(s.min)}-${shortHours(s.max)}`;
     const ratio = s.median === null ? '-' : `${targetRatio(m, s.median / 3600)}%`;
     const check = bandCheck(m, s);
     const failed = [check.median ? '' : 'median', check.worst ? '' : 'worst'].filter(Boolean);

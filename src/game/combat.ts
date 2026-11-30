@@ -481,6 +481,20 @@ export function fightStage(
   return stageOf(content, dungeon, position.difficulty, at, modifiers);
 }
 
+/**
+ * A floor of a dungeon as it stands with no modifiers (what a stage is, not what a team makes of
+ * it): its enemies, HP and attack. For the recommended power of a stage (`power.ts`).
+ */
+export function stageAt(
+  content: Content,
+  dungeon: Dungeon,
+  difficulty: Difficulty,
+  floor: number,
+): FightStage {
+  const at = Math.min(floorCount(dungeon, difficulty), Math.max(1, Math.floor(floor)));
+  return stageOf(content, dungeon, difficulty, at, []);
+}
+
 function stageOf(
   content: Content,
   dungeon: Dungeon,

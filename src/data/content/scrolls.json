@@ -3,11 +3,11 @@
     "wave": { "summon": "0.1", "glamour": "0.05" },
     "miniboss": { "summon": "0.5", "glamour": "0.25" },
     "boss": { "summon": "1.5", "glamour": "0.75" },
-    "difficulty": { "normal": 1, "hard": 2, "nightmare": 4, "endless": 2 }
+    "difficulty": { "normal": 1, "hard": 1, "nightmare": 2, "endless": 0.2 }
   },
   "daily": { "summon": "3", "glamour": "1.5" },
   "fieldCache": {
-    "everyMinutes": 10,
+    "everyMinutes": 360,
     "summon": "1",
     "glamour": "0.625",
     "difficulty": { "normal": 1, "hard": 1.25, "nightmare": 1.5, "endless": 1.5 }

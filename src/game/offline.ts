@@ -73,6 +73,8 @@ export function simulateOffline(
   savedAtMs: number,
   nowMs: number,
   rng: Rng,
+  /** The step the time is played in (the sim plays long absences in coarser steps). */
+  chunkMs = OFFLINE_CHUNK_MS,
 ): { state: GameState; summary: OfflineSummary | null } {
   const elapsedMs = nowMs - savedAtMs;
   // Clock moved backwards, or the gap is too small to be worth reporting.
@@ -84,7 +86,7 @@ export function simulateOffline(
   const simulatedMs = Math.min(elapsedMs, capMs);
   // Offline progress plays by the same rules as online (DESIGN.md §6 Offline on floors): it farms
   // the farmed floor, and it climbs only where auto-challenge is on.
-  const result = advanceChunked(state, content, simulatedMs, rng, OFFLINE_CHUNK_MS);
+  const result = advanceChunked(state, content, simulatedMs, rng, chunkMs);
   // The session itself counts (Night Owl), then whatever it earned unlocks.
   const recorded = cloneState(result.state);
   // Expedition trips run through all of the time away, outside the cap (DESIGN.md §15).
