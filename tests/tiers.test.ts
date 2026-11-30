@@ -412,11 +412,15 @@ describe('the three new dungeons', () => {
 describe('balance sim: tiers', () => {
   it('has milestones for the first Hard and Nightmare clears and the three new dungeons', () => {
     const byId = new Map(MILESTONES.map((m) => [m.id, m]));
-    expect(byId.get('first_hard')!.targetHours).toBe(14);
-    expect(byId.get('first_nightmare')!.targetHours).toBe(24);
-    expect([4, 5, 6].map((n) => byId.get(`clear_d${n}`)!.targetHours)).toEqual([18, 28, 36]);
+    expect(byId.get('first_hard')!.targetHours).toBe(8 * 24);
+    expect(byId.get('first_nightmare')!.targetHours).toBe(15 * 24);
+    expect([4, 5, 6].map((n) => byId.get(`clear_d${n}`)!.targetHours)).toEqual([
+      9 * 24,
+      13 * 24,
+      18 * 24,
+    ]);
     expect(byId.get('clear_d4')!.pending).toBeUndefined();
-    expect(byId.get('exhausted')!.targetHours).toBe(40);
+    expect(byId.get('exhausted')!.targetHours).toBe(21 * 24);
     const state = on(freshState(), plain, 1, 'nightmare');
     const log = { summons: 0, levelAt: {}, ascensions: [], fought: {} };
     expect(byId.get('first_hard')!.reached(state, plain, log)).toBe(true);

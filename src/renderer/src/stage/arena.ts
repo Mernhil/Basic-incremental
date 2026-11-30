@@ -19,6 +19,7 @@ import {
   usableSpeed,
   Decimal,
   recordDuel,
+  stagePower,
   stageReadout,
   teamView,
   trialStatus,
@@ -204,6 +205,7 @@ export function createArena(ctx: ArenaContext): Arena {
   const doingEl = readout('du-read--doing');
   const fpmEl = readout('du-read--fpm', COPY.arena.kpmTip);
   const dpsEl = readout('du-read--dps', COPY.arena.dpsTip);
+  const powerEl = readout('du-read--power');
   const teamEl = readout('du-read--team');
   let teamTip = '';
   teamEl.tabIndex = 0;
@@ -1083,6 +1085,25 @@ export function createArena(ctx: ArenaContext): Arena {
     doingEl.dataset['doing'] = doing;
     setText(fpmEl, DUEL_COPY.floorsPerMinute(formatRate(r.killsPerMinute)));
     setText(dpsEl, DUEL_COPY.dps(fmt(r.averageDps)));
+    const stagePow =
+      dungeon && status
+        ? stagePower(
+            s,
+            content,
+            dungeon.id,
+            status.difficulty,
+            run ? run.floor : status.farmFloor,
+            mods,
+          )
+        : null;
+    powerEl.hidden = !stagePow;
+    if (stagePow) {
+      setText(
+        powerEl,
+        `${DUEL_COPY.recommended(fmt(new Decimal(stagePow.recommended)))} · ${DUEL_COPY.yourPower(fmt(new Decimal(stagePow.team)))}`,
+      );
+      powerEl.dataset['standing'] = stagePow.standing;
+    }
     setText(teamEl, DUEL_COPY.team(fmt(lh.current), fmt(lh.max)));
     teamTip = COPY.hp.value(fmt(lh.current), fmt(lh.max));
     teamNow = {

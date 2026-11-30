@@ -167,6 +167,12 @@
       "wave": 4.5,
       "miniboss": 2,
       "boss": 1.5
+    },
+    "power": {
+      "factor": { "wave": 0.4, "miniboss": 0.6, "boss": 0.5 },
+      "teamSeconds": 1.6,
+      "below": 0.7,
+      "above": 1.3
     }
   }
 }

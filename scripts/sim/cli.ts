@@ -1,12 +1,12 @@
 /**
- * `npm run sim -- [--hours 40] [--seeds 5] [--seed 1] [--step 5] [--late-step 15] [--profile both]
+ * `npm run sim -- [--hours 40] [--seeds 5] [--seed 1] [--step 5] [--late-step 15] [--days 30] [--profile logins|active|idle|both]
  *  [--strict]`:
  * runs the balance sim for several seeds (one child process each, as many at once as the machine
  * has cores) and prints, per DESIGN.md §14 milestone, the target, the median sim time, the spread
  * (min-max), the worst seed, how many runs reached it and the band check (median within 25% of
  * the target, worst seed within 2x), with the idle profile's median and worst seed beside the
  * active one. Then the end state of the median seed's run, its run milestones and the Ascension
- * guard. `--profile active` or `--profile idle` runs one profile only. A balance PR runs
+ * guard. The default is `--profile logins` over 30 days (a few short sessions a day, DESIGN.md Pacing in days, with walls); `--profile active` or `--profile idle` runs one profile only, `both` active and idle. A balance PR runs
  * `--seeds 20`. `--strict` exits with 1 when a band check fails.
  */
 import { spawn } from 'node:child_process';
@@ -44,15 +44,17 @@ function arg(name: string, fallback: number): number {
 
 function profileArg(): SimProfile | 'both' {
   const i = process.argv.indexOf('--profile');
-  const value = i < 0 ? 'both' : process.argv[i + 1];
-  if (value !== 'active' && value !== 'idle' && value !== 'both') {
-    console.error('--profile needs active, idle or both');
+  const value = i < 0 ? 'logins' : process.argv[i + 1];
+  if (value !== 'active' && value !== 'idle' && value !== 'logins' && value !== 'both') {
+    console.error('--profile needs active, idle, logins or both');
     process.exit(1);
   }
   return value;
 }
 
-const hours = arg('hours', 40);
+const hours = process.argv.includes('--days')
+  ? arg('days', 30) * 24
+  : arg('hours', process.argv.includes('--profile') && !process.argv.includes('logins') ? 40 : 720);
 const seeds = Math.floor(arg('seeds', 5));
 const firstSeed = arg('seed', 1);
 const step = arg('step', 5);
@@ -74,6 +76,9 @@ interface WorkerOutput {
   summary: string;
 }
 
+/** The starter weapons the logins profile rotates through, by seed. */
+const STARTERS = ['geodefall', 'emberbrand', 'tidecaller'];
+
 function runOne(seed: number, as: SimProfile): WorkerOutput {
   const content = loadContent();
   const result = runSim(content, {
@@ -82,6 +87,9 @@ function runOne(seed: number, as: SimProfile): WorkerOutput {
     stepSeconds: step,
     lateStepSeconds: lateStep,
     profile: as,
+    // the logins profile plays a real new game: the tutorial area first, one of the three
+    // starter weapons by seed
+    ...(as === 'logins' ? { newGame: true, starter: STARTERS[(seed - 1) % STARTERS.length]! } : {}),
   });
   return {
     seed,
@@ -143,7 +151,7 @@ async function pool<T>(jobs: ReadonlyArray<() => Promise<T>>, limit: number): Pr
 
 async function main(): Promise<void> {
   if (worker) {
-    console.log(JSON.stringify(runOne(firstSeed, profile === 'idle' ? 'idle' : 'active')));
+    console.log(JSON.stringify(runOne(firstSeed, profile === 'both' ? 'active' : profile)));
     return;
   }
   const started = Date.now();
@@ -159,7 +167,7 @@ async function main(): Promise<void> {
       : [];
   // The main table is the active profile's (the targets are for active play); with only the idle
   // profile asked for, it is the idle one's.
-  const outputs = profile === 'idle' ? of('idle') : of('active');
+  const outputs = profile === 'idle' || profile === 'logins' ? of(profile) : of('active');
   const idleOutputs = profile === 'both' ? of('idle') : [];
   const simSeconds = outputs[0]?.simSeconds ?? hours * 3600;
   const summary = summarizeRuns(outputs.map((o) => o.hits));

@@ -323,6 +323,15 @@ html .du-verdict[data-kind='defeat']:not(#_px) {
 .du-read--doing[data-doing='knockout'] {
   color: var(--bi-hp-0);
 }
+.du-read--power[data-standing='below'] {
+  color: var(--bi-hp-0);
+}
+.du-read--power[data-standing='near'] {
+  color: var(--du-gold);
+}
+.du-read--power[data-standing='above'] {
+  color: var(--du-green);
+}
 .du-read:focus-visible,
 .ar__fall:focus-visible {
   outline: var(--fs-sm) solid var(--px-gold);

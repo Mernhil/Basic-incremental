@@ -449,3 +449,14 @@ html .wm-plate.is-picked:not(#_px) {
 .wm-who__text b {
   font-size: calc(15px * var(--wm-z, 1));
 }
+
+/* the power check: red below, amber near, green above (DESIGN.md Pacing in days, with walls) */
+.wm-power[data-standing='below'] {
+  color: var(--bi-hp-0);
+}
+.wm-power[data-standing='near'] {
+  color: var(--px-gold);
+}
+.wm-power[data-standing='above'] {
+  color: #6fdc8c;
+}

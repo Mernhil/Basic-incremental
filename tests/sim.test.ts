@@ -291,7 +291,7 @@ describe('balance sim: where to fight', () => {
     squire.level = 20;
     squire.starFill = 1;
     // Strong enough to kill the Cinder Lich in good time.
-    expect(chooseDungeon(state, withDps(1e9, content))).toBe('ember_crypt');
+    expect(chooseDungeon(state, withDps(1e14, content))).toBe('ember_crypt');
   });
 
   it('farms the cleared Glimmer Trial for cosmetic materials only within its time share', () => {
@@ -377,12 +377,12 @@ describe('balance sim: several seeds', () => {
   });
 
   it('checks the bands: median within 25% of the target and the worst seed within 2x', () => {
-    const d1 = MILESTONES.find((m) => m.id === 'clear_d1')!; // target 0.25 h = 900 s
+    const d1 = MILESTONES.find((m) => m.id === 'clear_d1')!; // target 0.2-0.33 h = 720-1188 s
     const spread = (times: (number | null)[]) =>
       summarizeRuns(times.map((t) => ({ clear_d1: t })))['clear_d1']!;
     expect(bandCheck(d1, spread([800, 900, 1000]))).toEqual({ median: true, worst: true });
     // The median is fine but one seed takes more than twice the target.
-    expect(bandCheck(d1, spread([800, 900, 1900]))).toEqual({ median: true, worst: false });
+    expect(bandCheck(d1, spread([800, 900, 2500]))).toEqual({ median: true, worst: false });
     // A stalled seed fails the worst check even when the median is on target.
     expect(bandCheck(d1, spread([800, 900, null]))).toEqual({ median: true, worst: false });
     expect(bandCheck(d1, spread([300, 320, 340]))).toEqual({ median: false, worst: true });
@@ -404,18 +404,20 @@ describe('balance sim: several seeds', () => {
   it('prints target, median, spread and the ratio to the target', () => {
     const summary = summarizeRuns([{ clear_d1: 1800, first_summon: 540 }]);
     const table = formatSeedTable(summary, 3600);
-    expect(table).toContain('| First dungeon cleared | 0.25 h | 0.50 h |');
-    expect(table).toContain('200%');
+    expect(table).toContain('| First dungeon cleared | 0.2-0.33 h | 0.50 h |');
+    expect(table).toContain('152%');
     // A target range reads 100% anywhere inside it.
-    expect(table).toMatch(/| First summon | 0.125-0.1d* h | 0.15 h |.*| 100% |/);
+    expect(table).toContain('| First summon | 0.03-0.1 h | 0.15 h |');
   });
 });
 
 describe('balance sim: run', () => {
   it('lists the DESIGN §14 milestones with their targets', () => {
     const first = MILESTONES.find((m) => m.id === 'clear_d1');
-    expect(first?.targetHours).toBe(0.25);
-    expect(MILESTONES.map((m) => m.targetHours)).toContain(40);
+    expect(first?.targetHours).toBe(0.2);
+    expect(first?.toHours).toBe(0.33);
+    // the plan is in days after the first session: the last milestone is about day 21 to 28
+    expect(MILESTONES.map((m) => m.targetHours)).toContain(21 * 24);
   });
 
   it('counts the first ★6 of any card, since every star now takes copies', () => {

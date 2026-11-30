@@ -12,6 +12,7 @@ import {
   fightStage,
   floorKind,
   floorPosition,
+  stagePower,
   floorSpec,
   isDifficultyUnlocked,
   isDungeonCleared,
@@ -584,6 +585,19 @@ export function createDungeonMap(ctx: PageContext): DungeonMap {
       h('span', 'wm-note', DUEL_COPY.hpOf(fmt(spec.hp))),
     );
     box.append(who);
+    const power = stagePower(s, content, dungeon.id, difficulty, floor);
+    if (power) {
+      const line = h('p', 'wm-note wm-power');
+      line.dataset.standing = power.standing;
+      line.dataset.key = 'stage-power';
+      line.append(
+        h('b', '', DUEL_COPY.recommended(fmt(new Decimal(power.recommended)))),
+        document.createTextNode(' · '),
+        h('span', '', DUEL_COPY.yourPower(fmt(new Decimal(power.team)))),
+      );
+      line.title = DUEL_COPY.powerStanding[power.standing] ?? '';
+      box.append(line);
+    }
 
     // Fight: pick the dungeon, then Challenge the next stage
     const active = s.activeDungeonId === dungeon.id;

@@ -83,9 +83,10 @@ describe('the tutorial area', () => {
     expect(r.ok && r.handout.card).toBe('militia_picket');
   });
 
-  it('has no Core, rare drop or first-clear purse', () => {
+  it('has no Core or rare drop, and a first-clear purse of the first scrolls', () => {
     expect(farm.drops.material.chance).toBe(0);
     expect(farm.drops.rare.chance).toBe(0);
-    expect(farm.drops.firstClear).toEqual([]);
+    // the fast hook: the first Summon Scrolls come with the area's boss, so the first pulls come within minutes
+    expect(farm.drops.firstClear.map((p) => p.resource)).toEqual(['summon_scroll']);
   });
 });
