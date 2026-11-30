@@ -25,6 +25,7 @@ import {
   type WeaponMotion,
 } from './specialData';
 import { duelPace } from './duelPace';
+import { enterLane, LANE_MAX, leaveLane, type LaneRow } from './specialQueue';
 
 export { hasSpecial } from './specialData';
 
@@ -52,6 +53,8 @@ export interface Box {
 }
 
 export interface SpecialRequest {
+  /** The card that fires it: one banner row in the lane per card. */
+  cardId?: string;
   kind: string;
   element: string;
   /** The card's tier: wood to prismatic play their material's sober hit instead of the element's. */
@@ -162,6 +165,8 @@ const fitSize = (g: Ctx, s: string, size: number, room: number): number => {
 
 interface Scene {
   g: Ctx;
+  /** The banner's own canvas (the duel's lane slides it); absent when the banner is drawn on `g`. */
+  bg?: Ctx;
   W: number;
   H: number;
   req: SpecialRequest;
@@ -1147,7 +1152,8 @@ function rays(s: Scene, frame: number, col1: string, col2: string): void {
 }
 
 function cutin(s: Scene, t: number, still: boolean): void {
-  const { g, W, e, req, band, s1, m } = s;
+  const { W, e, req, band, s1, m } = s;
+  const g = s.bg ?? s.g;
   const pin = still ? 1 : out3(seg(t, 0.12, 0.22));
   const pout = seg(t, m.times.leave, m.times.leave + 0.1);
   if (t < 0.12 || pout >= 1) return;
@@ -1613,6 +1619,7 @@ function frameAt(s: Scene, t: number, calm: boolean): void {
     }
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
+  s.bg?.clearRect(0, 0, W, H);
   cutin(s, t, calm);
   if (move && fr === 3) {
     g.fillStyle = 'rgba(255,247,214,0.55)';
@@ -1625,48 +1632,86 @@ function frameAt(s: Scene, t: number, calm: boolean): void {
 // ------------------------------------------------------------------------------------------------
 
 export interface SpecialAttack {
-  /** Starts the special attack; false when one is playing or just ended (the arena's queue waits). */
+  /**
+   * Starts the special attack at once: attacks never wait for each other, and their banners share
+   * the lane (a new one on top, the ones showing pushed down). False when it cannot be shown (the
+   * arena then shows the card's hop instead).
+   */
   play(req: SpecialRequest): boolean;
-  busy(): boolean;
-  /** Milliseconds until the next one may start (0 when free now). */
-  waitMs(): number;
-  /** Stops it at once (the window was hidden, the duel closed). */
+  /** Stops them all at once (the window was hidden, the duel closed). */
   cancel(): void;
 }
 
-/** Milliseconds after one ends before the next may start: queued ones play back to back, never over each other. */
-const COOLDOWN_MS = 300;
+/** How a banner row sits in the lane, as fractions of the band's height (the row's own size). */
+const LANE_TOP = -0.62;
+const LANE_STEP = 0.58;
+/** What each slot down the lane loses: size and strength, so the newest reads first. */
+const LANE_SHRINK = 0.09;
+const LANE_FADE = 0.12;
+/** Where the band's middle sits on the stage (cutin's Y0), as a fraction of its height. */
+const BAND_AT = 0.417;
+
+interface Play extends LaneRow {
+  cv: HTMLCanvasElement;
+  /** The banner's canvas while its row is in the lane. */
+  bcv: HTMLCanvasElement | null;
+  /** The band's height in CSS px: one lane row. */
+  rowPx: number;
+  stop: () => void;
+  hooks: SpecialHooks;
+}
 
 export function createSpecialAttack(host: HTMLElement): SpecialAttack {
   // start loading the drawn slash sheets, so the first attack already has them
   for (const url of [...Object.values(SHEET_URLS), ...Object.values(ELEMENT_URLS)]) sheetImage(url);
-  let running: { cv: HTMLCanvasElement; stop: () => void; hooks: SpecialHooks } | null = null;
-  let freeAt = 0;
+  const plays = new Set<Play>();
+  /** The banner rows showing, top slot first (stage/specialQueue.ts). */
+  let lane: Play[] = [];
+  let nextId = 1;
 
-  const finish = (): void => {
-    if (!running) return;
-    const r = running;
-    running = null;
-    r.stop();
-    r.cv.remove();
-    r.hooks.dim(false);
-    r.hooks.card({ dy: 0, glow: null, glowPx: 0, weapon: true, flash: false });
-    r.hooks.foe({ dx: 0, dy: 0, flash: false });
-    r.hooks.done();
-    freeAt = performance.now() + COOLDOWN_MS / duelPace();
+  /** Moves every row to its slot: transform and opacity only, eased by the stylesheet. */
+  const place = (): void => {
+    lane.forEach((p, slot) => {
+      if (!p.bcv) return;
+      const y = (LANE_TOP + LANE_STEP * slot) * p.rowPx;
+      p.bcv.style.transform = `translateY(${y}px) scale(${1 - LANE_SHRINK * slot})`;
+      p.bcv.style.opacity = String(1 - LANE_FADE * slot);
+      p.bcv.style.zIndex = String(6 + LANE_MAX - slot);
+    });
+  };
+
+  /** A banner row leaves the lane (it faded out, or its card fired again); those under move up. */
+  const endBanner = (p: Play): void => {
+    if (!p.bcv) return;
+    p.bcv.remove();
+    p.bcv = null;
+    lane = leaveLane(lane, p.id);
+    place();
+  };
+
+  const finish = (p: Play): void => {
+    if (!plays.delete(p)) return;
+    p.stop();
+    p.cv.remove();
+    endBanner(p);
+    p.hooks.dim(false);
+    p.hooks.card({ dy: 0, glow: null, glowPx: 0, weapon: true, flash: false });
+    p.hooks.foe({ dx: 0, dy: 0, flash: false });
+    p.hooks.done();
+  };
+  const cancel = (): void => {
+    for (const p of [...plays]) finish(p);
   };
 
   if (typeof document !== 'undefined')
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) finish();
+      if (document.hidden) cancel();
     });
 
   return {
-    busy: () => running !== null || performance.now() < freeAt,
-    waitMs: () => (running ? 250 : Math.max(0, freeAt - performance.now())),
-    cancel: finish,
+    cancel,
     play(req) {
-      if (running || performance.now() < freeAt || document.hidden) return false;
+      if (document.hidden) return false;
       const m = WEAPON_MOTIONS[req.kind];
       const e = effectOf(req.tier, req.element);
       if (!m || !e) return false;
@@ -1674,16 +1719,25 @@ export function createSpecialAttack(host: HTMLElement): SpecialAttack {
       if (req.weapon.naturalWidth !== m.sprite.w || req.weapon.naturalHeight !== m.sprite.h)
         return false;
       const unit = req.u / req.dpr; // CSS px per logical pixel
-      const cv = document.createElement('canvas');
-      cv.width = Math.max(1, Math.ceil(host.clientWidth / unit));
-      cv.height = Math.max(1, Math.ceil(host.clientHeight / unit));
-      cv.className = 'sa-canvas';
-      cv.setAttribute('aria-hidden', 'true');
-      cv.style.width = `${cv.width * unit}px`;
-      cv.style.height = `${cv.height * unit}px`;
+      const layer = (cls: string): HTMLCanvasElement => {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(host.clientWidth / unit));
+        c.height = Math.max(1, Math.ceil(host.clientHeight / unit));
+        c.className = cls;
+        c.setAttribute('aria-hidden', 'true');
+        c.style.width = `${c.width * unit}px`;
+        c.style.height = `${c.height * unit}px`;
+        return c;
+      };
+      const cv = layer('sa-canvas');
+      const bcv = layer('sa-banner');
       const g = cv.getContext('2d');
-      if (!g) return false;
+      const bg = bcv.getContext('2d');
+      if (!g || !bg) return false;
       g.imageSmoothingEnabled = false;
+      bg.imageSmoothingEnabled = false;
+      bcv.style.transformOrigin = `50% ${BAND_AT * 100}%`;
+      if (req.calm) bcv.style.transition = 'none';
       const lb = (b: Box): Box => ({ x: b.x / unit, y: b.y / unit, w: b.w / unit, h: b.h / unit });
       const foe = lb(req.foe);
       const restBox = lb(req.rest);
@@ -1691,6 +1745,7 @@ export function createSpecialAttack(host: HTMLElement): SpecialAttack {
       const wp = req.weapon;
       const sc: Scene = {
         g,
+        bg,
         W: cv.width,
         H: cv.height,
         req,
@@ -1729,17 +1784,36 @@ export function createSpecialAttack(host: HTMLElement): SpecialAttack {
         };
       }
       const len = m.times.release + 0.7;
-      host.append(cv);
+      // the banner is gone once its band has left; the attack goes on a little longer
+      const bannerLen = Math.min(len, m.times.leave + 0.12);
+      const id = nextId++;
+      const play: Play = {
+        id,
+        cardId: req.cardId ?? `${req.card}:${id}`,
+        cv,
+        bcv,
+        rowPx: 208 * sc.band * unit,
+        stop: () => {},
+        hooks: req.hooks,
+      };
+      host.append(cv, bcv);
+      plays.add(play);
+      // a new banner takes the top slot and pushes the others down; a card's older banner is replaced
+      const entered = enterLane(lane, play);
+      lane = entered.lane;
+      for (const old of entered.dropped) endBanner(old);
+      place();
       req.hooks.dim(true);
       let t = 0;
       let lastFrame = -1;
       let released = false;
-      const stop = onFrame((dt) => {
+      play.stop = onFrame((dt) => {
         t += (dt * duelPace()) / 1000;
         if (t >= len) {
-          finish();
+          finish(play);
           return;
         }
+        if (t >= bannerLen) endBanner(play);
         const fr = F(t);
         if (fr !== lastFrame) {
           lastFrame = fr;
@@ -1750,7 +1824,6 @@ export function createSpecialAttack(host: HTMLElement): SpecialAttack {
           req.hooks.release(m.heavy ? 1.5 : 1);
         }
       });
-      running = { cv, stop, hooks: req.hooks };
       frameAt(sc, 0, req.calm);
       return true;
     },

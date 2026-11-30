@@ -137,7 +137,16 @@ export const MIGRATIONS: MigrationTable = {
   /** v51 -> v52: a loadout per mode (DESIGN.md section 2, Fights): Raids and Arena start as a copy of
    *  the current team, and an empty Training team does too. */
   51: v51ToV52,
+  /** v52 -> v53: one loadout for all dungeons (DESIGN.md section 2): the teams each dungeon
+   *  remembered are dropped; the current fighting team is the one Dungeons loadout. */
+  52: v52ToV53,
 };
+
+function v52ToV53(state: Record<string, unknown>): Record<string, unknown> {
+  const { presets: _gone, ...rest } = state;
+  void _gone;
+  return rest;
+}
 
 function v51ToV52(state: Record<string, unknown>): Record<string, unknown> {
   const cards = isRecord(state['cards']) ? state['cards'] : {};

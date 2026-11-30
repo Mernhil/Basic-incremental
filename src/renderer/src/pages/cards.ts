@@ -18,8 +18,6 @@ import { COPY } from '../copy';
 import { frame, h } from '../shell/shell';
 import { attachTooltip, hide as hideTip, tipTable } from '../shell/tooltip';
 import { dealDelay, dealIn, dealTokens } from '../table/motion';
-import { COLLECTION_COPY as T } from '../views/collection/copy';
-import { teamRows, type TeamRow } from '../views/collection/teamsModel';
 import { createCard, type CardProps } from '../ui/card';
 import { ITEM_VIEWBOX } from '../art/items';
 import { skinTileMarkup } from './loadoutCards';
@@ -1233,31 +1231,7 @@ export function createCardsPage(
       });
       wrap.append(el);
     }
-    // the team each dungeon remembers belongs to the Dungeons mode only
-    if (mode === 'dungeons') wrap.append(teamsPanel(teamRows(state, content)));
     return wrap;
-  }
-
-  /** The team each dungeon remembers (DESIGN.md §15 Loadout presets), under the slots. */
-  function teamsPanel(rows: TeamRow[]): HTMLElement {
-    const { el, body } = frame(T.teamsTitle);
-    el.classList.add('cp-teams');
-    el.dataset['deal'] = '';
-    body.append(h('p', 'cp-teams__about', T.teamsAbout));
-    const list = h('ul', 'cp-teams__list');
-    for (const r of rows) {
-      const li = h('li', `cp-team${r.active ? ' is-active' : ''}${r.overCap ? ' is-over' : ''}`);
-      li.append(
-        h('b', 'cp-team__dungeon', r.dungeonName),
-        h('span', 'cp-team__cards', r.cards.length ? r.cards.join(', ') : T.teamEmpty),
-        h('span', 'cp-team__cost bi-num', COPY.cards.costValue(r.cost, r.cap)),
-      );
-      if (r.active) li.append(h('span', 'cp-team__tag', T.teamActive));
-      else if (r.overCap) li.append(h('span', 'cp-team__tag', T.teamOver));
-      list.append(li);
-    }
-    body.append(list);
-    return el;
   }
 
   return {

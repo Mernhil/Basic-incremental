@@ -740,50 +740,6 @@ html .vh-tools .cp-tabs .cp-tab:not(#_px) {
   font-size: 18px;
 }
 
-/* ---- the teams each dungeon remembers (Loadouts tab) ---- */
-.cp-teams {
-  margin-top: 16px;
-}
-.cp-teams__about {
-  margin: 0;
-  font-size: 13px;
-  color: var(--bi-frame-ink-muted);
-}
-.cp-teams__list {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.cp-team {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  font-size: 14px;
-  background: var(--px-dark, rgba(0, 0, 0, 0.25));
-  box-shadow: inset 0 0 0 var(--fs-sm) var(--px-edge, #000);
-}
-.cp-team.is-active {
-  box-shadow: inset 0 0 0 var(--fs-sm) var(--px-gold, #ffd968);
-}
-.cp-team__dungeon {
-  font-weight: 700;
-}
-.cp-team__cards {
-  color: var(--bi-frame-ink-muted);
-}
-.cp-team__tag {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--px-gold, #ffd968);
-}
-.cp-team.is-over .cp-team__tag {
-  color: #ff8a8a;
-}
-
 /* ---- the Heirlooms tab (DESIGN.md §5 Heirlooms, §10 Heirloom trees; UI_RULES §2, pick 2e): the 34
    Heirloom cards by weapon type on the left, the selected one large with its tree as gems in an
    arch around it on the right ---- */

@@ -156,7 +156,6 @@ import {
   type Modifier,
   type Price,
   type Rng,
-  pickDungeon,
   startFloorChallenge,
   startChallenge,
   leaveChallenge,
@@ -2860,9 +2859,8 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
       const trialShare = since > 0 ? (log.fought['glimmer_trial'] ?? 0) / since : 0;
       const fight = chooseFight(state, content, { trialShare });
       if (fight.id !== state.activeDungeonId) {
-        // Through the dungeon's loadout preset (DESIGN.md §15 Loadout presets): the team left in
-        // a dungeon comes back with it; the team is then chosen again for the new fight.
-        const result = pickDungeon(state, content, fight.id);
+        // one loadout serves every dungeon: the team is then chosen again for the new fight.
+        const result = setActiveDungeon(state, content, fight.id);
         if (result.ok) state = result.state;
       }
       if (fight.id !== null && content.dungeonById.has(fight.id)) {

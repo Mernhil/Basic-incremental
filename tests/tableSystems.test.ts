@@ -11,7 +11,7 @@ import {
   computeStat,
   expeditionSlots,
   newOwnedCard,
-  pickDungeon,
+  setActiveDungeon,
   recallTrip,
   setLoadoutSlot,
   settleBonds,
@@ -90,54 +90,33 @@ describe('bonds', () => {
   });
 });
 
-describe('dungeon presets', () => {
+describe('one loadout for all dungeons', () => {
   function ready(): GameState {
     const s = own(bareState(), 'ember_squire', 'dawnblade_regent');
     s.clearedDungeons = ['mossy_cellar'];
     return s;
   }
+  const enter = (s: GameState, id: string): GameState =>
+    (setActiveDungeon(s, content, id) as { state: GameState }).state;
 
-  it('remembers the loadout of the dungeon being left and puts it back', () => {
-    let s = ready();
-    const a = pickDungeon(s, content, 'mossy_cellar');
-    expect(a.ok && a.preset).toBe('none');
-    s = equip((a as { state: GameState }).state, 'ember_squire');
-    const b = pickDungeon(s, content, 'ember_crypt');
-    expect(b.ok && b.preset).toBe('none');
-    s = equip((b as { state: GameState }).state, 'dawnblade_regent');
-    expect(s.cards.loadouts.fighting.slots[0]).toBe('dawnblade_regent');
-    const back = pickDungeon(s, content, 'mossy_cellar');
-    expect(back.ok && back.preset).toBe('applied');
-    expect((back as { state: GameState }).state.cards.loadouts.fighting.slots[0]).toBe(
-      'ember_squire',
-    );
-    expect((back as { state: GameState }).state.presets.dungeons['ember_crypt']!.slots[0]).toBe(
-      'dawnblade_regent',
-    );
+  it('keeps the same team when the player enters another dungeon', () => {
+    let s = enter(ready(), 'mossy_cellar');
+    s = equip(s, 'ember_squire');
+    s = enter(s, 'ember_crypt');
+    expect(s.cards.loadouts.fighting.slots[0]).toBe('ember_squire');
+    s = enter(s, 'mossy_cellar');
+    expect(s.cards.loadouts.fighting.slots[0]).toBe('ember_squire');
   });
 
-  it('empties the slot of a remembered card that is away', () => {
-    let s = ready();
-    s.presets.dungeons['mossy_cellar'] = {
-      slots: ['ember_squire', 'dawnblade_regent', null, null],
-    };
-    s.clearedDungeons = ['mossy_cellar', 'ember_crypt'];
-    s.activeDungeonId = null;
-    s = (pickDungeon(s, content, 'ember_crypt') as { state: GameState }).state;
-    s.expeditions.trips.push({
-      cardId: 'dawnblade_regent',
-      placeId: 'mossy_outskirts',
-      hours: 1,
-      elapsedSeconds: 0,
-    });
-    const r = pickDungeon(s, content, 'mossy_cellar');
-    expect(r.ok && r.preset).toBe('applied');
-    const loadout = (r as { state: GameState }).state.cards.loadouts.fighting;
-    expect(loadout.slots).toEqual(['ember_squire', null, null, null]);
+  it('a team changed in one dungeon is the team in the next', () => {
+    let s = enter(ready(), 'ember_crypt');
+    s = equip(s, 'dawnblade_regent');
+    s = enter(s, 'mossy_cellar');
+    expect(s.cards.loadouts.fighting.slots[0]).toBe('dawnblade_regent');
   });
 
   it('refuses a locked dungeon', () => {
-    expect(pickDungeon(ready(), content, 'frostspire_vault')).toEqual({
+    expect(setActiveDungeon(ready(), content, 'frostspire_vault')).toEqual({
       ok: false,
       reason: 'locked',
     });

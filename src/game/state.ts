@@ -75,8 +75,6 @@ export interface GameState {
   starter: StarterState;
   /** The tutorial area's hand-outs given so far (DESIGN.md section 2). Kept through prestige. */
   tutorial: TutorialState;
-  /** Loadout presets (DESIGN.md §15). Save format 27; not read yet. Kept through prestige. */
-  presets: PresetState;
   /** Bond ids (`bonds.json`) triggered at least once (DESIGN.md §15 Bonds), in discovery order.
    *  Save format 27; not read yet. Kept through prestige. */
   discoveredBonds: string[];
@@ -301,16 +299,6 @@ export function initialSummon(): SummonState {
     firstTenPullDone: false,
     tierRewardsClaimed: [],
   };
-}
-
-export interface PresetState {
-  /** Dungeon (or special dungeon) id -> the fighting loadout remembered for it; missing = none
-   *  saved, picking the dungeon keeps the current loadout. */
-  dungeons: Record<string, CardLoadout>;
-}
-
-export function initialPresets(): PresetState {
-  return { dungeons: {} };
 }
 
 /** One card's trip (DESIGN.md §15 Expeditions). A card on a trip cannot be equipped or work. */
@@ -690,7 +678,6 @@ export function createInitialState(content: Content): GameState {
     arena: initialArena(),
     starter: initialStarter(),
     tutorial: { given: content.tutorialArea?.tutorial?.milestones.length ?? 0 },
-    presets: initialPresets(),
     discoveredBonds: [],
     expeditions: initialExpeditions(),
     ascensionChallenges: initialAscensionChallenges(),
@@ -741,7 +728,6 @@ export function cloneState(state: GameState): GameState {
     arena: cloneArena(state.arena),
     starter: { ...state.starter },
     tutorial: { ...state.tutorial },
-    presets: clonePresets(state.presets),
     discoveredBonds: [...state.discoveredBonds],
     expeditions: {
       trips: state.expeditions.trips.map((t) => ({ ...t })),
@@ -803,14 +789,6 @@ export function cloneCombat(c: CombatState): CombatState {
     cardsOut: [...c.cardsOut],
     ...(c.wageOwed ? { wageOwed: { ...c.wageOwed } } : {}),
     ...(c.fightClockBonus ? { fightClockBonus: c.fightClockBonus } : {}),
-  };
-}
-
-export function clonePresets(p: PresetState): PresetState {
-  return {
-    dungeons: Object.fromEntries(
-      Object.entries(p.dungeons).map(([id, l]) => [id, { slots: [...l.slots] }]),
-    ),
   };
 }
 

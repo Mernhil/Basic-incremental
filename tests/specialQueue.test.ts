@@ -1,47 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SPECIAL_WAIT_MAX,
+  LANE_MAX,
   STAMP_GAP,
-  queueSpecial,
+  enterLane,
+  laneSlot,
+  leaveLane,
   stampSpot,
 } from '../src/renderer/src/stage/specialQueue';
 
-const job = (cardId: string, n = 0) => ({ cardId, n });
+const row = (id: number, cardId: string) => ({ id, cardId });
+const ids = (lane: readonly { id: number }[]): number[] => lane.map((r) => r.id);
 
-describe('ultimates queue one at a time', () => {
-  it('keeps the order they fired in', () => {
-    let waiting = [job('a')];
-    waiting = queueSpecial(waiting, job('b')).waiting;
-    expect(waiting.map((w) => w.cardId)).toEqual(['a', 'b']);
+describe('the banner lane (a timing tower of ultimate banners)', () => {
+  it('a new banner enters on top and pushes the earlier ones down one slot each', () => {
+    let lane = enterLane([], row(1, 'a')).lane;
+    expect(ids(lane)).toEqual([1]);
+    lane = enterLane(lane, row(2, 'b')).lane;
+    lane = enterLane(lane, row(3, 'c')).lane;
+    expect(ids(lane)).toEqual([3, 2, 1]);
+    expect(laneSlot(lane, 3)).toBe(0);
+    expect(laneSlot(lane, 1)).toBe(2);
   });
 
-  it('a card has one waiting: a newer one replaces its older one in its place', () => {
-    let waiting = queueSpecial([job('a', 1)], job('b', 1)).waiting;
-    const q = queueSpecial(waiting, job('a', 2));
-    expect(q.waiting).toEqual([job('a', 2), job('b', 1)]);
-    expect(q.dropped).toEqual([job('a', 1)]);
-    waiting = q.waiting;
-    expect(waiting).toHaveLength(2);
+  it('four ultimates landing together make four rows: none is merged or waits', () => {
+    let lane: ReturnType<typeof row>[] = [];
+    for (const [i, c] of ['a', 'b', 'c', 'd'].entries()) {
+      const q = enterLane(lane, row(i + 1, c));
+      expect(q.dropped).toEqual([]);
+      lane = q.lane;
+    }
+    expect(ids(lane)).toEqual([4, 3, 2, 1]);
+    expect(lane).toHaveLength(LANE_MAX);
   });
 
-  it('a flood from one card never crowds the others out', () => {
-    let waiting = [job('sword'), job('bow'), job('hammer')];
-    for (let i = 0; i < 20; i += 1) waiting = queueSpecial(waiting, job('dagger', i)).waiting;
-    expect(waiting.map((w) => w.cardId).sort()).toEqual(['bow', 'dagger', 'hammer', 'sword']);
-  });
-
-  it('holds at most the cap and drops the oldest waiting, never the newest', () => {
-    const q = queueSpecial(
-      ['a', 'b', 'c', 'd'].map((id) => job(id)),
-      job('e'),
+  it('a row that leaves lets the rows under it move up', () => {
+    const lane = ['a', 'b', 'c'].reduce(
+      (l, c, i) => enterLane(l, row(i + 1, c)).lane,
+      [] as ReturnType<typeof row>[],
     );
-    expect(q.waiting).toHaveLength(SPECIAL_WAIT_MAX);
-    expect(q.waiting.map((w) => w.cardId)).toEqual(['b', 'c', 'd', 'e']);
-    expect(q.dropped.map((w) => w.cardId)).toEqual(['a']);
+    const after = leaveLane(lane, 2);
+    expect(ids(after)).toEqual([3, 1]);
+    expect(laneSlot(after, 1)).toBe(1);
   });
 
-  it('drops nothing while under the cap and the cards differ', () => {
-    expect(queueSpecial([job('a')], job('b')).dropped).toEqual([]);
+  it('leaving a row that is not there changes nothing', () => {
+    const lane = enterLane([], row(1, 'a')).lane;
+    expect(leaveLane(lane, 9)).toEqual(lane);
+  });
+
+  it('a card fires again while its row still shows: the older row is replaced', () => {
+    let lane = enterLane([], row(1, 'a')).lane;
+    lane = enterLane(lane, row(2, 'b')).lane;
+    const q = enterLane(lane, row(3, 'a'));
+    expect(ids(q.lane)).toEqual([3, 2]);
+    expect(ids(q.dropped)).toEqual([1]);
+  });
+
+  it('never holds more than the cap: the oldest, lowest row goes', () => {
+    const lane = [4, 3, 2, 1].map((i) => row(i, `c${i}`));
+    const q = enterLane(lane, row(5, 'z'));
+    expect(ids(q.lane)).toEqual([5, 4, 3, 2]);
+    expect(ids(q.dropped)).toEqual([1]);
   });
 });
 

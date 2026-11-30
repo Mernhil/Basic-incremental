@@ -398,8 +398,8 @@ describe('raid coins and the raid season', () => {
 });
 
 describe('saving', () => {
-  it('the arena is saved and loaded, and the format is 52', () => {
-    expect(CURRENT_SAVE_VERSION).toBe(52);
+  it('the arena is saved and loaded, and the format is 52 or later', () => {
+    expect(CURRENT_SAVE_VERSION).toBeGreaterThanOrEqual(52);
     const s = syncSeason(teamOf(TEAM), content, S1 + DAY);
     s.arena.coins = 42;
     s.arena.raidCoins = { tide_queen: 9 };
