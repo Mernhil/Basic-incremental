@@ -20,7 +20,6 @@ import {
   LOADOUT_SLOTS,
   type CardState,
   cloneCamp,
-  clonePresets,
   cloneState,
   createInitialState,
   MAX_CHALLENGE_COMPLETIONS,
@@ -40,7 +39,7 @@ import { isProductionGem, MAX_MASTERY_TIER, settleMastery } from './mastery';
 export { SaveError } from './saveError';
 
 /** Bump this (and add a migration) whenever the saved format changes. */
-export const CURRENT_SAVE_VERSION = 52;
+export const CURRENT_SAVE_VERSION = 53;
 
 const decimalText = z.string().refine(isDecimalString, { message: 'not a valid number' });
 const counts = z.record(z.string(), z.number().int().min(0));
@@ -273,9 +272,6 @@ export const serializedStateSchema = z.object({
       chests: [],
       frames: [],
     }),
-  presets: z.object({
-    dungeons: z.record(z.string(), cardLoadoutSchema),
-  }),
   discoveredBonds: z.array(z.string()),
   expeditions: z.object({
     trips: z.array(
@@ -409,7 +405,6 @@ export function serializeState(state: GameState): SerializedState {
     tutorial: { ...state.tutorial },
     raids: cloneRaids(state.raids),
     arena: cloneArena(state.arena),
-    presets: clonePresets(state.presets),
     discoveredBonds: [...state.discoveredBonds],
     expeditions: {
       trips: state.expeditions.trips.map((t) => ({ ...t })),
@@ -941,21 +936,6 @@ function deserializeTableUpdate(state: GameState, saved: SerializedState, conten
       ),
     ],
   };
-  // A remembered loadout keeps only owned fighting cards, each once, in the loadout's shape.
-  const dungeons: GameState['presets']['dungeons'] = {};
-  for (const [id, loadout] of Object.entries(saved.presets.dungeons)) {
-    if (!content.dungeonById.has(id) && !content.trialById.has(id)) continue;
-    const seen = new Set<string>();
-    const keep = (card: string | null | undefined): string | null => {
-      if (!card || !isFighting(card) || seen.has(card)) return null;
-      seen.add(card);
-      return card;
-    };
-    const fixed = emptyCardLoadout();
-    for (let i = 0; i < LOADOUT_SLOTS; i++) fixed.slots[i] = keep(loadout.slots[i]);
-    dungeons[id] = fixed;
-  }
-  state.presets = { dungeons };
   state.discoveredBonds = [...new Set(saved.discoveredBonds)].filter((id) =>
     content.bondById.has(id),
   );

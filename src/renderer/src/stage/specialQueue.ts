@@ -2,36 +2,49 @@
  * The duel's showing rules for ultimates and the words on the enemy card. Pure, so tests reach it
  * without a screen (stage/arena.ts uses it).
  *
- * - Ultimates (a card's signature on a full gauge) play their cut-in one at a time, in the order they
- *   fired. The fight does not wait for them: only the showing does.
- * - A card has at most one ultimate waiting: a newer one from the same card replaces its older
- *   waiting one, in the older one's place in the line, so every card gets its turn when ultimates
- *   fire faster than cut-ins play (high speed). At most `SPECIAL_WAIT_MAX` wait in all; one more
- *   drops the oldest waiting. A replaced or dropped ultimate is never shown in another style.
- * - CRIT! and BREAK! are stamps on the enemy card, never in this queue and never waiting.
+ * - Ultimates (a card's signature on a full gauge) each show their banner at once, in the banner
+ *   lane: an invisible tab over the fight laid out like a race's timing tower. A new banner takes the
+ *   top slot and pushes the ones still showing down one slot each; a row leaves on its own timer (the
+ *   banner's pop-up as it always was) and the rows under it move up. Nothing waits and nothing is
+ *   merged, and the fight never pauses for the showing.
+ * - A card has at most one row: when it fires again while its older row still shows, the older row
+ *   is replaced. A team has four cards, so the lane holds at most `LANE_MAX` rows.
+ * - CRIT! and BREAK! are stamps on the enemy card, never in this lane.
  */
 
-/** Most ultimates waiting behind the one that plays (a team has four cards). */
-export const SPECIAL_WAIT_MAX = 4;
+/** Most rows in the lane (a team has four cards). */
+export const LANE_MAX = 4;
+
+/** A banner in the lane: its own number and the card that fired it. */
+export interface LaneRow {
+  id: number;
+  cardId: string;
+}
 
 /**
- * `job` joins the waiting line. If its card already has one waiting, `job` takes that one's place and
- * the older one is dropped; otherwise it joins the end, and the oldest beyond the cap leaves.
+ * `row` enters on top. The same card's older row is dropped; rows beyond `max` (the lowest, the
+ * oldest) are dropped too. `dropped` rows are to be ended by the caller.
  */
-export function queueSpecial<T extends { cardId: string }>(
-  waiting: readonly T[],
-  job: T,
-  max: number = SPECIAL_WAIT_MAX,
-): { waiting: T[]; dropped: T[] } {
-  const same = waiting.findIndex((w) => w.cardId === job.cardId);
-  if (same >= 0) {
-    const next = [...waiting];
-    next[same] = job;
-    return { waiting: next, dropped: [waiting[same]!] };
-  }
-  const all = [...waiting, job];
-  const over = Math.max(0, all.length - max);
-  return { waiting: all.slice(over), dropped: all.slice(0, over) };
+export function enterLane<T extends LaneRow>(
+  lane: readonly T[],
+  row: T,
+  max: number = LANE_MAX,
+): { lane: T[]; dropped: T[] } {
+  const same = lane.filter((r) => r.cardId === row.cardId);
+  const rest = lane.filter((r) => r.cardId !== row.cardId);
+  const all = [row, ...rest];
+  const keep = all.slice(0, max);
+  return { lane: keep, dropped: [...same, ...all.slice(max)] };
+}
+
+/** The lane without the row numbered `id` (it faded out); the rows under it move up. */
+export function leaveLane<T extends LaneRow>(lane: readonly T[], id: number): T[] {
+  return lane.filter((r) => r.id !== id);
+}
+
+/** The slot of row `id`, 0 on top; -1 when it is not in the lane. */
+export function laneSlot(lane: readonly LaneRow[], id: number): number {
+  return lane.findIndex((r) => r.id === id);
 }
 
 /** A place on the enemy card, as fractions of its width and height. */

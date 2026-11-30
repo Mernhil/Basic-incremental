@@ -496,9 +496,6 @@ export function arrangeSavedFormations(state: GameState, content: Content): void
   state.cards.modes.arena = arrangeFormation(state.cards.modes.arena, healthOf);
   // an old save's Training team is a copy of the fighting one (format 52): same formation
   state.dummy.team = arrangeFormation({ slots: state.dummy.team }, healthOf).slots;
-  for (const [id, preset] of Object.entries(state.presets.dungeons)) {
-    state.presets.dungeons[id] = arrangeFormation(preset, healthOf);
-  }
 }
 
 /** Total cost of the cards in a loadout. */

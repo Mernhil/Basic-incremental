@@ -80,7 +80,7 @@ import { onFrame, replay, shake } from './motion';
 import { popText } from './math';
 import { popNumber } from './numbers';
 import { createSpecialAttack, hasSpecial, type Box } from './specialAttack';
-import { queueSpecial, stampSpot } from './specialQueue';
+import { stampSpot } from './specialQueue';
 import { sprite } from '../art/pixel/sprites';
 import { toast } from './toast';
 import './arena.css';
@@ -1248,6 +1248,7 @@ export function createArena(ctx: ArenaContext): Arena {
     // the tag holds the total from before the first queued attack and takes each hit's damage as it
     // lands (specialTotal)
     const played = special.play({
+      cardId: slot.cardId,
       kind: kind!,
       element: card.element ?? '',
       tier: card.tier,
@@ -1261,9 +1262,10 @@ export function createArena(ctx: ArenaContext): Arena {
       dpr,
       calm: calm(),
       hooks: {
-        // the dim holds one steady level while more cut-ins wait, and lifts once after the last
+        // the dim holds one steady level while any ultimate plays, and lifts once after the last
         dim: (on) => {
-          if (on || specialWaiting.length === 0) el.classList.toggle('is-special', on);
+          specialDim += on ? 1 : -1;
+          el.classList.toggle('is-special', specialDim > 0);
           slot.el.classList.toggle('is-special-src', on);
         },
         card: (o) => {
@@ -1291,30 +1293,30 @@ export function createArena(ctx: ArenaContext): Arena {
           }
           play('hit');
         },
-        // the cooldown starts after this hook, so the next one is looked at a moment later
         done: () => {
-          specialPlaying = false;
-          window.setTimeout(pumpSpecials, 0);
+          specialActive -= 1;
+          settleSpecials();
         },
       },
     });
-    if (played) specialPlaying = true;
+    if (played) specialActive += 1;
     return played ? 'played' : 'no';
   }
 
-  // Ultimates wait in line and play one at a time, in the order they fired. The fight does not wait,
-  // only the showing does. More than SPECIAL_WAIT_MAX waiting: the oldest waiting is dropped, and a
-  // dropped or impossible one shows nothing more than the card's hop: never another banner style.
+  // Every ultimate shows its banner at once, in the banner lane (stage/specialAttack.ts): nothing
+  // waits for another and the fight never pauses. An impossible one shows nothing more than the
+  // card's hop: never another banner style.
   interface SpecialJob {
     cardId: string;
     skillId: string;
     damage: Total;
     tries: number;
   }
-  let specialWaiting: SpecialJob[] = [];
-  let specialPlaying = false;
+  /** Ultimates playing, ones waiting for their weapon picture, and cut-ins holding the dim. */
+  let specialActive = 0;
+  let specialPending = 0;
+  let specialDim = 0;
   let specialTotal: Total | null = null;
-  let specialTimer = 0;
 
   /** A cut-in that will not show: its damage still lands on the tag, the card hops instead. */
   function skipSpecial(job: SpecialJob): void {
@@ -1326,33 +1328,26 @@ export function createArena(ctx: ArenaContext): Arena {
     if (slot) hop(slot);
   }
 
-  function pumpSpecials(): void {
-    window.clearTimeout(specialTimer);
-    if (specialPlaying) return;
-    const job = specialWaiting[0];
-    if (!job) {
-      // nothing left: the tag follows the enemy's health again
-      specialTotal = null;
-      tagHeld = false;
-      el.classList.remove('is-special');
-      return;
-    }
-    if (special.busy()) {
-      specialTimer = window.setTimeout(pumpSpecials, special.waitMs() + 20);
-      return;
-    }
+  /** Nothing left playing or waiting: the tag follows the enemy's health again. */
+  function settleSpecials(): void {
+    if (specialActive > 0 || specialPending > 0) return;
+    specialTotal = null;
+    tagHeld = false;
+    el.classList.remove('is-special');
+  }
+
+  function startSpecial(job: SpecialJob): void {
     const slot = slots.find((x) => x.cardId === job.cardId);
     const result = slot ? playSpecial(slot, job.skillId, job.damage) : 'no';
+    // its weapon picture is still loading: look again soon
     if (result === 'wait' && job.tries < 4) {
       job.tries += 1;
-      specialTimer = window.setTimeout(pumpSpecials, 120);
+      window.setTimeout(() => startSpecial(job), 120);
       return;
     }
-    specialWaiting = specialWaiting.slice(1);
-    if (result !== 'played') {
-      skipSpecial(job);
-      pumpSpecials();
-    }
+    specialPending -= 1;
+    if (result !== 'played') skipSpecial(job);
+    settleSpecials();
   }
 
   function enqueueSpecial(job: SpecialJob): void {
@@ -1360,15 +1355,8 @@ export function createArena(ctx: ArenaContext): Arena {
       tagHeld = true;
       specialTotal = tagShown;
     }
-    const q = queueSpecial(specialWaiting, job);
-    specialWaiting = q.waiting;
-    for (const old of q.dropped) skipSpecial(old);
-    weaponPic(
-      slots
-        .find((x) => x.cardId === job.cardId)
-        ?.body.querySelector<HTMLElement>('.bi-card__item [data-sprite]')?.dataset['sprite'] ?? '',
-    ); // start loading the picture while it waits
-    pumpSpecials();
+    specialPending += 1;
+    startSpecial(job);
   }
 
   // ---- the director's reports ----

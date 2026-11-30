@@ -89,19 +89,12 @@ describe('v34 -> v35 (four equal loadout slots)', () => {
     state.cards.loadouts.fighting = {
       slots: ['ember_squire', 'storm_duelist', null, 'rusty_brute'],
     };
-    state.presets.dungeons['mossy_cellar'] = {
-      slots: ['dawnblade_regent', 'ember_squire', null, null],
-    };
     // write it as the 0.7.16 game did: a main card and three supports, format 33
     const json = JSON.parse(createSaveText(state, 1));
     json.version = 34;
     json.state.cards.loadouts.fighting = {
       main: 'ember_squire',
       supports: ['storm_duelist', null, 'rusty_brute'],
-    };
-    json.state.presets.dungeons['mossy_cellar'] = {
-      main: 'dawnblade_regent',
-      supports: ['ember_squire', null, null],
     };
     const loaded = readSave(JSON.stringify(json), content).state;
     // the two highest-health cards go to the front (slots 1 and 2), the others behind in order
@@ -112,8 +105,6 @@ describe('v34 -> v35 (four equal loadout slots)', () => {
         .slots,
     );
     expect(loaded.cards.loadouts.fighting.slots[1]).toBe('storm_duelist');
-    expect(loaded.presets.dungeons['mossy_cellar']!.slots[1]).toBe('dawnblade_regent');
-    expect(loaded.presets.dungeons['mossy_cellar']!.slots).toContain('ember_squire');
   });
 
   it('migrates a 0.7.19 save (format 34 with quests): quests intact, loadout placed in formation', () => {
@@ -128,7 +119,6 @@ describe('v34 -> v35 (four equal loadout slots)', () => {
       main: 'ember_squire',
       supports: ['rusty_brute', 'storm_duelist', null],
     };
-    json.state.presets.dungeons = {};
     const loaded = readSave(JSON.stringify(json), content).state;
     expect(loaded.quests[quest]).toEqual({ doneAt: 5, claimed: true });
     const slots = loaded.cards.loadouts.fighting.slots;

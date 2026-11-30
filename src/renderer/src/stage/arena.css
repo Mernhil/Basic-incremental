@@ -1277,6 +1277,21 @@ html .du-verdict[data-kind='defeat']:not(#_px) {
   pointer-events: none;
   image-rendering: pixelated;
 }
+/* The banner lane: each ultimate's banner is its own layer, slid to its slot by transform and
+   opacity only (a new one on top, the ones showing pushed down, the rows under a leaver moving up).
+   The slot is set by script; reduced motion sets `transition: none` inline, so rows just jump. */
+.sa-banner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  pointer-events: none;
+  image-rendering: pixelated;
+  will-change: transform, opacity;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 240ms ease-out;
+}
 .ar__scene,
 .du-top,
 .du-left,

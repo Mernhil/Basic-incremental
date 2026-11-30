@@ -19,7 +19,7 @@ import {
   isDungeonUnlocked,
   isStageFloor,
   miniBossAt,
-  pickDungeon,
+  setActiveDungeon,
   setDifficulty,
   setOverflow,
   stageKey,
@@ -615,7 +615,7 @@ export function createDungeonMap(ctx: PageContext): DungeonMap {
       fight.classList.add('px-btn--gold');
       fight.setAttribute('aria-label', COPY.dungeons.fightLabel(dungeon.name));
       fight.addEventListener('click', () => {
-        const r = pickDungeon(ctx.state(), content, dungeon.id);
+        const r = setActiveDungeon(ctx.state(), content, dungeon.id);
         act(r.ok ? r.state : null, `fight-${dungeon.id}`);
       });
     } else if (state === 'current' && pos.challengeFloor === floor) {
@@ -838,7 +838,7 @@ export function createDungeonMap(ctx: PageContext): DungeonMap {
     fight.disabled = active;
     fight.dataset.key = `fight-${t.id}`;
     fight.addEventListener('click', () => {
-      const r = pickDungeon(ctx.state(), content, t.id);
+      const r = setActiveDungeon(ctx.state(), content, t.id);
       act(r.ok ? r.state : null, `fight-${t.id}`);
     });
     box.append(fight, rows);

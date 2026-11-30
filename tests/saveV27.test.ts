@@ -298,15 +298,11 @@ describe('v26 -> v27 (the table update)', () => {
     delete again['farming'];
     // the formation is placed when the save is read (the migration only flags it)
     delete scaled['arrangeFormation'];
-    const placed = again as {
-      cards: { loadouts: { fighting: unknown } };
-      presets: { dungeons: unknown };
-    };
+    const placed = again as { cards: { loadouts: { fighting: unknown } } };
     (scaled['cards'] as { loadouts: { fighting: unknown } }).loadouts.fighting =
       placed.cards.loadouts.fighting;
-    if (scaled['presets']) {
-      (scaled['presets'] as { dungeons: unknown }).dungeons = placed.presets.dungeons;
-    }
+    // format 53: the per-dungeon teams are gone
+    delete scaled['presets'];
     // format 37: Carved Oak, the starter table, is owned by every save
     (scaled['cosmetics'] as { owned: Record<string, unknown> }).owned['oak_table'] = {
       level: 1,
@@ -371,7 +367,6 @@ describe('format 27 state', () => {
       cardDamage: {},
       cardsOut: [],
     });
-    expect(state.presets.dungeons).toEqual({});
     expect(state.expeditions.trips).toEqual([]);
     expect(state.ascensionChallenges).toEqual({ active: null, completions: {} });
   });
@@ -398,7 +393,6 @@ describe('format 27 state', () => {
       firstTenPullDone: true,
       tierRewardsClaimed: [],
     };
-    state.presets.dungeons['mossy_cellar'] = { slots: ['ember_squire', null, null, null] };
     state.discoveredBonds = ['old_growth'];
     state.expeditions.trips = [
       { cardId: 'cave_digger', placeId: 'mossy_outskirts', hours: 4, elapsedSeconds: 100 },
@@ -418,11 +412,6 @@ describe('format 27 state', () => {
     state.combat.cardDamage = { ember_squire: new Decimal(1), dawnblade_regent: new Decimal(1) };
     state.combat.cardsOut = ['ember_squire', 'ember_squire', 'dawnblade_regent', 'cave_digger'];
     state.summon.focusKind = 'twin_blades';
-    state.presets.dungeons['gone'] = { slots: ['ember_squire', null, null, null] };
-    state.presets.dungeons['ember_crypt'] = {
-      // not a fighting card, a repeat, a repeat, not owned
-      slots: ['apprentice_feller', 'ember_squire', 'ember_squire', 'dawnblade_regent'],
-    };
     state.discoveredBonds = ['old_growth', 'old_growth', 'no_such_bond'];
     state.expeditions.trips = [
       { cardId: 'cave_digger', placeId: 'mossy_outskirts', hours: 4, elapsedSeconds: 1 },
@@ -437,10 +426,6 @@ describe('format 27 state', () => {
     expect(Object.keys(loaded.combat.cardDamage)).toEqual(['ember_squire']);
     expect(loaded.combat.cardsOut).toEqual(['ember_squire']);
     expect(loaded.summon.focusKind).toBeNull();
-    expect(loaded.presets.dungeons).toEqual({
-      mossy_cellar: { slots: ['ember_squire', null, null, null] },
-      ember_crypt: { slots: [null, 'ember_squire', null, null] },
-    });
     expect(loaded.discoveredBonds).toEqual(['old_growth']);
     expect(loaded.expeditions.trips).toEqual([
       { cardId: 'cave_digger', placeId: 'mossy_outskirts', hours: 4, elapsedSeconds: 1 },
@@ -460,7 +445,6 @@ describe('format 27 state through an Ascension', () => {
     before.mastery.harvested['oak_gem'] = new Decimal(1e14);
     before.resources['summon_scroll'] = new Decimal(4);
     before.resources['glamour_scroll'] = new Decimal(2);
-    before.presets.dungeons['mossy_cellar'] = { slots: ['ember_squire', null, null, null] };
     before.discoveredBonds = ['old_growth'];
     before.expeditions.trips = [
       { cardId: 'cave_digger', placeId: 'mossy_outskirts', hours: 1, elapsedSeconds: 5 },
@@ -475,7 +459,6 @@ describe('format 27 state through an Ascension', () => {
       4 + content.prestige.prizes.summonScrolls.toNumber(),
     ); // + the Ascension prize
     expect(s.resources['glamour_scroll']!.toNumber()).toBe(2);
-    expect(s.presets).toEqual(before.presets);
     expect(s.discoveredBonds).toEqual(before.discoveredBonds);
     expect(s.expeditions).toEqual(before.expeditions);
     expect(s.ascensionChallenges).toEqual(before.ascensionChallenges);
