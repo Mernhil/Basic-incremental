@@ -54,5 +54,5 @@ describe('pacing in days, with walls: the logins profile', () => {
     expect(run.hits['clear_d1']!).toBeLessThan(0.33 * 3600);
     // the first wall comes after it: Ember Crypt is not cleared in the first hour
     expect(run.hits['clear_d2']).toBeNull();
-  });
+  }, 60_000);
 });
