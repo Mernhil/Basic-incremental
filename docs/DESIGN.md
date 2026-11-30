@@ -68,6 +68,8 @@ Older files and code comments still point at "DESIGN §N" of the previous layout
 
 _Built (overview, Jobs, roles and elements): the five elements water, fire, earth, light and dark, on T6 and Heirloom cards only (user, 2026-11-21: "i think its best to do the usual water, fire, earth light and dark")._
 
+- [To build] **One loadout for all dungeons** (user, 2026-11-30: "loadouts need a bit of work, there shouldnt be stage specific loadouts in the dungeonm the load out you have in the dungeon is for all the dungeons"; this replaces their 2026-11-28 "Keep per-dungeon"). The Dungeons mode has one loadout, used in every dungeon; dungeons no longer remember a team of their own, and the "Teams by dungeon" list goes. Farming posts keep their own teams; Raids, Arena and Training keep theirs. Today: each dungeon remembers the team last fought with and puts it back on.
+- [To build] **Ultimate banners stay, fast and never pausing** (user, 2026-11-30: "also it seems like we need to find a solution to the fact that late game mostly of the fight all the cards will constantly break so we cant have that delay the fight too much, hoiw does afk arena handles it?"; then "i would still like the banners to pop up since they are almost the main attraction of the fights"; click window, to "the banner shows on every ultimate but plays fast (about 0.8 s) and the fight keeps running underneath, never paused; when several cards cast together, they share one combo banner showing all of them; at higher speeds the banner gets shorter too": "Yes, that"). Every ultimate shows its full-screen banner, about 0.8 s at x1 and shorter at higher speeds, while the fight runs on underneath and is never paused. Ultimates that land together share one combo banner showing every card that cast, instead of several in a row. AFK Arena is a reference for keeping casts short, not copied. Today: the special attack plays one at a time with a 700 ms cooldown, and a signature that comes while one plays keeps the old hop.
 - [To build] **Wildwood Heirloom backdrops** (user, 2026-11-22, handing a list of open questions to Claude: "your picks"; the content is Claude's). The twelve Wildwood Heirlooms get backgrounds later; the batch itself is built (overview, Heirlooms and batches). Today: no Wildwood Heirloom has a backdrop.
 
 ### Dungeons
@@ -144,7 +146,7 @@ _Built (overview, Ascension): Ascension fully resets the maps (user, 2026-11-28:
 
 ### Arena and raids
 
-- [Default · in game] **A loadout per mode: three fill-ins** (Claude, 2026-11-28, to confirm; section 2, Fights): the loadout cost cap applies to each mode's loadout on its own; the only loadout presets are each dungeon's remembered team, and they belong to the Dungeons mode (the open part: whether presets should apply to any mode); the loadout picker shows which mode is being edited. Overview: The loadout.
+- [Default · in game] **A loadout per mode: the cost cap** (Claude, 2026-11-28, to confirm; section 2, Fights): the loadout cost cap applies to each mode's loadout on its own, and the loadout picker shows which mode is being edited. Overview: The loadout.
 - Rank frames: where does a rank frame go on a card (a Wardrobe slot of its own, or the card frame slot)? Meanwhile frames are only kept and shown when a chest is opened. Rank titles are a Default (section 4): are they wanted, and what do they unlock?
 - The three worker Heirlooms in the raid shops (a pickaxe and two logging axes) have no raid perk, because they never fight. Keep that, or give them a perk for working (more output)?
 
@@ -336,7 +338,6 @@ _Built (overview, Ascension): Ascension fully resets the maps (user, 2026-11-28:
 
 ### Screens and stage
 
-- [Default · in game] **Special attack, one at a time**: only a lone signature hit plays it, one at a time with a 700 ms cooldown; a signature that comes while one plays, or a merged one, keeps the old hop (Claude, 2026-11-20). Overview: Stage effects.
 - [Default · in game] **Where picks wait**: a waiting pick shows its two cards at the top of its line's panel, one at a time, the Upgrades pile counts them and the Upgrades view lists every milestone (Claude, 2026-11-15). Overview: Screens.
 - [Default · in game] **Compare line target**: the compare line is against the weakest other loadout card by damage per second, and shows nothing when the card is alone (Claude, 2026-11-15). Overview: Screens.
 - [Default · in game] **Weapon panel card switch**: four small cards in formation order, opening on the first card, remembering the choice for the session, empty slots not offered (Claude, 2026-11-15). Overview: Screens.
