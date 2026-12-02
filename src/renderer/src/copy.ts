@@ -1133,8 +1133,6 @@ export const COPY = {
       title: 'Quests',
       claim: 'Claim',
       claimAll: (n: number) => `Claim all (${n})`,
-      claimedToast: (n: number) =>
-        n === 1 ? 'Quest reward claimed' : `${n} quest rewards claimed`,
       claimLabel: (title: string, reward: string) => `Claim ${title}: ${reward}`,
       nextUp: 'Next up',
       seeAll: 'See all quests',
