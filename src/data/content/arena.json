@@ -185,7 +185,7 @@
       "stars": 4,
       "damage": 1,
       "health": 1,
-      "archetypes": ["top100_0", "top100_1", "top100_2", "top100_3"],
+      "archetypes": ["top100_4", "top100_5", "top100_6", "top100_7"],
       "ratio": 1.1
     },
     {
@@ -196,7 +196,7 @@
       "stars": 5,
       "damage": 1,
       "health": 1,
-      "archetypes": ["top50_0", "top50_1", "top50_2", "top50_3"],
+      "archetypes": ["top50_8", "top50_9", "top50_10", "top50_11"],
       "ratio": 2.2
     },
     {
@@ -207,7 +207,7 @@
       "stars": 6,
       "damage": 1,
       "health": 1,
-      "archetypes": ["top10_0", "top10_1", "top10_2", "top10_3"],
+      "archetypes": ["top10_12", "top10_13", "top10_14", "top10_15"],
       "ratio": 5
     },
     {
@@ -218,130 +218,130 @@
       "stars": 6,
       "damage": 1,
       "health": 1,
-      "archetypes": ["champion_0", "champion_1", "champion_2", "champion_3"],
+      "archetypes": ["champion_16", "champion_17", "champion_18", "champion_19"],
       "ratio": 12
     }
   ],
   "archetypes": [
     {
       "id": "contender_0",
-      "name": "Plain Sustain",
-      "tags": ["healer"],
-      "cards": ["golden_anvilmaster", "prism_paladin", "kaleido_weaver", "storm_duelist"]
+      "name": "Plain Wall",
+      "tags": ["wall"],
+      "cards": ["golden_hoplite", "golden_sharpshot", "mirror_cavalier", "dawnblade_regent"]
     },
     {
       "id": "contender_1",
-      "name": "Plain Sustain 2",
+      "name": "Plain Sustain",
       "tags": ["healer"],
-      "cards": ["golden_anvilmaster", "halfmoon_reaper", "shard_strider", "golden_sage"]
+      "cards": ["prism_paladin", "facet_crusher", "golden_sharpshot", "golden_sage"]
     },
     {
       "id": "contender_2",
-      "name": "Plain Rush",
-      "tags": ["rush"],
-      "cards": ["golden_tilter", "shard_strider", "whisper_assassin", "storm_duelist"]
+      "name": "Plain Wall 2",
+      "tags": ["wall", "healer"],
+      "cards": ["gold_warlord", "golden_sage", "facet_crusher", "rainbow_sniper"]
     },
     {
       "id": "contender_3",
-      "name": "Plain Rush 2",
+      "name": "Plain Sustain 2",
+      "tags": ["healer"],
+      "cards": ["kaleido_weaver", "golden_harvester", "mirror_cavalier", "golden_sharpshot"]
+    },
+    {
+      "id": "top100_4",
+      "name": "Plain Wall 3",
+      "tags": ["wall", "healer"],
+      "cards": ["kaleido_weaver", "dawnblade_regent", "mirror_cavalier", "facet_crusher"]
+    },
+    {
+      "id": "top100_5",
+      "name": "Plain Wall 4",
+      "tags": ["wall"],
+      "cards": ["dawnblade_regent", "facet_crusher", "prism_paladin", "mirror_cavalier"]
+    },
+    {
+      "id": "top100_6",
+      "name": "Plain Wall 5",
+      "tags": ["wall"],
+      "cards": ["shard_strider", "mirror_cavalier", "facet_crusher", "whisper_assassin"]
+    },
+    {
+      "id": "top100_7",
+      "name": "Plain Rush",
       "tags": ["rush"],
-      "cards": ["gilded_knight", "rainbow_sniper", "golden_hoplite", "shard_strider"]
+      "cards": ["shard_strider", "dawnblade_regent", "halfmoon_reaper", "prism_paladin"]
     },
     {
-      "id": "top100_0",
-      "name": "Plain Rush 3",
-      "tags": ["healer", "rush"],
-      "cards": ["kaleido_weaver", "shard_strider", "prism_paladin", "rainbow_sniper"]
-    },
-    {
-      "id": "top100_1",
-      "name": "Plain Rush 4",
-      "tags": ["healer", "rush"],
-      "cards": ["whisper_assassin", "prism_paladin", "kaleido_weaver", "rainbow_sniper"]
-    },
-    {
-      "id": "top100_2",
-      "name": "Plain Rush 5",
-      "tags": ["healer", "rush"],
-      "cards": ["rainbow_sniper", "kaleido_weaver", "shard_strider", "whisper_assassin"]
-    },
-    {
-      "id": "top100_3",
-      "name": "Plain Rush 6",
-      "tags": ["rush"],
-      "cards": ["whisper_assassin", "halfmoon_reaper", "shard_strider", "prism_paladin"]
-    },
-    {
-      "id": "top50_0",
-      "name": "Prism Rush",
-      "tags": ["rush", "mixed"],
-      "cards": ["rose_sentinel", "lavahorn", "silver_minnow", "kraken_impaler"]
-    },
-    {
-      "id": "top50_1",
-      "name": "Ember Wall",
-      "tags": ["wall", "healer", "mono_fire"],
-      "cards": ["gloom_maw", "grave_hammerer", "emberbrand", "hex_warlock"]
-    },
-    {
-      "id": "top50_2",
-      "name": "Prism Rush 2",
-      "tags": ["rush", "mixed"],
-      "cards": ["blood_serpent", "voidthorn", "ruin_tyrant", "jade_stalker"]
-    },
-    {
-      "id": "top50_3",
-      "name": "Stonebound Rush",
-      "tags": ["rush", "mono_earth"],
-      "cards": ["jade_stalker", "mossreaper", "valor_pikeman", "jade_vanguard"]
-    },
-    {
-      "id": "top10_0",
+      "id": "top50_8",
       "name": "Prism Wall",
       "tags": ["wall", "mixed"],
-      "cards": ["lavahorn", "stonegrove", "frost_reaper", "dawn_champion"]
+      "cards": ["runeboulder", "blood_serpent", "amethyst_smith", "surf_crusader"]
     },
     {
-      "id": "top10_1",
+      "id": "top50_9",
+      "name": "Stonebound Wall",
+      "tags": ["wall", "mono_earth"],
+      "cards": ["iron_butcher", "jade_stalker", "verdant_smith", "barnacle_crusher"]
+    },
+    {
+      "id": "top50_10",
       "name": "Prism Wall 2",
+      "tags": ["wall", "healer", "mixed"],
+      "cards": ["barnacle_crusher", "anchor_smith", "foam_cavalier", "hex_warlock"]
+    },
+    {
+      "id": "top50_11",
+      "name": "Prism Wall 3",
       "tags": ["wall", "mixed"],
-      "cards": ["runeboulder", "pearl_duelist", "plague_rider", "venom_stalker"]
+      "cards": ["jade_regent", "runeboulder", "wraith_impaler", "blood_serpent"]
     },
     {
-      "id": "top10_2",
-      "name": "Prism Rush 3",
-      "tags": ["rush", "mixed"],
-      "cards": ["geodefall", "reef_assassin", "azure_gleaner", "frost_reaper"]
+      "id": "top10_12",
+      "name": "Prism Wall 4",
+      "tags": ["wall", "mixed"],
+      "cards": ["jade_stalker", "frost_reaper", "anchor_smith", "grave_hammerer"]
     },
     {
-      "id": "top10_3",
-      "name": "Prism Rush 4",
-      "tags": ["rush", "mixed"],
-      "cards": ["brine_corsair", "sky_gleamer", "barnacle_crusher", "rose_phantom"]
+      "id": "top10_13",
+      "name": "Prism Wall 5",
+      "tags": ["wall", "healer", "mixed"],
+      "cards": ["amethyst_smith", "amberbough", "murk_warlock", "anchor_smith"]
     },
     {
-      "id": "champion_0",
-      "name": "Prism Rush 5",
-      "tags": ["healer", "rush", "heirloom", "mixed"],
-      "cards": ["spiralhorn", "mantaglide", "bluestrike", "flarepike"]
+      "id": "top10_14",
+      "name": "Prism Wall 6",
+      "tags": ["wall", "mixed"],
+      "cards": ["anchor_smith", "lavahorn", "vinepike", "jade_regent"]
     },
     {
-      "id": "champion_1",
-      "name": "Stonebound Rush 2",
-      "tags": ["rush", "heirloom", "mono_earth"],
-      "cards": ["rootstring", "foxtail", "owlwing", "emberthorn"]
+      "id": "top10_15",
+      "name": "Prism Wall 7",
+      "tags": ["wall", "mixed"],
+      "cards": ["wraith_impaler", "sunken_horseman", "dread_horseman", "rootstring"]
     },
     {
-      "id": "champion_2",
-      "name": "Stonebound Sustain",
-      "tags": ["healer", "heirloom", "mono_earth"],
-      "cards": ["orchid_oracle", "sky_gleamer", "owlwing", "pearlrider"]
+      "id": "champion_16",
+      "name": "Prism Wall 8",
+      "tags": ["wall", "heirloom", "mixed"],
+      "cards": ["abyss_hunter", "bluestrike", "runeboulder", "grave_anvil"]
     },
     {
-      "id": "champion_3",
-      "name": "Prism Rush 6",
-      "tags": ["healer", "rush", "heirloom", "mixed"],
-      "cards": ["spiralhorn", "mantaglide", "auroratusk", "rose_sentinel"]
+      "id": "champion_17",
+      "name": "Prism Wall 9",
+      "tags": ["wall", "heirloom", "mixed"],
+      "cards": ["verdant_smith", "grave_anvil", "blood_serpent", "maelfang"]
+    },
+    {
+      "id": "champion_18",
+      "name": "Prism Wall 10",
+      "tags": ["wall", "heirloom", "mixed"],
+      "cards": ["auroratusk", "azure_cavalier", "sunrider", "emberknot"]
+    },
+    {
+      "id": "champion_19",
+      "name": "Prism Wall 11",
+      "tags": ["wall", "heirloom", "mixed"],
+      "cards": ["dread_horseman", "plague_rider", "mantaglide", "coilreaper"]
     }
   ],
   "shop": {

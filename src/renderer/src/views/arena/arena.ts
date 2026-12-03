@@ -19,7 +19,7 @@ import { h } from '../../shell/shell';
 import type { TableContext, ViewApi, ViewHandle } from '../../table/contract';
 import { coinHtml, shopCards } from '../../ui/shopCards';
 import { requestLoadoutMode } from '../../pages/loadoutMode';
-import { createDuelShow, type DuelBox, type DuelShow } from './duelShow';
+import { boxOf, cardBar, createDuelShow, type DuelShow } from './duelShow';
 import { ARENA_COPY as T } from './copy';
 import {
   arenaScreen,
@@ -67,7 +67,9 @@ export function weaponBox(slot: TeamSlot, down = false): HTMLElement {
   box.dataset['card'] = slot.id;
   box.classList.toggle('is-down', down);
   // the glow and the weapon are the two layers the fight's show moves (duelShow.ts)
-  box.innerHTML = `<span class="col-box__glow"></span><span class="col-box__body"><svg viewBox="${ITEM_VIEWBOX}" class="col-box__art" aria-hidden="true">${cardTierArt(slot.card)}</svg></span>`;
+  // the effect chips, the card's health, its signature gauge and its damage reduction are the
+  // fight's bars (duelShow.ts and the views' fight loops fill them)
+  box.innerHTML = `<span class="col-box__chips du-card__effects"></span><span class="col-box__glow"></span><span class="col-box__body"><svg viewBox="${ITEM_VIEWBOX}" class="col-box__art" aria-hidden="true">${cardTierArt(slot.card)}</svg></span><span class="col-box__red"></span><span class="col-box__hp"><i></i></span><span class="col-box__gauge"><i></i></span>`;
   return box;
 }
 
@@ -306,18 +308,13 @@ export function createArenaView(host: HTMLElement, ctx: TableContext, api: ViewA
         result,
         skip,
       };
-      const boxOf = (el: HTMLElement): DuelBox => ({
-        id: el.dataset['card']!,
-        el,
-        body: el.querySelector<HTMLElement>('.col-box__body')!,
-        glow: el.querySelector<HTMLElement>('.col-box__glow')!,
-      });
       played.show = createDuelShow(
         floor,
         content,
         played.try.fight.events,
         [...live.you, ...live.rival].map(boxOf),
         ctx.sound,
+        played.try.fight.teams,
       );
       window.cancelAnimationFrame(frame);
       const loop = (): void => {
@@ -403,13 +400,15 @@ export function createArenaView(host: HTMLElement, ctx: TableContext, api: ViewA
     live.youBar.style.width = `${Math.round(sample.you * 1000) / 10}%`;
     live.rivalBar.style.width = `${Math.round(sample.rival * 1000) / 10}%`;
     set(live.timer, T.fightEnds(done ? fight.seconds : Math.min(elapsed, fight.seconds)));
-    live.you.forEach((el) => {
+    live.you.forEach((el, i) => {
       const id = el.dataset['card']!;
       el.classList.toggle('is-down', fight.youOut.slice(0, sample.youDown).includes(id));
+      cardBar(el, sample.youCards[i] ?? 0);
     });
-    live.rival.forEach((el) => {
+    live.rival.forEach((el, i) => {
       const id = el.dataset['card']!;
       el.classList.toggle('is-down', fight.rivalOut.slice(0, sample.rivalDown).includes(id));
+      cardBar(el, sample.rivalCards[i] ?? 0);
     });
     if (!played.skipped) played.show?.run(Math.min(elapsed, fight.seconds));
     live.skip.hidden = done;

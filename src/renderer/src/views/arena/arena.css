@@ -410,3 +410,58 @@ html .px-btn.col-tab.is-on:not(#_px) {
 .col-floor.is-special .col-box:not(.is-special-src) {
   filter: brightness(0.45);
 }
+
+/* the fight's bars on every card (duelShow.ts): effect chips on top, health and the signature
+   gauge along the foot, the card's damage reduction beside them */
+.col-box__chips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  z-index: 3;
+  font-size: 10px;
+  pointer-events: none;
+}
+.col-box__hp,
+.col-box__gauge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+  background: #14100d;
+  pointer-events: none;
+}
+.col-box__hp {
+  bottom: 0;
+  height: 6px;
+}
+.col-box__hp i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(#7fe08a, #3f9a4e);
+}
+.col-side--rival .col-box__hp i {
+  background: linear-gradient(#d4584a, #8e2a22);
+}
+.col-box__gauge {
+  bottom: 6px;
+  height: 4px;
+}
+.col-box__gauge i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(#ffe9a0, #e0a43a);
+}
+.col-box__red {
+  position: absolute;
+  left: 3px;
+  bottom: 12px;
+  z-index: 2;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8fd4ff;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.8);
+  pointer-events: none;
+}

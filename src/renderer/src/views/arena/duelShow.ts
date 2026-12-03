@@ -1,5 +1,5 @@
-import type { Content } from '../../../../data';
-import type { ArenaEvent } from '../../../../game';
+import type { Content, MoveEffectKind } from '../../../../data';
+import { activeEffects, gaugeAt, type FightEvent, type TeamCard } from '../../../../game';
 import { cardTierArt } from '../../art/items';
 import { sprite } from '../../art/pixel/sprites';
 import { spriteNameOf } from '../../pages/summonModel';
@@ -7,6 +7,7 @@ import { popText } from '../../stage/math';
 import { hopMotion, hurtMotion } from '../../stage/cardMotion';
 import { popNumber } from '../../stage/numbers';
 import { replay, shake } from '../../stage/motion';
+import { setEffectChips } from '../../stage/effectChips';
 import { createSpecialAttack, hasSpecial } from '../../stage/specialAttack';
 import { reducedMotion } from '../../table/motion';
 import { screenDpr } from '../../ui/pixelFit';
@@ -26,6 +27,23 @@ export interface DuelBox {
   body: HTMLElement;
   /** The glow behind the weapon, pulsed by the hop. */
   glow: HTMLElement;
+}
+
+/** The box of a fight card or of the raid boss (`.col-box`: its body, glow and bars). */
+export function boxOf(el: HTMLElement): DuelBox {
+  return {
+    id: el.dataset['card']!,
+    el,
+    body: el.querySelector<HTMLElement>('.col-box__body')!,
+    glow: el.querySelector<HTMLElement>('.col-box__glow')!,
+  };
+}
+
+/** A card's health bar (`.col-box__hp`), 0..1. */
+export function cardBar(box: HTMLElement, share: number): void {
+  const bar = box.querySelector<HTMLElement>('.col-box__hp i');
+  const width = `${Math.round(Math.min(1, Math.max(0, share)) * 1000) / 10}%`;
+  if (bar && bar.style.width !== width) bar.style.width = width;
 }
 
 export interface DuelShow {
@@ -58,9 +76,11 @@ const rel = (r: DOMRect, host: DOMRect) => ({
 export function createDuelShow(
   host: HTMLElement,
   content: Content,
-  events: readonly ArenaEvent[],
+  events: readonly FightEvent[],
   boxes: readonly DuelBox[],
   sound?: (id: string) => void,
+  /** The teams as they fought: the gauges, the reduction and the effect chips read them. */
+  teams?: { you: readonly TeamCard[]; rival: readonly TeamCard[] },
 ): DuelShow {
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const special = createSpecialAttack(host);
@@ -79,6 +99,48 @@ export function createDuelShow(
   let next = 0;
   let totalSkipped = false;
 
+  // each card's damage reduction, written once beside its health bar
+  const cardsOf = (list: readonly TeamCard[] | undefined): TeamCard[] =>
+    (list ?? []).filter((c) => c.id !== '' && c.maxHealth.gt(0));
+  const sides = { you: cardsOf(teams?.you), rival: cardsOf(teams?.rival) };
+  for (const c of [...sides.you, ...sides.rival]) {
+    const label = byId.get(c.id)?.el.querySelector<HTMLElement>('.col-box__red');
+    if (!label) continue;
+    label.textContent = c.reduction > 0 ? `-${Math.round(c.reduction * 100)}%` : '';
+    label.title = 'Damage reduction';
+  }
+
+  /** Gauges and effect chips at `t` seconds into the fight (the same clock the blows use). */
+  const live = (t: number): void => {
+    const kinds = new Map<string, MoveEffectKind[]>();
+    const add = (id: string, list: readonly MoveEffectKind[]): void => {
+      const have = kinds.get(id) ?? [];
+      for (const k of list) if (!have.includes(k)) have.push(k);
+      kinds.set(id, have);
+    };
+    for (const [mine, theirs] of [
+      [sides.you, sides.rival],
+      [sides.rival, sides.you],
+    ] as const) {
+      const fx = activeEffects(mine, t);
+      for (const [id, list] of Object.entries(fx.cards)) add(id, list);
+      // what a team puts on the enemy sits on every card of the other side (the boss when it is one)
+      if (fx.enemy.length > 0) {
+        if (theirs.length === 0) add('boss', fx.enemy);
+        for (const c of theirs) add(c.id, fx.enemy);
+      }
+    }
+    for (const c of [...sides.you, ...sides.rival]) {
+      const g = byId.get(c.id)?.el.querySelector<HTMLElement>('.col-box__gauge i');
+      const width = `${Math.round(gaugeAt(c, t) * 1000) / 10}%`;
+      if (g && g.style.width !== width) g.style.width = width;
+    }
+    for (const box of boxes) {
+      const chips = box.el.querySelector<HTMLElement>('.col-box__chips');
+      if (chips) setEffectChips(chips, kinds.get(box.id) ?? []);
+    }
+  };
+
   const lift = (box: DuelBox): number => Math.max(4, box.el.getBoundingClientRect().height * 0.07);
 
   const hop = (box: DuelBox): void => {
@@ -96,7 +158,7 @@ export function createDuelShow(
     if (at) popNumber(host, { kind, text, ...at, scale });
   };
 
-  const burst = (e: ArenaEvent, from: DuelBox, to: DuelBox | undefined): void => {
+  const burst = (e: FightEvent, from: DuelBox, to: DuelBox | undefined): void => {
     const card = content.cardById.get(e.card);
     const name = card ? spriteNameOf(cardTierArt(card)) : null;
     const kind = card?.item?.kind;
@@ -160,7 +222,7 @@ export function createDuelShow(
   };
 
   /** A burst that cannot show its special attack: the strike's hop and the blow's number. */
-  function fallback(e: ArenaEvent, from: DuelBox, to: DuelBox | undefined): void {
+  function fallback(e: FightEvent, from: DuelBox, to: DuelBox | undefined): void {
     hop(from);
     if (!to) return;
     window.setTimeout(() => {
@@ -170,7 +232,7 @@ export function createDuelShow(
     }, 140);
   }
 
-  const play = (e: ArenaEvent): void => {
+  const play = (e: FightEvent): void => {
     const from = byId.get(e.card);
     if (!from) return;
     const to = e.target ? byId.get(e.target) : undefined;
@@ -186,8 +248,17 @@ export function createDuelShow(
       burst(e, from, to);
     } else if (e.kind === 'heal') {
       hop(from);
-      number(from, 'gain', '+');
+      number(from, 'gain', e.damage && e.damage.gt(0) ? `+${popText(e.damage)}` : '+');
       sound?.('heal');
+    } else if (e.kind === 'foe') {
+      // the raid boss strikes a card: it lunges, the card takes the rim and its number
+      hop(from);
+      if (!to) return;
+      window.setTimeout(() => {
+        struck(to, (e.share ?? 0) > 0.1);
+        if (e.damage) number(to, 'hurt', `-${popText(e.damage)}`);
+        sound?.('hit');
+      }, 140);
     } else {
       // a knocked-out card shakes the floor once; the box greys through its `is-down` class
       if (!reducedMotion()) shake(host, true);
@@ -204,6 +275,7 @@ export function createDuelShow(
         // a tab left in the background plays nothing, it only keeps its place
         if (!document.hidden) play(e);
       }
+      if (!document.hidden) live(elapsed);
     },
     skip() {
       totalSkipped = true;

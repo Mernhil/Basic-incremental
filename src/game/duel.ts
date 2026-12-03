@@ -158,6 +158,10 @@ export function buildTeam(
   dungeonId: string | null,
   /** `false`: each card before any move counts (its plain hit and signature), for readouts. */
   withMovesApplied = true,
+  /** Seconds between the hits the team takes, for the gauge the hits taken fill (the fight
+   *  rework): the dungeon's boss attack by default; the arena passes the rival team's, a raid its
+   *  boss's. */
+  incomingInterval?: number,
 ): TeamCard[] {
   const placed = teamPlacements(state, content);
   const ids = placed.map((p) => p.id);
@@ -246,7 +250,7 @@ export function buildTeam(
       ),
     };
   });
-  return withMovesApplied ? withMoves(content, base, dungeonId) : base;
+  return withMovesApplied ? withMoves(content, base, dungeonId, incomingInterval) : base;
 }
 
 /** A card's reduction as a share (0 to the cap), after the `combat.reduction` modifiers. */
@@ -280,9 +284,15 @@ export function soloCard(
 }
 
 /** The team after its moves (moves.ts `applyMoves`): the skills, the ultimates and their effects. */
-function withMoves(content: Content, team: TeamCard[], dungeonId: string | null): TeamCard[] {
+function withMoves(
+  content: Content,
+  team: TeamCard[],
+  dungeonId: string | null,
+  incomingInterval?: number,
+): TeamCard[] {
   const shares = hitShares(team);
   const interval =
+    incomingInterval ??
     (dungeonId ? content.dungeonById.get(dungeonId)?.boss.attack.intervalSeconds : undefined) ??
     content.combat.fight.defaultEnemyInterval;
   const fighters = team.map((c, i): MoveFighter => {
@@ -782,4 +792,112 @@ export function teamLethalAttack(
     knockOut(view, target);
   }
   return k;
+}
+
+// ---- the shared fight step (arena and raids) -------------------------------------------------
+
+/**
+ * One thing a fight screen can show, on the fight's clock (`t`, seconds): a card's plain blows
+ * (`hit`), its ultimate (`burst`) or heal (`heal`), the enemy's blow on a card (`foe`: a raid boss's,
+ * `card` is `BOSS_ID`), or a card going down (`down`). `share` is the blow's damage as a share of the
+ * target's full health. Show only: it never changes the result.
+ */
+export interface FightEvent {
+  t: number;
+  side: 'you' | 'rival';
+  kind: 'hit' | 'burst' | 'heal' | 'down' | 'foe';
+  card: string;
+  /** The card the blow landed on (hit, burst and foe). */
+  target?: string;
+  share?: number;
+  /** The blow's damage after the target's reduction (hit, burst and foe); a heal's amount. */
+  damage?: Decimal;
+  /** The ultimate's name (burst). */
+  skill?: string;
+}
+
+/** The raid boss's id in a fight's events (it stands where a rival card does). */
+export const BOSS_ID = 'boss';
+
+/** One card's blows in a step, before the target, element, defence and reduction. */
+export interface Blow {
+  card: TeamCard;
+  hits: number;
+  bursts: number;
+  /** Plain hits' damage and the ultimates' extra damage. */
+  hit: Decimal;
+  burst: Decimal;
+}
+
+/** The blows the standing cards land in (t0, t1]: the one step both modes share with the dungeon
+ *  (`cardRun`: hits and ultimates on the play-time clock, the gauge the hits taken fill included). */
+export function teamBlows(
+  state: Damaged,
+  team: readonly TeamCard[],
+  t0: number,
+  t1: number,
+): Blow[] {
+  const out: Blow[] = [];
+  for (const card of team) {
+    if (!isStanding(state, card)) continue;
+    const run = cardRun(card, t0, t1);
+    if (run.hits <= 0) continue;
+    out.push({
+      card,
+      hits: run.hits,
+      bursts: run.bursts,
+      hit: card.hit.mul(run.hits),
+      burst: run.bursts > 0 ? card.signature.mul(run.bursts) : new Decimal(0),
+    });
+  }
+  return out;
+}
+
+/** What a blow of `amount` does to `card`: its reduction takes its share off (the fight rework). */
+export function afterReduction(card: TeamCard, amount: Decimal): Decimal {
+  return amount.mul(1 - card.reduction);
+}
+
+/**
+ * Lands `amount` (already after reduction) on a card's health (a state being built); a card whose
+ * health runs out is knocked out. True when it fell.
+ */
+export function landOnCard(next: Damaged, card: TeamCard, amount: Decimal): boolean {
+  if (amount.lte(0) || !isStanding(next, card)) return false;
+  const taken = damageTaken(next, card.id).add(amount);
+  if (taken.gte(card.maxHealth)) {
+    knockOut(next, card);
+    return true;
+  }
+  next.combat.cardDamage[card.id] = taken;
+  return false;
+}
+
+/** The healers that fired an ultimate in (t0, t1] heal their share (a state being built): the cards
+ *  that did, with what they restored. */
+export function healStep(
+  next: GameState,
+  team: readonly TeamCard[],
+  t0: number,
+  t1: number,
+): { card: TeamCard; healed: Decimal }[] {
+  const out: { card: TeamCard; healed: Decimal }[] = [];
+  for (const card of team) {
+    if (card.heals.length === 0 || !isStanding(next, card)) continue;
+    const run = cardRun(card, t0, t1);
+    if (run.bursts <= 0) continue;
+    out.push({ card, healed: healFromMoves(next, team, card, run.bursts) });
+  }
+  return out;
+}
+
+/** Each card's health left as a share of its max, in team order (0 for bare hands). */
+export function cardHealthShares(state: Damaged, team: readonly TeamCard[]): number[] {
+  return team.map((c) =>
+    c.maxHealth.gt(0)
+      ? Decimal.max(c.maxHealth.sub(damageTaken(state, c.id)), 0)
+          .div(c.maxHealth)
+          .toNumber()
+      : 0,
+  );
 }

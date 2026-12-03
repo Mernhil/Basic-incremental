@@ -31,6 +31,7 @@ import {
   tryRaid,
   type GameState,
 } from '../src/game';
+import { loadContent } from '../src/data';
 import { content, freshState } from './helpers';
 
 /** The arena, its seasons and the shops (DESIGN.md Arena and raids): the rules, not the tuning. */
@@ -218,7 +219,7 @@ describe('the fight', () => {
         expect(e.target).toBeTruthy();
         expect(e.share).toBeGreaterThan(0);
         expect(e.damage?.gt(0)).toBe(true);
-        expect(ids.has(e.card)).toBe(e.side === 'you');
+        if (e.side === 'you') expect(ids.has(e.card)).toBe(true);
       }
     }
     expect(fight.events.some((e) => e.kind === 'hit')).toBe(true);
@@ -227,6 +228,26 @@ describe('the fight', () => {
       fight.events.filter((e) => e.kind === 'down' && e.side === side);
     expect(downs('you').map((e) => e.card)).toEqual(fight.youOut);
     expect(downs('rival').map((e) => e.card)).toEqual(fight.rivalOut);
+  });
+
+  it('uses the fight rework: reduction takes damage off, the hits taken fill the gauge', () => {
+    const live = loadContent({ uiLooksVaulted: false });
+    const row = currentRival(state(), live, now)!;
+    const r = rivalTeam(live, row.archetype!, row.band!);
+    const plain = duelTeams(live, r, r);
+    const none = {
+      ...live,
+      combat: { ...live.combat, fight: { ...live.combat.fight, maxReduction: 0 } },
+    };
+    const bare = rivalTeam(none, row.archetype!, row.band!);
+    // reduction lets the same teams hold out longer than with none
+    expect(plain.seconds).toBeGreaterThanOrEqual(duelTeams(none, bare, bare).seconds);
+    expect(plain.teams.you.some((c) => c.reduction > 0)).toBe(true);
+    // the team built again fills its gauge from the rival's hits too
+    expect(plain.teams.you.some((c, i) => c.fill > r.team[i]!.fill)).toBe(true);
+    // heals carry their amount for the screen
+    for (const e of plain.events.filter((x) => x.kind === 'heal')) expect(e.damage).toBeTruthy();
+    expect(plain.samples.every((x) => x.youCards.length === plain.teams.you.length)).toBe(true);
   });
 
   it('the stronger team wins', () => {
