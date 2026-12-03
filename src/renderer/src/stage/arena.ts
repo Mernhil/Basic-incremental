@@ -1,4 +1,5 @@
 import type { Content } from '../../../data';
+import { setEffectChips } from './effectChips';
 import {
   cardNameById,
   barMoment,
@@ -6,7 +7,7 @@ import {
   bossStatus,
   collectModifiers,
   duelEnemy,
-  enemyEffects,
+  enemyEffectKinds,
   duelFightKey,
   emptyDuelLog,
   floorChallengeView,
@@ -582,7 +583,7 @@ export function createArena(ctx: ArenaContext): Arena {
       slot.hopMs = hopMs(c.hitSeconds);
       slot.el.classList.toggle('is-targeted', c.targeted);
       const fx = slot.el.querySelector<HTMLElement>('.du-card__effects');
-      if (fx) setText(fx, c.effects.join(' · '));
+      if (fx) setEffectChips(fx, c.effectKinds);
       // a knocked-out card fades to grey and stays grey until the floor is won
       if (c.knockedOut !== slot.out) {
         slot.out = c.knockedOut;
@@ -795,7 +796,7 @@ export function createArena(ctx: ArenaContext): Arena {
             : '',
       );
       foe.setAttribute('aria-label', `${DUEL_COPY.enemy}: ${view.enemy.name}`);
-      setText(foeEffects, enemyEffects(s, content, mods).join(' · '));
+      setEffectChips(foeEffects, enemyEffectKinds(s, content, mods));
       hp.update(
         status.bars,
         fmt(status.hp),

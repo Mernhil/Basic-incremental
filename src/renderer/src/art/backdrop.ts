@@ -52,7 +52,8 @@ function pic(name: string, z: number, animate: boolean): string {
   const st = animate ? strip(name) : undefined;
   if (st) {
     const n = st.frames;
-    return `<div class="bi-bd__strip" style="background-image:url(${st.url});background-size:${n * 100}% 100%;width:${s.w}px;height:${s.h}px;z-index:${z};--bd-steps:${n};animation-duration:${n / STRIP_FPS}s"></div>`;
+    // the strip slides inside a clipping box with transform steps, so it never repaints (composite only)
+    return `<div class="bi-bd__strip" style="width:${s.w}px;height:${s.h}px;z-index:${z}"><div class="bi-bd__reel" style="background-image:url(${st.url});width:${n * s.w}px;height:${s.h}px;--bd-steps:${n};--bd-shift:${(-(n - 1) / n) * 100}%;animation-duration:${n / STRIP_FPS}s"></div></div>`;
   }
   return `<img src="${s.url}" alt="" draggable="false" style="left:0;top:0;width:${s.w}px;height:${s.h}px;z-index:${z}">`;
 }

@@ -1,4 +1,4 @@
-import type { Content, Skill } from '../data';
+import type { Content, MoveEffectKind, Skill } from '../data';
 import { fightStage, bossStatus } from './combat';
 import {
   activeEffects,
@@ -59,6 +59,8 @@ export interface TeamCardView {
   moves: { skill: string | null; skillOpen: boolean; ult: string } | null;
   /** The effects it is under right now, as words (the plain stand-in until each has its art). */
   effects: string[];
+  /** The same effects as kinds, for the chips' look. */
+  effectKinds: MoveEffectKind[];
 }
 
 /** The team in hand order, against the active dungeon; empty with no card in the loadout. */
@@ -109,6 +111,7 @@ export function teamView(
           }
         : null,
       effects: out ? [] : (fx.cards[card.id] ?? []).map((k) => EFFECT_WORDS[k]),
+      effectKinds: out ? [] : [...(fx.cards[card.id] ?? [])],
     };
   });
 }
@@ -122,6 +125,17 @@ export function enemyEffects(
   if (state.combat.knockoutSeconds > 0) return [];
   const team = buildTeam(state, content, modifiers, state.activeDungeonId).filter((c) => c.id);
   return activeEffects(team, fightClock(state)).enemy.map((k) => EFFECT_WORDS[k]);
+}
+
+/** The effects on the enemy right now, as kinds. */
+export function enemyEffectKinds(
+  state: GameState,
+  content: Content,
+  modifiers: readonly Modifier[] = collectModifiers(state, content),
+): MoveEffectKind[] {
+  if (state.combat.knockoutSeconds > 0) return [];
+  const team = buildTeam(state, content, modifiers, state.activeDungeonId).filter((c) => c.id);
+  return [...activeEffects(team, fightClock(state)).enemy];
 }
 
 /** The enemy standing ahead and the deck of the wave waiting behind it. */

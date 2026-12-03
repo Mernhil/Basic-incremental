@@ -5,12 +5,12 @@
  */
 
 /**
- * THE OFF SWITCH for every Heirloom backdrop animation (the villain's lava strip, the sea's fish and
+ * THE SWITCH for every Heirloom backdrop animation (the villain's lava strip, the sea's fish and
  * bubbles). Vaulted 2026-11-15 (user: "keep the static backgrounds and vault the animations for
- * now"): false shows the still pictures only and starts no loop, timer or fish. Set it to true to
- * bring the motion back; nothing else needs to change (DESIGN.md §5 Heirloom backdrops).
+ * now"), brought back in the effects job (DESIGN.md "Heirloom backdrop motion"): false shows the
+ * still pictures only and starts no loop, timer or fish.
  */
-export const BACKDROP_MOTION = false;
+export const BACKDROP_MOTION = true;
 
 /** What a backdrop draws: its pictures and which motions run, for a switch position (default: the switch above). */
 export interface BackdropLayers {

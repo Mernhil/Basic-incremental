@@ -1202,6 +1202,109 @@ html .du-verdict[data-kind='defeat']:not(#_px) {
 .du-card.is-out .du-card__effects {
   display: none;
 }
+/* effect chips (DESIGN.md §2 Animations for buffs and debuffs): one per kind, buffs gold-green and rising,
+   debuffs red and sinking; a new chip plays its entrance once; transform and opacity only */
+.du-card__effects,
+.du-foe__effects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 3px;
+}
+.du-chip {
+  --chip: var(--du-gold);
+  padding: 0 4px;
+  color: var(--chip);
+  background: rgb(10 8 14 / 0.72);
+  border: 1px solid color-mix(in srgb, var(--chip) 70%, #000);
+  animation: du-chip-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.du-chip--debuff {
+  --chip: #ff7a6b;
+  animation-name: du-chip-in-down;
+}
+.du-chip--ward {
+  --chip: #8fd4ff;
+}
+.du-chip--heal,
+.du-chip--regen {
+  --chip: #7fe08a;
+}
+@keyframes du-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+}
+@keyframes du-chip-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.15);
+  }
+}
+/* the card under an effect: a soft tint layer breathing in opacity (buff green-gold, debuff red, Ward blue) */
+.du-card.is-buffed::before,
+.du-card.is-debuffed::before,
+.du-card.is-warded::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+}
+.du-card.is-buffed::before {
+  background: radial-gradient(ellipse at 50% 100%, rgb(242 184 75 / 0.55), transparent 70%);
+  animation: du-tint 2.4s ease-in-out infinite;
+}
+.du-card.is-debuffed::before {
+  background: radial-gradient(ellipse at 50% 0%, rgb(255 90 80 / 0.5), transparent 70%);
+  animation: du-tint 1.6s ease-in-out infinite;
+}
+.du-card.is-debuffed.is-buffed::before {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 90 80 / 0.45), transparent 65%),
+    radial-gradient(ellipse at 50% 100%, rgb(242 184 75 / 0.45), transparent 65%);
+}
+/* Ward: a blue shield rim and sheen breathing in opacity */
+.du-card.is-warded::after {
+  overflow: hidden;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(150 215 255 / 0.55) 50%,
+    transparent 65%
+  );
+  box-shadow: inset 0 0 0 2px rgb(143 212 255 / 0.55);
+  animation: du-ward 2.8s ease-in-out infinite;
+}
+@keyframes du-tint {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes du-ward {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.ar--calm .du-chip {
+  animation: none;
+}
+.ar--calm .du-card.is-buffed::before,
+.ar--calm .du-card.is-debuffed::before,
+.ar--calm .du-card.is-warded::after {
+  animation: none;
+  opacity: 0.5;
+}
 .du-foe__effects {
   display: block;
   min-height: 1.2em;
