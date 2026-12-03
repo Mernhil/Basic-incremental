@@ -663,8 +663,20 @@ export const cardRulesSchema = z.strictObject({
     ),
     damagePercent: positiveDecimal,
   }),
-  /** Each job's cost cap before `loadout.costCap` modifiers: base + perLevel × (account level − 1). */
-  costCap: z.strictObject({ base: count, perLevel: count }),
+  /**
+   * Each job's cost cap before `loadout.costCap` modifiers: base, plus for each band the levels
+   * inside it × its perLevel (rounded down in all), the bands ending at their `upTo` level
+   * (DESIGN.md Account level rework: the growth is spread over the account level bands).
+   */
+  costCap: z.strictObject({
+    base: count,
+    bands: z
+      .array(z.strictObject({ upTo: z.number().int().min(2), perLevel: z.number().min(0) }))
+      .min(1)
+      .refine((b) => b.every((x, i) => i === 0 || x.upTo > b[i - 1]!.upTo), {
+        message: 'bands must end at rising levels',
+      }),
+  }),
   /** Level cap of each tier (Heirloom 140); stars do not change it (DESIGN.md §5). */
   levelCaps: perTier(z.number().int().min(1)),
   /** XP from level L to L + 1 = base × growth^(L − 1). */
@@ -2250,8 +2262,8 @@ const skillKindRuleSchema = z.strictObject({
  * Account XP, levels, the reward track, the account tree and its respec (account.json).
  * XP (through `xp.account`, scope job): per unit harvested by job × the gem tier's weight, per
  * boss kill × killTierGrowth^(dungeon tier − 1), per pull, per Glimmer Trial attempt, per
- * ascension. Level L → L + 1 costs xpBase × xpGrowth^(L − 1); each level gives skill points;
- * there is no level cap. The account tree is generated: every branch uses the same `skeleton`
+ * ascension. Level L → L + 1 costs XP by the band L is in (`levels.bands`); the level stops at
+ * `levels.cap`; each level gives skill points. The account tree is generated: every branch uses the same `skeleton`
  * (slots in rings) and the effects in its `branches` entry; the weapon circles are written out.
  */
 const accountFileSchema = z.strictObject({
@@ -2264,15 +2276,36 @@ const accountFileSchema = z.strictObject({
     perTrialAttempt: decimal,
     perAscension: decimal,
   }),
-  levels: z.strictObject({
-    xpBase: positiveDecimal,
-    xpGrowth: atLeastOne,
-    skillPointsPerLevel: z.number().int().min(0),
-    /** Skill points per achievement unlocked. */
-    pointsPerAchievement: z.number().int().min(0),
-    /** Skill points per stage star level earned (DESIGN.md §6). */
-    pointsPerStageStar: z.number().int().min(0),
-  }),
+  levels: z
+    .strictObject({
+      /** The last account level; XP stops there. */
+      cap: z.number().int().min(2),
+      /**
+       * The XP bands (early game, mid game, early endgame, endgame): inside a band the cost of a
+       * level grows evenly by ratio from `xpStart` (its first level) to `xpEnd` (just past its
+       * last), the band's first level being the previous band's `upTo` (the first band starts at 1).
+       */
+      bands: z
+        .array(
+          z.strictObject({
+            upTo: z.number().int().min(2),
+            xpStart: positiveDecimal,
+            xpEnd: positiveDecimal,
+          }),
+        )
+        .min(1)
+        .refine((b) => b.every((x, i) => i === 0 || x.upTo > b[i - 1]!.upTo), {
+          message: 'bands must end at rising levels',
+        }),
+      skillPointsPerLevel: z.number().int().min(0),
+      /** Skill points per achievement unlocked. */
+      pointsPerAchievement: z.number().int().min(0),
+      /** Skill points per stage star level earned (DESIGN.md §6). */
+      pointsPerStageStar: z.number().int().min(0),
+    })
+    .refine((l) => l.bands[l.bands.length - 1]!.upTo === l.cap, {
+      message: 'the last XP band must end at the level cap',
+    }),
   /** The cost cap of the fighting loadout never grows past this (DESIGN.md §10). */
   loadoutCostCapTop: z.number().int().min(1),
   /** What reaching a level gives besides its skill points (E7), for the levels listed. */
@@ -2285,8 +2318,9 @@ const accountFileSchema = z.strictObject({
       costCap: z.number().int().min(0).default(0),
     }),
   ),
-  /** Past the last listed level, every `every` levels gives `resources` (and nothing else). */
+  /** Past level `from`, every `every` levels not listed above gives `resources` (and nothing else). */
   rewardRepeat: z.strictObject({
+    from: z.number().int().min(1),
     every: z.number().int().min(1),
     resources: z.array(costSchema),
   }),

@@ -12,8 +12,29 @@
     "perAscension": "500"
   },
   "levels": {
-    "xpBase": "1100",
-    "xpGrowth": "1.12",
+    "cap": 500,
+    "bands": [
+      {
+        "upTo": 50,
+        "xpStart": "1100",
+        "xpEnd": "150000"
+      },
+      {
+        "upTo": 100,
+        "xpStart": "150000",
+        "xpEnd": "1.2e7"
+      },
+      {
+        "upTo": 200,
+        "xpStart": "1.2e7",
+        "xpEnd": "1.5e9"
+      },
+      {
+        "upTo": 500,
+        "xpStart": "1.5e9",
+        "xpEnd": "5e9"
+      }
+    ],
     "skillPointsPerLevel": 1,
     "pointsPerAchievement": 1,
     "pointsPerStageStar": 1
@@ -126,9 +147,151 @@
         }
       ],
       "cosmetics": ["gilded_filigree", "nodes_d"]
+    },
+    {
+      "level": 60,
+      "resources": [
+        {
+          "resource": "frost_sigil",
+          "amount": "120"
+        }
+      ]
+    },
+    {
+      "level": 75,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "8"
+        }
+      ],
+      "costCap": 1
+    },
+    {
+      "level": 100,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "12"
+        },
+        {
+          "resource": "frost_sigil",
+          "amount": "200"
+        }
+      ],
+      "costCap": 1
+    },
+    {
+      "level": 125,
+      "resources": [
+        {
+          "resource": "frost_sigil",
+          "amount": "200"
+        }
+      ]
+    },
+    {
+      "level": 150,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "12"
+        }
+      ],
+      "costCap": 1
+    },
+    {
+      "level": 175,
+      "resources": [
+        {
+          "resource": "frost_sigil",
+          "amount": "250"
+        }
+      ]
+    },
+    {
+      "level": 200,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "20"
+        },
+        {
+          "resource": "frost_sigil",
+          "amount": "300"
+        }
+      ]
+    },
+    {
+      "level": 250,
+      "resources": [
+        {
+          "resource": "frost_sigil",
+          "amount": "300"
+        }
+      ]
+    },
+    {
+      "level": 300,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "25"
+        },
+        {
+          "resource": "frost_sigil",
+          "amount": "400"
+        }
+      ],
+      "costCap": 1
+    },
+    {
+      "level": 350,
+      "resources": [
+        {
+          "resource": "frost_sigil",
+          "amount": "400"
+        }
+      ]
+    },
+    {
+      "level": 400,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "30"
+        },
+        {
+          "resource": "frost_sigil",
+          "amount": "500"
+        }
+      ]
+    },
+    {
+      "level": 450,
+      "resources": [
+        {
+          "resource": "frost_sigil",
+          "amount": "500"
+        }
+      ]
+    },
+    {
+      "level": 500,
+      "resources": [
+        {
+          "resource": "glamour_scroll",
+          "amount": "50"
+        },
+        {
+          "resource": "frost_sigil",
+          "amount": "1000"
+        }
+      ]
     }
   ],
   "rewardRepeat": {
+    "from": 50,
     "every": 5,
     "resources": [
       {

@@ -3422,7 +3422,7 @@ export function formatSummary(result: SimResult, content: Content): string {
         .map(([id, r]) => `${id} ${r}`)
         .join(', ') || 'none'
     }`,
-    `Account level reached at: ${[5, 10, 20, 30, 40, 50]
+    `Account level reached at: ${[5, 10, 20, 50, 100, 150, 200, 300, 400, 500]
       .map((l) => `${l}: ${l in result.log.levelAt ? hoursText(result.log.levelAt[l]!) : '-'}`)
       .join(', ')}`,
     `Achievements: ${Object.keys(s.achievements).length} / ${content.achievements.length}`,

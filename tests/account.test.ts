@@ -53,15 +53,15 @@ describe('account XP (DESIGN.md §10a, 12.4)', () => {
     const info = accountInfo(newGame(), content);
     expect(info).toMatchObject({ level: 1, progress: 0 });
     expect(info.xp.toNumber()).toBe(0);
-    expect(info.xpToNext!.eq(A.levels.xpBase)).toBe(true);
+    expect(info.xpToNext!.eq(A.levels.bands[0]!.xpStart)).toBe(true);
     expect(info.skillPoints).toEqual({ total: 0, spent: 0, available: 0 });
   });
 
   it('XP to the next level grows: quick early, slow later', () => {
     const early = xpToNextAccountLevel(content, 1).toNumber();
     const late = xpToNextAccountLevel(content, 30).toNumber();
-    expect(early).toBe(A.levels.xpBase.toNumber());
-    expect(late / early).toBeCloseTo(A.levels.xpGrowth.toNumber() ** 29, 6);
+    expect(early).toBe(A.levels.bands[0]!.xpStart.toNumber());
+    expect(late).toBeGreaterThan(early * 10);
   });
 
   it('comes from harvests, weighted by gem tier', () => {
@@ -130,14 +130,14 @@ describe('account levels and the reward track (DESIGN.md §10, §5)', () => {
     expect(accountInfo(after, content).skillPoints.total).toBe(2 * A.levels.skillPointsPerLevel);
   });
 
-  it('grows the loadout cost cap by 2 a level, plus the track bumps', () => {
+  it('grows the loadout cost cap by band, plus the track bumps', () => {
     const state = freshState();
-    state.account.level = 2;
     const base = content.cardRules.costCap.base;
-    expect(loadoutCostCap(state, content, 'fighting')).toBe(base + 2);
+    state.account.level = 2;
+    expect(loadoutCostCap(state, content, 'fighting')).toBe(base + 1);
     state.account.level = 3; // the track's first cost cap bump
     const bump = A.rewardTrack.find((e) => e.level === 3)!.costCap;
-    expect(loadoutCostCap(state, content, 'fighting')).toBe(base + 4 + bump);
+    expect(loadoutCostCap(state, content, 'fighting')).toBe(base + 3 + bump);
   });
 
   it('grants sigils every 5 levels and a cosmetic every 10', () => {
@@ -167,13 +167,13 @@ describe('account levels and the reward track (DESIGN.md §10, §5)', () => {
     expect(track.find((e) => e.level === 10)).toMatchObject({ reached: false });
   });
 
-  it('has no max level: levels past 50 keep coming', () => {
+  it('has a max level: levels past 50 keep coming, up to the cap', () => {
     const state = freshState();
     state.account.level = 50;
     state.account.xp = new Decimal(1e30);
     const after = advance(state, content, 1000, constantRng(0.5)).state;
-    expect(after.account.level).toBeGreaterThan(50);
-    expect(accountInfo(after, content).xpToNext.gt(0)).toBe(true);
+    expect(after.account.level).toBe(A.levels.cap);
+    expect(accountInfo(after, content).xpToNext.eq(0)).toBe(true);
   });
 
   it('accountLevel reads the state', () => {

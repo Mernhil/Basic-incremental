@@ -1,3 +1,4 @@
+import accountJson from '../data/content/account.json';
 import webJson from '../data/content/web.json';
 import { Decimal, isDecimalString } from './num';
 import { SaveError } from './saveError';
@@ -140,7 +141,18 @@ export const MIGRATIONS: MigrationTable = {
   /** v52 -> v53: one loadout for all dungeons (DESIGN.md section 2): the teams each dungeon
    *  remembered are dropped; the current fighting team is the one Dungeons loadout. */
   52: v52ToV53,
+  /** v53 -> v54: the account level cap (DESIGN.md Account level rework): a level above
+   *  `account.json` `levels.cap` is set to the cap and its banked XP dropped. */
+  53: v53ToV54,
 };
+
+function v53ToV54(state: Record<string, unknown>): Record<string, unknown> {
+  const account = isRecord(state['account']) ? state['account'] : null;
+  if (!account || typeof account['level'] !== 'number') return state;
+  const cap = accountJson.levels.cap;
+  if (account['level'] < cap) return state;
+  return { ...state, account: { ...account, level: cap, xp: '0' } };
+}
 
 function v52ToV53(state: Record<string, unknown>): Record<string, unknown> {
   const { presets: _gone, ...rest } = state;

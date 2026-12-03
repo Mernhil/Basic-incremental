@@ -33,15 +33,33 @@ export function accountLevel(state: GameState): number {
   return state.account.level;
 }
 
-/** XP from level L to L + 1: xpBase × xpGrowth^(L − 1). */
+/** The last account level (`account.json` `levels.cap`). */
+export function accountLevelCap(content: Content): number {
+  return content.account.levels.cap;
+}
+
+/**
+ * XP from level L to L + 1: inside its band the cost grows evenly by ratio from the band's
+ * `xpStart` to `xpEnd`. Zero at the cap (there is no next level).
+ */
 export function xpToNextAccountLevel(content: Content, level: number): Decimal {
-  const { xpBase, xpGrowth } = content.account.levels;
-  return xpBase.mul(xpGrowth.pow(Math.max(0, level - 1)));
+  const { bands, cap } = content.account.levels;
+  if (level >= cap) return new Decimal(0);
+  const at = Math.max(1, level);
+  let from = 1;
+  for (const band of bands) {
+    if (at < band.upTo) {
+      const t = (at - from) / (band.upTo - from);
+      return band.xpStart.mul(band.xpEnd.div(band.xpStart).pow(t));
+    }
+    from = band.upTo;
+  }
+  return new Decimal(0);
 }
 
 /**
  * Adds account XP (mutates `state`, a fresh copy owned by the caller), through `xp.account`
- * (scope: job when given). There is no level cap. Level-ups wait for
+ * (scope: job when given). At the level cap it gains nothing. Level-ups wait for
  * `settleAccount` (the 1 s play-time grid, like card levels).
  */
 export function grantAccountXp(
@@ -51,7 +69,7 @@ export function grantAccountXp(
   modifiers: readonly Modifier[],
   job?: Job,
 ): void {
-  if (!amount.gt(0)) return;
+  if (!amount.gt(0) || state.account.level >= accountLevelCap(content)) return;
   const gained = statValue('xp.account', amount, modifiers, job ? { job } : {});
   if (gained.gt(0)) state.account.xp = state.account.xp.add(gained);
 }
@@ -81,7 +99,7 @@ export function killXp(content: Content, dungeonTier: number): Decimal {
 /** Whether enough XP is banked for a level-up (a settle would level up). */
 export function accountLevelDue(state: GameState, content: Content): boolean {
   const { level, xp } = state.account;
-  return xp.gte(xpToNextAccountLevel(content, level));
+  return level < accountLevelCap(content) && xp.gte(xpToNextAccountLevel(content, level));
 }
 
 /** Grants what reaching `level` gives on the track besides skill points (mutates `state`). */
@@ -104,8 +122,7 @@ export function trackReward(
   const { rewardTrack, rewardRepeat } = content.account;
   const entry = rewardTrack.find((e) => e.level === level);
   if (entry) return entry;
-  const last = Math.max(0, ...rewardTrack.map((e) => e.level));
-  if (level > last && (level - last) % rewardRepeat.every === 0) {
+  if (level > rewardRepeat.from && (level - rewardRepeat.from) % rewardRepeat.every === 0) {
     return { resources: rewardRepeat.resources, cosmetics: [], costCap: 0 };
   }
   return { resources: [], cosmetics: [], costCap: 0 };
@@ -117,13 +134,15 @@ export function trackReward(
  */
 export function settleAccount(state: GameState, content: Content, report?: TickReport): void {
   const from = state.account.level;
-  for (;;) {
+  const cap = accountLevelCap(content);
+  while (state.account.level < cap) {
     const need = xpToNextAccountLevel(content, state.account.level);
     if (state.account.xp.lt(need)) break;
     state.account.xp = state.account.xp.sub(need);
     state.account.level += 1;
     grantTrackRewards(state, content, state.account.level);
   }
+  if (state.account.level >= cap) state.account.xp = new Decimal(0);
   if (report && state.account.level !== from) {
     report.accountLevel = { from: report.accountLevel?.from ?? from, to: state.account.level };
   }
@@ -173,8 +192,10 @@ export interface AccountInfo {
   level: number;
   /** XP toward the next level. */
   xp: Decimal;
-  /** XP the next level needs (there is no level cap). */
+  /** XP the next level needs; zero at the level cap. */
   xpToNext: Decimal;
+  /** At the level cap: no more levels. */
+  capped: boolean;
   /** Bar toward the next level, 0..1. */
   progress: number;
   skillPoints: SkillPoints;
@@ -184,11 +205,13 @@ export interface AccountInfo {
 export function accountInfo(state: GameState, content: Content): AccountInfo {
   const { level, xp } = state.account;
   const need = xpToNextAccountLevel(content, level);
+  const capped = level >= accountLevelCap(content);
   return {
     level,
     xp,
     xpToNext: need,
-    progress: Math.min(1, Math.max(0, xp.div(need).toNumber())),
+    capped,
+    progress: capped ? 1 : Math.min(1, Math.max(0, xp.div(need).toNumber())),
     skillPoints: skillPoints(state, content),
   };
 }
@@ -207,11 +230,14 @@ const TRACK_LOOKAHEAD = 10;
 
 /**
  * Every level from 2 with what it gives, for the reward track row: the listed levels, and always
- * a few past the player's own (the track repeats, so it has no end).
+ * a few past the player's own, up to the level cap.
  */
 export function rewardTrack(state: GameState, content: Content): TrackLevel[] {
   const last = Math.max(...content.account.rewardTrack.map((e) => e.level));
-  const to = Math.max(last, state.account.level + TRACK_LOOKAHEAD);
+  const to = Math.min(
+    content.account.levels.cap,
+    Math.max(last, state.account.level + TRACK_LOOKAHEAD),
+  );
   const out: TrackLevel[] = [];
   for (let level = 2; level <= to; level++) {
     const reward = trackReward(content, level);

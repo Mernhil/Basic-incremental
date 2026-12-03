@@ -17,27 +17,27 @@ const real = loadContent();
 describe('the loadout cost cap', () => {
   it('starts as it did and tops out at 64', () => {
     expect(loadoutCapAtLevel(real, 1)).toBe(6);
-    expect(loadoutCapAtLevel(real, 2)).toBe(8);
+    expect(loadoutCapAtLevel(real, 2)).toBe(7);
+    expect(loadoutCapAtLevel(real, 3)).toBe(10);
     expect(real.account.loadoutCostCapTop).toBe(64);
     expect(loadoutCapAtLevel(real, 500)).toBe(64);
   });
 
-  it('grows +2 a level with the reward track bumps on top, and never shrinks', () => {
+  it('grows by band with the reward track bumps on top, and never shrinks', () => {
     let last = 0;
-    for (let level = 1; level <= 200; level++) {
+    for (let level = 1; level <= 500; level++) {
       const cap = loadoutCapAtLevel(real, level);
       expect(cap).toBeGreaterThanOrEqual(last);
-      if (level > 1 && cap < real.account.loadoutCostCapTop)
-        expect(cap - last).toBeGreaterThanOrEqual(2);
       last = cap;
     }
+    expect(last).toBe(real.account.loadoutCostCapTop);
   });
 
   it('says when the next rise comes, and nothing at the top', () => {
     const rise = nextCapRise(real, 12)!;
     expect(loadoutCapAtLevel(real, rise.level) - loadoutCapAtLevel(real, 12)).toBe(rise.by);
     expect(rise.level).toBeGreaterThan(12);
-    expect(nextCapRise(real, 200)).toBeNull();
+    expect(nextCapRise(real, 500)).toBeNull();
   });
 
   it('fits two Heirlooms and two T6 cards (64) and three T6 with an Heirloom (60)', () => {

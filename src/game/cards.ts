@@ -436,7 +436,20 @@ export function cardCost(content: Content, cardId: string, owned?: OwnedCard): n
   return content.cardRules.cost[ladderTier({ tier })];
 }
 
-/** The fighting loadout's cost cap: base + perLevel × (account level − 1), through
+/** A cost cap before bumps and modifiers at an account level: the base plus each band's
+ *  levels × its perLevel, rounded down (`cardRules.json` `costCap`). */
+export function baseCostCapAtLevel(content: Content, level: number): number {
+  const { base, bands } = content.cardRules.costCap;
+  let from = 1;
+  let gained = 0;
+  for (const band of bands) {
+    gained += Math.max(0, Math.min(level, band.upTo) - from) * band.perLevel;
+    from = band.upTo;
+  }
+  return base + Math.floor(gained + 1e-9);
+}
+
+/** The fighting loadout's cost cap: the base cap for the account level, through
  *  `loadout.costCap`. */
 export function loadoutCostCap(
   state: GameState,
@@ -444,8 +457,7 @@ export function loadoutCostCap(
   job: LoadoutJob,
   modifiers: readonly Modifier[] = collectModifiers(state, content),
 ): number {
-  const { base, perLevel } = content.cardRules.costCap;
-  const value = base + perLevel * (accountLevel(state) - 1);
+  const value = baseCostCapAtLevel(content, accountLevel(state));
   const cap = Math.max(
     0,
     Math.floor(statValue('loadout.costCap', value, modifiers, { job }).toNumber()),
@@ -1028,11 +1040,10 @@ export interface LoadoutInfo {
 /** The fighting loadout's cost cap at an account level: the formula plus the reward track's bumps
  *  up to it, never past the top (DESIGN.md §10 Loadout cost cap). */
 export function loadoutCapAtLevel(content: Content, level: number): number {
-  const { base, perLevel } = content.cardRules.costCap;
   const bumps = content.account.rewardTrack
     .filter((r) => r.level <= level)
     .reduce((sum, r) => sum + r.costCap, 0);
-  const cap = base + perLevel * (level - 1) + bumps;
+  const cap = baseCostCapAtLevel(content, level) + bumps;
   return Math.min(cap, content.account.loadoutCostCapTop);
 }
 
@@ -1040,7 +1051,7 @@ export function loadoutCapAtLevel(content: Content, level: number): number {
 export function nextCapRise(content: Content, level: number): { by: number; level: number } | null {
   const now = loadoutCapAtLevel(content, level);
   if (now >= content.account.loadoutCostCapTop) return null;
-  for (let next = level + 1; next <= level + 400; next++) {
+  for (let next = level + 1; next <= level + content.account.levels.cap; next++) {
     const cap = loadoutCapAtLevel(content, next);
     if (cap > now) return { by: cap - now, level: next };
   }

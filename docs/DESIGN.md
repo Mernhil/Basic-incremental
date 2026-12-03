@@ -94,8 +94,6 @@ _Built (overview, Summon and pulls): the portal level, the T6 pity, the first 10
 
 ### Account
 
-- [To build] **Account level rework** (user, 2026-11-15: "account level should probably be less incremental at cap at like 500, just as a general direction then you fix it a bit at level 0-50 early game 50-100 mid game 100-200 early endgame 200+ endgame"). Account levels get a much flatter XP curve and a cap of about 500, in four bands: 0 to 50 early game, 50 to 100 mid game, 100 to 200 early endgame, 200 and up endgame; the reward track, skill points and the loadout cost cap's growth spread over those levels. The exact numbers are Claude's to tune. Today: there is no level cap and each level costs a fixed factor more XP than the one before.
-
 ### Ascension
 
 _Built (overview, Ascension): Ascension fully resets the maps (user, 2026-11-28: "little bug with ascension it didnt reset the maps"; "Full reset"): the dungeons lock again and every map starts at floor 1; the farming posts and their levels stay ("Keep posts"); Head Start skips early floors ("Skip early floors", +10% of the best floor per level); Thistledown Farm stays done and the tutorial is not replayed ("No, skip it")._

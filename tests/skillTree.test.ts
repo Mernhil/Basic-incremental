@@ -29,7 +29,7 @@ function withPoints(points: number): GameState {
   return s;
 }
 
-describe('no account level cap (DESIGN.md §10)', () => {
+describe('the account level cap (DESIGN.md §10)', () => {
   it('levels keep coming past 50', () => {
     const s = newGame();
     s.account.level = 50;
@@ -46,18 +46,24 @@ describe('no account level cap (DESIGN.md §10)', () => {
     expect(s.account.xp.toNumber()).toBe(100);
   });
 
-  it('the reward track repeats a reward every 5 levels past the listed ones', () => {
-    const last = Math.max(...A.rewardTrack.map((e) => e.level));
-    expect(trackReward(content, last + 5).resources).toEqual(A.rewardRepeat.resources);
-    expect(trackReward(content, last + 1).resources).toEqual([]);
-    expect(trackReward(content, last + 5).cosmetics).toEqual([]);
+  it('the reward track repeats a reward every 5 levels past 50 where nothing is listed', () => {
+    const from = A.rewardRepeat.from;
+    const listed = new Set(A.rewardTrack.map((e) => e.level));
+    const open = [55, 65, 70, 80].filter(
+      (l) => !listed.has(l) && (l - from) % A.rewardRepeat.every === 0,
+    );
+    expect(open.length).toBeGreaterThan(0);
+    expect(trackReward(content, open[0]!).resources).toEqual(A.rewardRepeat.resources);
+    expect(trackReward(content, 51).resources).toEqual([]);
+    expect(trackReward(content, open[0]!).cosmetics).toEqual([]);
     const s = newGame();
-    s.account.level = last;
-    const before = s.resources[A.rewardRepeat.resources[0]!.resource] ?? new Decimal(0);
+    s.account.level = from;
+    const id = A.rewardRepeat.resources[0]!.resource;
+    const before = s.resources[id] ?? new Decimal(0);
     s.account.xp = new Decimal('1e300');
     settleAccount(s, content);
-    expect(s.account.level).toBeGreaterThan(last + 5);
-    expect(s.resources[A.rewardRepeat.resources[0]!.resource]!.gt(before)).toBe(true);
+    expect(s.account.level).toBe(A.levels.cap);
+    expect(s.resources[id]!.gt(before)).toBe(true);
   });
 
   it('the track row always shows levels ahead of the player', () => {
