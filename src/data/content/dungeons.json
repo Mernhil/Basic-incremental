@@ -137,10 +137,10 @@
       "name": "Root Warden",
       "art": "root_warden",
       "element": "earth",
-      "hp": "514000",
+      "hp": "792000",
       "hpBars": 5,
       "attack": {
-        "damage": "320",
+        "damage": "415",
         "intervalSeconds": 3
       }
     },
@@ -220,10 +220,10 @@
       "name": "Cinder Lich",
       "art": "cinder_lich",
       "element": "dark",
-      "hp": "6400000000",
+      "hp": "9600000000",
       "hpBars": 8,
       "attack": {
-        "damage": "26800000",
+        "damage": "40200000",
         "intervalSeconds": 2.5
       }
     },
@@ -316,10 +316,10 @@
       "name": "Glacier Colossus",
       "art": "glacier_colossus",
       "element": "water",
-      "hp": "18300000000",
+      "hp": "22900000000",
       "hpBars": 12,
       "attack": {
-        "damage": "137000000",
+        "damage": "171000000",
         "intervalSeconds": 2
       }
     },
@@ -411,10 +411,10 @@
       "name": "Abyssal Anchor Leviathan",
       "sprite": "abyssal_anchor_leviathan",
       "element": "water",
-      "hp": "108000000000",
+      "hp": "124000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "600000000",
+        "damage": "690000000",
         "intervalSeconds": 2
       }
     },
@@ -511,10 +511,10 @@
       "name": "Sanctuary Archangel",
       "sprite": "sanctuary_archangel",
       "element": "light",
-      "hp": "420000000000",
+      "hp": "441000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "1700000000",
+        "damage": "1790000000",
         "intervalSeconds": 2
       }
     },
@@ -616,10 +616,10 @@
       "name": "Faceless Void Reaper",
       "sprite": "faceless_void_reaper",
       "element": "dark",
-      "hp": "1800000000000",
+      "hp": "1510000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "5820000000",
+        "damage": "4880000000",
         "intervalSeconds": 2
       }
     },

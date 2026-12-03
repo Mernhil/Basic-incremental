@@ -13,9 +13,9 @@
       "name": "Rootstone Titan",
       "element": "earth",
       "art": "raid_earth_colossus",
-      "hp": "1.5e+08",
+      "hp": "30000000000",
       "attack": {
-        "damage": "19600",
+        "damage": "1960000",
         "intervalSeconds": 2.5
       },
       "trick": {
@@ -32,9 +32,9 @@
       "name": "Ember Tyrant",
       "element": "fire",
       "art": "raid_fire_tyrant",
-      "hp": "1.25e+08",
+      "hp": "25000000000",
       "attack": {
-        "damage": "9800",
+        "damage": "980000",
         "intervalSeconds": 2
       },
       "trick": {
@@ -51,9 +51,9 @@
       "name": "Tide Queen",
       "element": "water",
       "art": "raid_water_queen",
-      "hp": "1.5e+08",
+      "hp": "30000000000",
       "attack": {
-        "damage": "19600",
+        "damage": "1960000",
         "intervalSeconds": 2.5
       },
       "trick": {
@@ -70,9 +70,9 @@
       "name": "Dread Dragon Lich",
       "element": "dark",
       "art": "raid_dark_dragon_lich",
-      "hp": "1.5e+08",
+      "hp": "30000000000",
       "attack": {
-        "damage": "19600",
+        "damage": "1960000",
         "intervalSeconds": 2.5
       },
       "trick": {
@@ -89,9 +89,9 @@
       "name": "Dawn Seraph",
       "element": "light",
       "art": "raid_light_dawn_seraph",
-      "hp": "1.5e+08",
+      "hp": "30000000000",
       "attack": {
-        "damage": "14000",
+        "damage": "1400000",
         "intervalSeconds": 2.5
       },
       "trick": {

@@ -50,17 +50,17 @@
   },
   "difficulties": {
     "hard": {
-      "hp": 3000,
-      "attack": 3000,
-      "purse": 4500,
+      "hp": 12000,
+      "attack": 12000,
+      "purse": 18000,
       "material": 2,
       "wage": 1.25,
       "xp": 1.5
     },
     "nightmare": {
-      "hp": 22000,
-      "attack": 22000,
-      "purse": 49500,
+      "hp": 120000,
+      "attack": 120000,
+      "purse": 270000,
       "material": 4,
       "wage": 1.5,
       "xp": 2.25

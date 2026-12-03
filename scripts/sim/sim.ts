@@ -73,7 +73,7 @@ import {
   CAMP_PLACES,
   levelSlots,
   campLevelCost,
-  cloneState,
+  campLevelLines,
   campPerSecond,
   openSlots,
   placeJob,
@@ -1748,12 +1748,9 @@ function placeValue(content: Content, producer: ReturnType<typeof producersOf>[n
  */
 export function workerPicks(state: GameState, content: Content): WorkerPick[] {
   const need = new Map<string, Decimal>();
-  // the price the camp asks with no slot placed (the starting gems): the sim farms those first, as a player
-  // does, and the richer nodes only fill the slots left over
-  const bare = cloneState(state);
-  bare.camp.forest = [];
-  bare.camp.cave = [];
-  for (const p of campLevelCost(bare, content)) need.set(p.resource, p.amount);
+  // every gem line the camp level asks (before the placed slots narrow it): a player farms the richer gems too,
+  // since training and the trees need them, not only the starting ones
+  for (const p of campLevelLines(state, content)) need.set(p.resource, p.amount);
   const out: WorkerPick[] = [];
   for (const place of CAMP_PLACES) {
     const job = placeJob(place);
