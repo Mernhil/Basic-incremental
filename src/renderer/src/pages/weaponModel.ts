@@ -2,6 +2,7 @@ import type { Content } from '../../../data';
 import { MAX_STARS } from '../../../data';
 import {
   breakthroughTier,
+  Decimal,
   cardStatsFor,
   itemName,
   isStarterCard,
@@ -125,6 +126,18 @@ export function weaponView(content: Content, info: CardInfo): WeaponView | null 
     xp,
     xpNow: atCap || !need ? '' : fmt(owned.xp.floor()),
     xpNeed: atCap || !need ? '' : fmt(need.floor()),
+    xpLeft: atCap || !need ? '' : fmt(Decimal.max(need.minus(owned.xp), 0).ceil()),
+    nextLevel: atCap ? null : owned.level + 1,
+    levelLine: COPY.weapon.levelLine(owned.level, cap, atCap),
+    xpLine:
+      atCap || !need
+        ? COPY.weapon.capReached
+        : COPY.weapon.xpToNext(
+            fmt(Decimal.max(need.minus(owned.xp), 0).ceil()),
+            owned.level + 1,
+            fmt(owned.xp.floor()),
+            fmt(need.floor()),
+          ),
     stars: owned.stars,
     starStats,
     starBar: owned.stars >= MAX_STARS ? null : starBar,

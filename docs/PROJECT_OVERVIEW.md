@@ -981,7 +981,7 @@ A view is one full screen the player opens from the table (see Shell and table).
 
 ### The weapon panel (`ui/weaponPanel.ts`, `pages/weaponModel.ts`)
 
-One component in two places: the dungeon view's Weapon panel (`drawer`: the weapon in an XP ring; tabs in `pages/dungeons.ts` switch between the fighting loadout's cards) and the Cards detail (`card`: a level badge on the card plus Tier and Card XP tiles). It shows level, XP, tier, stars, progress to the next star and what that star changes (multiplier, damage or output, health). For a card below 6 stars that is not an Heirloom the player can do exactly two things, both via `CardsModel.upgrade`:
+One component in two places: the dungeon view's Weapon panel (`drawer`: the weapon in an XP ring; tabs in `pages/dungeons.ts` switch between the fighting loadout's cards) and the Cards detail (`card`: a level badge on the card plus Tier and Card XP tiles). A card's level rises from XP by itself and is never bought; the panel shows it in a **level line** (`wp-lv`: "Level 20 of 80", or "Level 80 of 80, the cap", a bar, and "70.8k XP to level 21 (2499 / 73.3k)" or "Level cap reached"; fields `levelLine`, `xpLine`, `xpLeft`, `nextLevel`, tested in `tests/weaponModel.test.ts`), under the ring in the dungeon and in the Card XP tile in Cards. It also shows tier, stars, progress to the next star and what that star changes (multiplier, damage or output, health). For a card below 6 stars that is not an Heirloom the player can do exactly two things, both via `CardsModel.upgrade`:
 
 - **Add star**, when the star bar is full (`starUp`).
 - **Star with Star Dust**, offered when the bar is not full and at least 1 dust is held; shown disabled when the dust is not enough (`starUpWithDust`).

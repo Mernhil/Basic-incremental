@@ -1337,6 +1337,12 @@ export const COPY = {
     level: 'LV',
     max: 'MAX',
     levelLabel: (lv: number, cap: number) => `Level ${lv} of ${cap}`,
+    /** The level line of the weapon panel: the level, its cap, and the XP still missing. */
+    levelLine: (lv: number, cap: number, atCap: boolean) =>
+      atCap ? `Level ${lv} of ${cap}, the cap` : `Level ${lv} of ${cap}`,
+    xpToNext: (left: string, next: number, now: string, need: string) =>
+      `${left} XP to level ${next} (${now} / ${need})`,
+    capReached: 'Level cap reached',
     xpLabel: (pct: number) => `${pct}% of the way to the next level`,
     xpFull: 'XP full',
     xpOf: (now: string, need: string) => `${now} / ${need} XP`,

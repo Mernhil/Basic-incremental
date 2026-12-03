@@ -99,6 +99,17 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
   const starHost = h('div', 'wp-starbtn');
   const tagHost = h('div', 'wp-taghost');
   side.append(starLine, starHost, tagHost);
+  // drawer: the level line leads the side; card: it replaces the Card XP tile's bar (below)
+
+  // ---- the level line: level, its cap and the XP still missing (both homes) ----
+  const lvBox = h('div', 'wp-lv');
+  const lvLine = h('b', 'wp-lv__line bi-num');
+  const lvBar = h('div', 'wp-lv__bar');
+  const lvFill = h('i');
+  lvBar.append(lvFill);
+  lvBar.setAttribute('aria-hidden', 'true');
+  const lvXp = h('span', 'wp-lv__xp bi-num');
+  lvBox.append(lvLine, lvBar, lvXp);
 
   // ---- the detail: stats, what it does, what comes next (read-only) ----
   // the stats sit beside the weapon (in the side); what it does and what comes next below it
@@ -208,13 +219,6 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
     return cell;
   });
   const starGauge = h('i');
-  const xpTileValue = h('b', 'wp-tile__value wp-tile__value--xp px-display');
-  const xpBar = h('div', 'wp-xpbar');
-  const xpFill = h('i');
-  xpBar.append(xpFill);
-  xpBar.setAttribute('role', 'meter');
-  xpBar.setAttribute('aria-valuemin', '0');
-  xpBar.setAttribute('aria-valuemax', '100');
 
   // ---- drawer: the stage ----
   let stage: HTMLElement | null = null;
@@ -308,7 +312,7 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
     });
     const hero = h('div', 'wp-hero');
     hero.append(stage, topEl);
-    root.append(hero, side, statsEl, restEl);
+    root.append(hero, lvBox, side, statsEl, restEl);
   } else {
     const tierTile = h('div', 'wp-tile px-tile wp-tile--tier');
     const pipRow = h('span', 'wp-pips');
@@ -326,7 +330,7 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
       starHost,
     );
     const xpTile = h('div', 'wp-tile px-tile wp-tile--xp');
-    xpTile.append(h('span', 'wp-tile__label', COPY.weapon.xpLabelShort), xpTileValue, xpBar);
+    xpTile.append(h('span', 'wp-tile__label', COPY.weapon.xpLabelShort), lvBox);
     root.append(tierTile, xpTile, topEl, statsEl, restEl, tagHost);
   }
 
@@ -464,20 +468,23 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
     );
   }
 
+  function drawLevel(w: WeaponView): void {
+    lvLine.textContent = w.levelLine;
+    lvXp.textContent = w.xpLine;
+    lvBox.classList.toggle('is-max', w.atCap);
+    lvBox.setAttribute('role', 'meter');
+    lvBox.setAttribute('aria-valuemin', '0');
+    lvBox.setAttribute('aria-valuemax', '100');
+    lvBox.setAttribute('aria-valuenow', String(Math.round(w.xp * 100)));
+    lvBox.setAttribute('aria-label', COPY.weapon.panel(w.weapon));
+    lvBox.setAttribute('aria-valuetext', `${w.levelLine}, ${w.xpLine}`);
+    lvFill.style.width = `${(w.xp * 100).toFixed(1)}%`;
+  }
+
   function drawTiles(w: WeaponView): void {
     tierValue.textContent = w.tierName;
     pipEls.forEach((p, i) => p.classList.toggle('bi-star--on', i < w.stars));
     starGauge.style.width = `${((w.starBar?.gauge ?? 1) * 100).toFixed(1)}%`;
-    xpTileValue.textContent = w.atCap ? COPY.weapon.xpFull : COPY.weapon.xpOf2(w.xpNow, w.xpNeed);
-    xpBar.classList.toggle('is-max', w.atCap);
-    xpFill.style.width = `${(w.xp * 100).toFixed(1)}%`;
-    const pct = Math.round(w.xp * 100);
-    xpBar.setAttribute('aria-valuenow', String(pct));
-    xpBar.setAttribute('aria-label', COPY.weapon.panel(w.weapon));
-    xpBar.setAttribute(
-      'aria-valuetext',
-      `${COPY.weapon.levelLabel(w.level, w.cap)}, ${w.atCap ? COPY.weapon.xpFull : COPY.weapon.xpLabel(pct)}`,
-    );
     if (overlay) overlay.dataset.tier = w.tier;
   }
 
@@ -509,6 +516,7 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
         drawStage(entry, w);
         if (variant === 'card') drawTiles(w);
         drawSide(w);
+        drawLevel(w);
         detailData = entry.detail;
         weaponData = w;
         readMoves(entry.id);
