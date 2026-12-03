@@ -59,13 +59,7 @@ import { toast } from './stage/toast';
 import { showTutorialHandout } from './stage/tutorialReveal';
 import { createCardsModel } from './pages/cardsAdapter';
 import { cardItemArt, loadoutProps } from './pages/loadoutCards';
-import {
-  goalRows,
-  questRow,
-  rewardText,
-  type GoalRow,
-  type QuestRow,
-} from './pages/progressionModel';
+import { goalRows, questRow, type GoalRow, type QuestRow } from './pages/progressionModel';
 import { createQuestScroll } from './shell/quest';
 import { playClaim } from './shell/claimFly';
 import { centreOf } from './stage/fly';
@@ -263,9 +257,6 @@ export async function startGame(root: HTMLElement, version: string): Promise<voi
   const claimQuests = (ids: readonly string[] | null): void => {
     const r = ids ? claimQuest(loop.state, content, ids[0]!) : claimAllQuests(loop.state, content);
     if (!r.ok) return;
-    const gains = r.quests.flatMap((q) =>
-      q.reward.map((x) => rewardText(content, { ...q, reward: [x] })),
-    );
     // where each quest's icons start: its own Claim button (the Goals button if it is not shown);
     // measured now, before the list is rebuilt
     const goalsAt = centreOf(shell.goalsButton);
@@ -282,13 +273,8 @@ export async function startGame(root: HTMLElement, version: string): Promise<voi
       const res = content.resourceById.get(id);
       return !!res && isHeaderResource(res);
     });
+    // no toast: the scrolls flying to their counters show the reward (user, 2026-12-02)
     playSound('achievement');
-    toast(
-      COPY.progress.quests.claimedToast(r.quests.length),
-      gains.slice(0, 6),
-      'milestone',
-      'gold',
-    );
     renderQuest(performance.now(), true);
   };
   const quest = createQuestScroll(shell.goals, {
