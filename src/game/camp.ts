@@ -304,8 +304,9 @@ function startingGems(content: Content): Set<string> {
  * What the next camp level costs. Each `levelCost` line is base x growth to the power of the levels
  * bought, but only the gems of open nodes that hold a placed slot are asked (with none placed: the
  * gems of the nodes open from the start), so the camp never asks for what cannot be farmed. The
- * lines left out are shared over the payable ones, in proportion to their price, so the level's
- * total stays about the same (`missingShare` of the left-out value, 1 = all of it). The result goes
+ * lines left out are shared over the payable ones by farm time (seconds of one power-1 slot on the
+ * line's own material, paid back in the payable gems in proportion to their own lines), so the level
+ * costs about the same farm time whatever the slots are on (`missingShare` of the left-out value, 1 = all of it). The result goes
  * through `cost.multiplier`.
  */
 export function campLevelCost(
@@ -318,10 +319,19 @@ export function campLevelCost(
   const allowed = farmed.size > 0 ? farmed : startingGems(content);
   let payable = lines.filter((l) => allowed.has(l.resource));
   if (payable.length === 0) payable = lines.slice(0, 1);
-  const paySum = payable.reduce((sum, l) => sum.add(l.amount), new Decimal(0));
-  const allSum = lines.reduce((sum, l) => sum.add(l.amount), new Decimal(0));
-  const factor = paySum.gt(0)
-    ? allSum.sub(paySum).mul(content.camp.missingShare).add(paySum).div(paySum)
+  // the left-out lines are shared by farm time, not by gem count: each line is worth the seconds one
+  // power-1 slot of its own material needs (amount / baseRate), and the payable gems take those
+  // seconds over at their own rate, in proportion to their own lines
+  const rateOf = (resource: string): Decimal =>
+    [...content.trees, ...content.mines].find((p) => p.resource === resource)?.baseRate ??
+    new Decimal(1);
+  const seconds = (l: Price): Decimal => l.amount.div(rateOf(l.resource));
+  const paySec = payable.reduce((sum, l) => sum.add(seconds(l)), new Decimal(0));
+  const leftSec = lines
+    .filter((l) => !payable.includes(l))
+    .reduce((sum, l) => sum.add(seconds(l)), new Decimal(0));
+  const factor = paySec.gt(0)
+    ? leftSec.mul(content.camp.missingShare).add(paySec).div(paySec)
     : new Decimal(1);
   return payable.map(({ resource, amount }) =>
     finalPrice(resource, amount.mul(factor), modifiers, { resource }),

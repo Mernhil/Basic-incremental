@@ -4,6 +4,7 @@ import {
   advance,
   assignSlotCard,
   campLevelCost,
+  campLevelLines,
   campPerSecond,
   canAfford,
   clearDungeon,
@@ -278,15 +279,17 @@ describe('the camp level costs only what the placed slots can farm', () => {
     expect(resources(state)).toContain('iron_gem');
   });
 
-  it('keeps the value of the level about the same by sharing the missing lines', () => {
+  it('keeps the farm time of the level the same by sharing the missing lines', () => {
     const state = freshState();
     state.camp.level = 4;
-    const total = (prices: { amount: Decimal }[]): number =>
-      prices.reduce((a, p) => a + p.amount.toNumber(), 0);
-    const shared = total(campLevelCost(state, content, []));
-    const full = content.camp.levelCost
-      .filter((l) => l.fromLevel <= 4)
-      .reduce((a, l) => a + l.base.mul(l.growth.pow(3)).toNumber(), 0);
+    const rate = (resource: string): number =>
+      [...content.trees, ...content.mines]
+        .find((n) => n.resource === resource)!
+        .baseRate.toNumber();
+    const seconds = (prices: { resource: string; amount: Decimal }[]): number =>
+      prices.reduce((a, p) => a + p.amount.toNumber() / rate(p.resource), 0);
+    const shared = seconds(campLevelCost(state, content, []));
+    const full = seconds(campLevelLines(state, content));
     expect(shared).toBeCloseTo(full, -1);
   });
 
@@ -298,6 +301,40 @@ describe('the camp level costs only what the placed slots can farm', () => {
       state.camp.cave = [];
       expect(resources(state)).toEqual(['copper_gem', 'oak_gem']);
     }
+  });
+  it('costs about the same farm time on Oak and Copper only as spread over every node', () => {
+    const slotsOn = (forest: string[], cave: string[]): GameState => {
+      const s = clearDungeon(
+        clearDungeon(freshState(), content, 'mossy_cellar').state,
+        content,
+        'ember_crypt',
+      ).state;
+      s.camp.level = 11;
+      s.camp.forest = forest.map((material) => ({ material, card: null }));
+      s.camp.cave = cave.map((material) => ({ material, card: null }));
+      return s;
+    };
+    // seconds to farm the whole price from nothing, one power-1 card per slot, the slots in parallel
+    const farmTime = (s: GameState): number => {
+      const slots = new Map<string, number>();
+      for (const n of [...s.camp.forest, ...s.camp.cave]) {
+        slots.set(n.material!, (slots.get(n.material!) ?? 0) + 1);
+      }
+      let worst = 0;
+      for (const p of campLevelCost(s, content, [])) {
+        const node = [...content.trees, ...content.mines].find((n) => n.resource === p.resource)!;
+        worst = Math.max(
+          worst,
+          p.amount.toNumber() / (slots.get(node.id)! * node.baseRate.toNumber()),
+        );
+      }
+      return worst;
+    };
+    const narrow = farmTime(slotsOn(['oak', 'oak', 'oak'], ['copper_quarry', 'copper_quarry']));
+    const spread = farmTime(
+      slotsOn(['oak', 'ironbark', 'moonwillow'], ['copper_quarry', 'iron_deeps']),
+    );
+    expect(narrow).toBeGreaterThanOrEqual(spread * 0.9);
   });
 });
 
