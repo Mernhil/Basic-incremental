@@ -209,10 +209,9 @@ describe('the camp level', () => {
     state.camp.level = 2;
     const second = campLevelCost(state, content);
     expect(second[0]!.amount.gt(first[0]!.amount)).toBe(true);
+    // a node's gem is asked only once a slot sits on it (see the next describe)
     state.camp.level = 4;
-    expect(campLevelCost(state, content).map((p) => p.resource)).toContain('ironbark_gem');
-    state.camp.level = 8;
-    expect(campLevelCost(state, content).map((p) => p.resource)).toContain('moonwillow_gem');
+    expect(campLevelCost(state, content).map((p) => p.resource)).toEqual(['oak_gem', 'copper_gem']);
   });
 
   it('raises the level and pays, or refuses when short', () => {
@@ -245,6 +244,60 @@ describe('the camp level', () => {
       state = ok2(upgradeCamp(state, content));
     }
     expect(state.camp.level).toBe(3);
+  });
+});
+
+describe('the camp level costs only what the placed slots can farm', () => {
+  const resources = (s: ReturnType<typeof freshState>): string[] =>
+    campLevelCost(s, content, [])
+      .map((p) => p.resource)
+      .sort();
+
+  it('level 4 with Oak, Ironbark and one cave slot on Copper asks Oak, Ironbark, Copper, never Iron', () => {
+    const state = freshState();
+    state.camp.level = 4;
+    const opened = clearDungeon(state, content, 'mossy_cellar').state;
+    opened.camp.level = 4;
+    opened.camp.forest = [
+      { material: 'oak', card: null },
+      { material: 'ironbark', card: null },
+    ];
+    opened.camp.cave = [{ material: 'copper_quarry', card: null }];
+    expect(resources(opened)).toEqual(['copper_gem', 'ironbark_gem', 'oak_gem']);
+  });
+
+  it('a slot placed on a new node adds its gem to the next price', () => {
+    const state = clearDungeon(freshState(), content, 'mossy_cellar').state;
+    state.camp.level = 4;
+    expect(resources(state)).toEqual(['copper_gem', 'oak_gem']);
+    state.camp.cave = [
+      { material: 'copper_quarry', card: null },
+      { material: 'iron_deeps', card: null },
+    ];
+    state.camp.level = 5;
+    expect(resources(state)).toContain('iron_gem');
+  });
+
+  it('keeps the value of the level about the same by sharing the missing lines', () => {
+    const state = freshState();
+    state.camp.level = 4;
+    const total = (prices: { amount: Decimal }[]): number =>
+      prices.reduce((a, p) => a + p.amount.toNumber(), 0);
+    const shared = total(campLevelCost(state, content, []));
+    const full = content.camp.levelCost
+      .filter((l) => l.fromLevel <= 4)
+      .reduce((a, l) => a + l.base.mul(l.growth.pow(3)).toNumber(), 0);
+    expect(shared).toBeCloseTo(full, -1);
+  });
+
+  it('can always be paid from the farmed nodes, at every level, with no placed slot too', () => {
+    for (const level of [4, 8, 9, 10, 11]) {
+      const state = freshState();
+      state.camp.level = level;
+      state.camp.forest = [];
+      state.camp.cave = [];
+      expect(resources(state)).toEqual(['copper_gem', 'oak_gem']);
+    }
   });
 });
 

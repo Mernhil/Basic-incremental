@@ -271,24 +271,61 @@ export function nodeSlots(
 
 // ---- the camp level ----------------------------------------------------------------------------
 
+/** The level's lines as the data sets them, before the slots narrow them: gem and price, no modifiers. */
+export function campLevelLines(state: GameState, content: Content): Price[] {
+  const level = campLevel(state);
+  const bought = Math.max(0, level - content.camp.startLevel);
+  return content.camp.levelCost
+    .filter((line) => line.fromLevel <= level)
+    .map((line) => ({ resource: line.resource, amount: line.base.mul(line.growth.pow(bought)) }));
+}
+
+/** The gems of the open nodes that hold at least one placed slot (the level's payable gems). */
+function farmedGems(state: GameState, content: Content): Set<string> {
+  const out = new Set<string>();
+  for (const place of CAMP_PLACES) {
+    const open = openSlots(state, content, place);
+    for (let index = 0; index < open; index += 1) {
+      const node = slotMaterial(state, content, place, index);
+      if (node) out.add(node.resource);
+    }
+  }
+  return out;
+}
+
+/** The gems of the nodes open from the start (no dungeon to clear): what a camp with no placed slot pays. */
+function startingGems(content: Content): Set<string> {
+  return new Set(
+    [...content.trees, ...content.mines].filter((p) => !p.unlockedByDungeon).map((p) => p.resource),
+  );
+}
+
 /**
- * What the next camp level costs: each `levelCost` line from its `fromLevel` on, base x growth to
- * the power of the levels bought, through `cost.multiplier`.
+ * What the next camp level costs. Each `levelCost` line is base x growth to the power of the levels
+ * bought, but only the gems of open nodes that hold a placed slot are asked (with none placed: the
+ * gems of the nodes open from the start), so the camp never asks for what cannot be farmed. The
+ * lines left out are shared over the payable ones, in proportion to their price, so the level's
+ * total stays about the same (`missingShare` of the left-out value, 1 = all of it). The result goes
+ * through `cost.multiplier`.
  */
 export function campLevelCost(
   state: GameState,
   content: Content,
   modifiers: readonly Modifier[] = collectModifiers(state, content),
 ): Price[] {
-  const level = campLevel(state);
-  const bought = Math.max(0, level - content.camp.startLevel);
-  return content.camp.levelCost
-    .filter((line) => line.fromLevel <= level)
-    .map((line) =>
-      finalPrice(line.resource, line.base.mul(line.growth.pow(bought)), modifiers, {
-        resource: line.resource,
-      }),
-    );
+  const lines = campLevelLines(state, content);
+  const farmed = farmedGems(state, content);
+  const allowed = farmed.size > 0 ? farmed : startingGems(content);
+  let payable = lines.filter((l) => allowed.has(l.resource));
+  if (payable.length === 0) payable = lines.slice(0, 1);
+  const paySum = payable.reduce((sum, l) => sum.add(l.amount), new Decimal(0));
+  const allSum = lines.reduce((sum, l) => sum.add(l.amount), new Decimal(0));
+  const factor = paySum.gt(0)
+    ? allSum.sub(paySum).mul(content.camp.missingShare).add(paySum).div(paySum)
+    : new Decimal(1);
+  return payable.map(({ resource, amount }) =>
+    finalPrice(resource, amount.mul(factor), modifiers, { resource }),
+  );
 }
 
 /** Raises the camp one level, paid in woods and ores. */

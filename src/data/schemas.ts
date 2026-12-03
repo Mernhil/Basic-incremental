@@ -233,6 +233,8 @@ export const campSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** The share (0 to 1) of a left-out gem line's price that the payable lines take over, so the level keeps its value. */
+  missingShare: decimal.refine((d) => d.gte(0) && d.lte(1), { message: 'must be between 0 and 1' }),
   /** How many slots each place has open from a camp level on (the last row at or below the level counts). */
   slots: z
     .array(
