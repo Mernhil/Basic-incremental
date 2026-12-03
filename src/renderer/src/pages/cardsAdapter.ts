@@ -1,6 +1,7 @@
 import { cardStyle } from '../../../data';
 import { type Content, type Rank } from '../../../data';
 import {
+  pasteModeLoadout,
   isStarterCard,
   LOADOUT_SLOTS,
   cardCollection,
@@ -220,6 +221,19 @@ export function createCardsModel(
       if (!fighting(id)) return { ok: false, reason: reason('wrong-job') };
       if (mode === 'dungeons') return wrap(setLoadoutSlot(state, content, 'fighting', slot, id));
       return wrap(setModeSlot(state, content, mode, slot, id));
+    },
+    paste(state, mode, copied) {
+      const r = pasteModeLoadout(state, content, mode, copied);
+      if (!r.ok) return { ok: false, reason: reason(r.reason) };
+      const left = r.left.map((l) => ({
+        name: content.cardById.get(l.cardId)?.name ?? l.cardId,
+        why: COPY.cards.paste.why(l.reason),
+      }));
+      return {
+        ok: true,
+        state: r.state,
+        note: COPY.cards.paste.done(COPY.cards.modeName[mode], left),
+      };
     },
     removeAt(state, slot, mode) {
       return wrap(setModeSlot(state, content, mode, slot, null));
