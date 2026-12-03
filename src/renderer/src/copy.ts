@@ -1556,6 +1556,7 @@ export const COPY = {
   },
   account: {
     xp: (have: string, need: string) => `${have} / ${need} XP`,
+    maxLevel: 'Max level',
     points: (n: number) => (n === 1 ? '1 skill point to spend' : `${n} skill points to spend`),
     noPoints: 'No skill points to spend',
     badgeLabel: (level: number, xp: string, points: string) =>

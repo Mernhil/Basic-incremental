@@ -26,7 +26,7 @@ describe('Cards page model', () => {
   it('adds, moves and removes loadout cards through the loadout rules', () => {
     let state = freshState();
     const rare = content.cards.find((c) => c.job === 'fighting' && cardStyle(c) === 'epic')!;
-    state.account.level = 2; // cost cap 8: Squire 2 + an Epic 5
+    state.account.level = 3; // cost cap 8: Squire 2 + an Epic 5
     state = addCard(state, content, rare.id)!.state;
     const added = model.addToLoadout(state, rare.id);
     expect(added.ok).toBe(true);
@@ -64,7 +64,7 @@ describe('Cards page model', () => {
     let state = freshState();
     const epic = content.cards.find((c) => c.job === 'fighting' && cardStyle(c) === 'epic')!;
     const mythic = content.cards.find((c) => c.job === 'fighting' && cardStyle(c) === 'mythic')!;
-    state.account.level = 2; // cost cap 8: the Squire costs 2, an Epic 6, a Mythic 14
+    state.account.level = 3; // cost cap 8: the Squire costs 2, an Epic 6, a Mythic 14
     state = addCard(state, content, epic.id)!.state;
     state = addCard(state, content, mythic.id)!.state;
     const lo = model.loadout(state, 'fighting');
@@ -80,7 +80,7 @@ describe('Cards page model', () => {
   it('places a card in a slot and swaps two cards of a loadout', () => {
     let state = freshState();
     const epic = content.cards.find((c) => c.job === 'fighting' && cardStyle(c) === 'epic')!;
-    state.account.level = 2;
+    state.account.level = 3;
     state = addCard(state, content, epic.id)!.state;
     const placed = model.place(state, 2, epic.id);
     if (!placed.ok) throw new Error(placed.reason);

@@ -217,7 +217,7 @@ describe('card effects through the modifier pipeline (DESIGN.md §14, §5)', () 
 
   it('gives a card its ability in any slot, for itself only', () => {
     let state = own(own(bareState(), 'ember_squire'), 'storm_duelist');
-    state.account.level = 2; // cost cap 8: Squire 2 + Duelist 5 fit
+    state.account.level = 3; // cost cap 8: Squire 2 + Duelist 5 fit
     expect(fighting(state).interval).toBe(1); // no card: 1 s
     state = ok(setLoadoutSlot(state, content, 'fighting', 0, 'ember_squire'));
     state = ok(setLoadoutSlot(state, content, 'fighting', 2, 'storm_duelist'));
@@ -245,7 +245,7 @@ describe('card effects through the modifier pipeline (DESIGN.md §14, §5)', () 
         .map((m) => [m.source.id, m.value.toNumber()])
         .sort();
     expect(bonuses(state)).toEqual([['ember_squire', 4]]); // the first card gives its bonus too
-    state.account.level = 2; // cost cap 8: Squire 2 + Duelist 5 fit
+    state.account.level = 3; // cost cap 8: Squire 2 + Duelist 5 fit
     state = ok(setLoadoutSlot(state, content, 'fighting', 1, 'storm_duelist'));
     expect(bonuses(state)).toEqual([
       ['ember_squire', 4],
@@ -336,7 +336,7 @@ describe('loadouts (DESIGN.md §5)', () => {
       slots: ['ember_squire', null, null, null],
       cost: 2,
       cap: 6,
-      nextRise: { by: 2, level: 2 },
+      nextRise: { by: 1, level: 2 },
     });
   });
 
@@ -352,7 +352,7 @@ describe('loadouts (DESIGN.md §5)', () => {
     // Squire 2 + Duelist 5 = 7 does not fit the starting cap of 6; at account level 2 (cap 8) it does.
     expect(set(1, 'storm_duelist')).toEqual({ ok: false, reason: 'over-cost-cap' });
     const roomy = own(freshState(), 'storm_duelist');
-    roomy.account.level = 2;
+    roomy.account.level = 3;
     ok(setLoadoutSlot(roomy, content, 'fighting', 1, 'storm_duelist'));
     expect(
       setLoadout(state, content, 'fighting', {
@@ -372,7 +372,7 @@ describe('loadouts (DESIGN.md §5)', () => {
 
   it('drags: swaps two filled slots, and refuses a drop the rules refuse without changing anything', () => {
     let state = own(freshState(), 'storm_duelist');
-    state.account.level = 2; // cap 8: Squire 2 + Duelist 5 fit
+    state.account.level = 3; // cap 8: Squire 2 + Duelist 5 fit
     state = ok(setLoadoutSlot(state, content, 'fighting', 0, 'ember_squire'));
     state = ok(setLoadoutSlot(state, content, 'fighting', 3, 'storm_duelist'));
     // drag the Squire (slot 0) onto the Duelist (slot 3): they swap in one step
@@ -407,7 +407,7 @@ describe('loadouts (DESIGN.md §5)', () => {
 
   it('moves a card already in the loadout and clears slots', () => {
     let state = own(freshState(), 'storm_duelist');
-    state.account.level = 2; // room for Squire 2 + Duelist 5
+    state.account.level = 3; // room for Squire 2 + Duelist 5
     state = ok(setLoadoutSlot(state, content, 'fighting', 0, 'storm_duelist'));
     state = ok(setLoadoutSlot(state, content, 'fighting', 2, 'storm_duelist'));
     expect(state.cards.loadouts.fighting.slots).toEqual([null, null, 'storm_duelist', null]);
