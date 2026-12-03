@@ -1,4 +1,4 @@
-import type { JOBS, Rank, Rarity, CardElement } from '../../../data';
+import type { JOBS, Rank, Rarity, CardElement, MoveEffectKind } from '../../../data';
 import type { SkinPickerView } from './cardSkinsModel';
 import {
   MAX_LOADOUT_HEIRLOOMS,
@@ -141,6 +141,10 @@ export interface DetailEntry {
   values: string[];
   /** What an attack's effects do, one line each. */
   effects?: string[];
+  /** The kind of each effect line, for its icon. */
+  effectKinds?: MoveEffectKind[];
+  /** The whole move in one line ("Mend: heals every card 30% of its health"). */
+  line?: string;
   /** Why an attack does not fire yet. */
   note?: string | null;
   /** An attack's state: open, locked (Cores open it) or none (no slot at this tier). */

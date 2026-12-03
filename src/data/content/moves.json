@@ -212,6 +212,13 @@
               "value": 0.12,
               "seconds": 6,
               "when": "debuffed"
+            },
+            {
+              "kind": "rally",
+              "on": "self",
+              "value": 0.25,
+              "seconds": 6,
+              "needs": "mark"
             }
           ]
         }
@@ -630,6 +637,13 @@
               "kind": "charge",
               "on": "emptiest",
               "value": 3
+            },
+            {
+              "kind": "rally",
+              "on": "team",
+              "value": 0.1,
+              "seconds": 6,
+              "needs": "ward"
             }
           ]
         }
@@ -1046,7 +1060,15 @@
             "value": 0.08
           }
         ],
-        "ult": []
+        "ult": [
+          {
+            "kind": "execute",
+            "on": "enemy",
+            "value": 0.6,
+            "below": 0.3,
+            "needs": "wound"
+          }
+        ]
       },
       "chain": {
         "skill": [
@@ -1310,6 +1332,12 @@
               "on": "team",
               "value": 0.08,
               "seconds": 5
+            },
+            {
+              "kind": "heal",
+              "on": "team",
+              "value": 0.15,
+              "needs": "shield"
             }
           ]
         }
@@ -2670,7 +2698,100 @@
   },
   "healPower": 1.6,
   "conditions": {
-    "belowHalf": 0.5
+    "belowHalf": 0.5,
+    "oneOffSetup": 0.3
   },
-  "stackAverage": 0.5
+  "stackAverage": 0.5,
+  "combos": [
+    {
+      "id": "mark_strike",
+      "name": "Mark, then strike",
+      "setup": "mark"
+    },
+    {
+      "id": "wound_execute",
+      "name": "Wound, then execute",
+      "setup": "wound"
+    },
+    {
+      "id": "ward_counter",
+      "name": "Ward, then counter",
+      "setup": "ward"
+    },
+    {
+      "id": "shield_mend",
+      "name": "Shield, then mend",
+      "setup": "shield"
+    }
+  ],
+  "teamBonuses": {
+    "element": {
+      "fire": {
+        "name": "Fire team",
+        "text": "damage",
+        "stat": "combat.damage",
+        "kind": "percent",
+        "steps": {
+          "two": 4,
+          "three": 10,
+          "four": 18
+        }
+      },
+      "water": {
+        "name": "Water team",
+        "text": "health",
+        "stat": "combat.health",
+        "kind": "percent",
+        "steps": {
+          "two": 5,
+          "three": 12,
+          "four": 20
+        }
+      },
+      "earth": {
+        "name": "Earth team",
+        "text": "damage blocked",
+        "stat": "combat.defence",
+        "kind": "flat",
+        "steps": {
+          "two": 2,
+          "three": 4,
+          "four": 7
+        }
+      },
+      "light": {
+        "name": "Light team",
+        "text": "crit chance",
+        "stat": "combat.critChance",
+        "kind": "flat",
+        "steps": {
+          "two": 0.02,
+          "three": 0.04,
+          "four": 0.07
+        }
+      },
+      "dark": {
+        "name": "Dark team",
+        "text": "crit damage",
+        "stat": "combat.critDamage",
+        "kind": "flat",
+        "steps": {
+          "two": 0.1,
+          "three": 0.25,
+          "four": 0.4
+        }
+      }
+    },
+    "family": {
+      "name": "Weapon team",
+      "text": "damage",
+      "stat": "combat.damage",
+      "kind": "percent",
+      "steps": {
+        "two": 2,
+        "three": 5,
+        "four": 9
+      }
+    }
+  }
 }

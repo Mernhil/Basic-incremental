@@ -21,6 +21,8 @@ import { dealDelay, dealIn, dealTokens } from '../table/motion';
 import { createCard, type CardProps } from '../ui/card';
 import { ITEM_VIEWBOX } from '../art/items';
 import { skinTileMarkup } from './loadoutCards';
+import { synergyView } from './synergyModel';
+import { tagChips } from '../ui/effectTags';
 import { enableLoadoutDrag } from './loadoutDrag';
 import type { SkinPickerView } from './cardSkinsModel';
 import { watchFit } from '../ui/pixelFit';
@@ -1126,6 +1128,34 @@ export function createCardsPage(
     return box;
   }
 
+  /** The combos the four cards make and their team bonuses (DESIGN.md Abilities read at a glance and combine). */
+  function synergyPanel(state: GameState): HTMLElement {
+    const c = COPY.synergy;
+    const view = synergyView(state, content, mode);
+    const box = h('section', 'cp-synergy');
+    box.dataset['synergy'] = '';
+    box.append(h('h4', 'cp-synergy__title', c.title));
+    const group = (
+      title: string,
+      items: { id: string; text: string; active: boolean }[],
+      none: string,
+    ): void => {
+      const col = h('div', 'cp-synergy__col');
+      col.append(h('h5', 'cp-synergy__sub', title));
+      if (items.length === 0) col.append(h('p', 'cp-synergy__none', none));
+      else {
+        const ul = h('ul', 'cp-synergy__list');
+        for (const it of items)
+          ul.append(h('li', `cp-synergy__item${it.active ? ' is-active' : ''}`, it.text));
+        col.append(ul);
+      }
+      box.append(col);
+    };
+    group(c.combosTitle, view.combos, c.none);
+    group(c.bonusesTitle, view.bonuses, c.noBonus);
+    return box;
+  }
+
   function loadouts(state: GameState, entries: CardEntry[]): HTMLElement {
     const wrap = h('div', 'cp-loadouts');
     const head = h('div', 'cp-head');
@@ -1179,6 +1209,7 @@ export function createCardsPage(
       });
       const picking = pick && pick.job === job ? pick.slot : null;
       const slotName = (i: number): string => COPY.cards.slotName(i);
+      const syn = synergyView(state, content, mode);
       lo.slots.forEach((id, i) => {
         const row = i === 1 || i === 2 ? 'front' : 'back';
         const li = h('li', `cp-slot cp-slot--${row}${picking === i ? ' is-picking' : ''}`);
@@ -1228,7 +1259,8 @@ export function createCardsPage(
           );
           buttons.append(details, rm);
           // the label sits under the card: the card's crest covers the space above it
-          li.append(open, labelEl, buttons);
+          const tagRow = tagChips(syn.tags.get(e.id) ?? []);
+          li.append(open, labelEl, ...(tagRow ? [tagRow] : []), buttons);
         } else {
           const empty = h('button', 'cp-empty', COPY.cards.chooseCard);
           empty.type = 'button';
@@ -1243,7 +1275,7 @@ export function createCardsPage(
         }
         slots.append(li);
       });
-      body.append(meter, slots);
+      body.append(meter, slots, synergyPanel(state));
       if (picking !== null) body.append(picker(state, entries, lo, picking, slotName));
       // Drag a card onto a slot (move, swap or replace), or out of the frame to empty its slot. The
       // game decides: a refused drop snaps back and shows the game's own reason.

@@ -2810,6 +2810,9 @@ export const moveEffectSchema = z.strictObject({
   when: z.enum(MOVE_CONDITIONS).optional(),
   /** Grows over the fight: up to this many times `value` more at the end (Prismatic and up). */
   stacks: z.number().gt(0).optional(),
+  /** A payoff: only counts as often as the team keeps this effect up (a Mark, a Wound, a Ward...),
+   *  the setup it pays off (moves.json `combos`). */
+  needs: z.enum(MOVE_EFFECT_KINDS).optional(),
 });
 export type MoveEffect = z.output<typeof moveEffectSchema>;
 
@@ -2872,6 +2875,18 @@ const sideLayerSchema = z.strictObject({
   void: z.array(moveEffectSchema),
 });
 
+/** One team bonus: a stat and its value at two, three and four cards of a kind. */
+const teamBonusSchema = z.strictObject({
+  /** "Fire team" (the family bonus is named after the weapon type in the screen). */
+  name,
+  /** What it gives, for the screen: "damage". */
+  text: z.string().min(1),
+  stat: z.enum(STATS),
+  kind: z.enum(['flat', 'percent']),
+  steps: z.strictObject({ two: z.number().gt(0), three: z.number().gt(0), four: z.number().gt(0) }),
+});
+export type TeamBonusRule = z.output<typeof teamBonusSchema>;
+
 /** moves.json: the nine kits, what each tier opens, the T6 and Heirloom layers and named moves. */
 export const movesFileSchema = z.strictObject({
   $comment: z.string().optional(),
@@ -2901,7 +2916,28 @@ export const movesFileSchema = z.strictObject({
   healPower: z.number().gt(0),
   /** Share of the fight an enemy is below half health, for effects that wait for it (an enemy under a
    *  debuff is worked out from the team's own debuffs). */
-  conditions: z.strictObject({ belowHalf: z.number().min(0).max(1) }),
+  conditions: z.strictObject({
+    belowHalf: z.number().min(0).max(1),
+    /** Share of the fight a one-off setup (a Shield, a Stagger) counts as up, for a payoff. */
+    oneOffSetup: z.number().min(0).max(1),
+  }),
+  /** Combos (DESIGN.md Abilities read at a glance and combine): a setup effect and the payoffs
+   *  that name it in `needs`. Cards show what they set up and pay off; the Loadouts page shows the
+   *  pairs the four cards make. */
+  combos: z.array(
+    z.strictObject({
+      id,
+      /** "Mark, then strike". */
+      name,
+      setup: z.enum(MOVE_EFFECT_KINDS),
+    }),
+  ),
+  /** Team bonuses (DESIGN.md Team bonuses: what belongs together): two, three or four cards of one
+   *  element, or of one weapon family, give a growing bonus through the modifier pipeline. */
+  teamBonuses: z.strictObject({
+    element: z.record(z.enum(ELEMENTS), teamBonusSchema),
+    family: teamBonusSchema,
+  }),
   /** The average growth of a stacking effect over the fight, as a share of its `stacks`. */
   stackAverage: z.number().min(0).max(1),
   kits: z.strictObject({

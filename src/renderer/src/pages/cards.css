@@ -1085,3 +1085,49 @@ html .vh-tools .cp-tabs .cp-tab:not(#_px) {
     transition: none !important;
   }
 }
+
+/* ---- team synergy under the loadout slots: the combos the cards make and their team bonuses ---- */
+.cp-synergy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 2px var(--bi-frame-edge, #5b5340);
+}
+.cp-synergy__title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 15px;
+}
+.cp-synergy__sub {
+  margin: 0 0 3px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bi-frame-ink-muted, #a79f88);
+}
+.cp-synergy__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.cp-synergy__item {
+  font-size: 13px;
+  color: var(--bi-frame-ink-muted, #a79f88);
+}
+.cp-synergy__item.is-active {
+  color: #7fe08a;
+  font-weight: 700;
+}
+.cp-synergy__none {
+  margin: 0;
+  font-size: 12px;
+  color: var(--bi-frame-ink-muted, #a79f88);
+}
+.cp-slot .fx-tags {
+  margin-top: 3px;
+}

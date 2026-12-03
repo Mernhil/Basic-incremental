@@ -8,6 +8,8 @@ import { setStarText } from './stars';
 import { costMarkup } from './costMarkup';
 import { movesView, type MovesView } from '../pages/movesModel';
 import { attackEntries } from '../pages/weaponDetailModel';
+import { tagChips } from './effectTags';
+import { tagViews } from '../pages/synergyModel';
 import {
   chipRow,
   nextLevelPlaque,
@@ -206,7 +208,9 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
         skillRow(e, e.kind === 'skill' && movesData?.unlock ? unlockBox(movesData.unlock) : null),
       );
     }
-    restEl.append(section(t.doesTitle, list));
+    const tagRow = movesData ? tagChips(tagViews(movesData)) : null;
+    if (tagRow) tagRow.classList.add('wst-tags');
+    restEl.append(section(t.doesTitle, ...(tagRow ? [tagRow] : []), list));
     if (keep)
       restEl.querySelector<HTMLElement>('[data-key="wp-skill"]')?.focus({ preventScroll: true });
   }

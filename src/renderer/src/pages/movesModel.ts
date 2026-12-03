@@ -1,6 +1,8 @@
-import type { Content, MoveEffect } from '../../../data';
+import type { Content, MoveEffect, MoveEffectKind } from '../../../data';
 import {
   cardMoves,
+  cardTags,
+  type CardTags,
   collectModifiers,
   Decimal,
   skillUnlockCost,
@@ -30,6 +32,10 @@ export interface AttackRow {
   text: string;
   /** What its effects do, one line each. */
   effects: string[];
+  /** The kind of each effect line, for its icon. */
+  effectKinds: MoveEffectKind[];
+  /** The whole move in one line, "Mend: heals every card 30% of its health" ('' for the hit). */
+  line: string;
   /** Why a skill does not fire yet (its tier has none, or it is not opened), else null. */
   note: string | null;
   /** Open (fires now), locked (a skill slot not opened yet: Cores open it) or none (no slot at this tier). */
@@ -45,6 +51,8 @@ export interface MovesView {
   rows: AttackRow[];
   /** Shown while the skill can be opened (owned, a skill slot, not open yet). */
   unlock: SkillUnlockView | null;
+  /** What the card sets up and pays off, as words ("Mark"), for its tags. */
+  tags: CardTags;
 }
 
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
@@ -56,6 +64,7 @@ export function effectText(e: MoveEffect, element: string | null): string {
   const base = effectBase(e, element);
   const extra = [
     ...(e.when ? [c.when[e.when]] : []),
+    ...(e.needs ? [COPY.moves.needs(COPY.synergy.effect[e.needs])] : []),
     ...(e.stacks ? [c.stacks(pct(e.stacks))] : []),
   ];
   return extra.length > 0 ? `${base} (${extra.join(', ')})` : base;
@@ -90,7 +99,7 @@ function effectBase(e: MoveEffect, element: string | null): string {
     case 'charge':
       return c.effect.charge(who, String(Math.round(e.value * 10) / 10));
     case 'heal':
-      return c.effect.heal(who, pct(e.value));
+      return c.effect.heal(c.healWho[e.on], pct(e.value));
     case 'regen':
       return c.effect.regen(who, pct(e.value), lasts);
     case 'shield':
@@ -100,6 +109,21 @@ function effectBase(e: MoveEffect, element: string | null): string {
     case 'ward':
       return c.effect.ward(who, pct(e.value), lasts);
   }
+}
+
+/** A move in one line: its name, then what its effects do ("Mend: heals every card 30% of its health"). */
+export function moveLine(
+  name: string,
+  effects: readonly MoveEffect[],
+  element: string | null,
+): string {
+  const parts = effects.map((e) => {
+    const text = effectText(e, element);
+    const at = text.indexOf(': ');
+    const clause = at >= 0 ? text.slice(at + 2) : text;
+    return clause.charAt(0).toLowerCase() + clause.slice(1);
+  });
+  return parts.length > 0 ? `${name}: ${parts.join('; ')}` : name;
 }
 
 /** The tier that first has a skill slot, for the note on a card without one. */
@@ -132,6 +156,8 @@ export function movesView(
     name: '',
     text: solo ? c.hitText(num(solo.hit), secs(solo.interval)) : c.hitPlain,
     effects: [],
+    effectKinds: [],
+    line: '',
     note: null,
     state: 'open',
   });
@@ -146,6 +172,8 @@ export function movesView(
         ? c.skillText(secs(s.every), num(solo.hit.mul(s.strike)))
         : c.skillPlain(secs(s.every), pct(s.strike)),
       effects: s.effects.map((e) => effectText(e, moves.element)),
+      effectKinds: s.effects.map((e) => e.kind),
+      line: moveLine(s.name, s.effects, moves.element),
       note: s.open ? null : c.closed,
       state: s.open ? 'open' : 'locked',
     });
@@ -157,6 +185,8 @@ export function movesView(
       name: kit.name,
       text: '',
       effects: [],
+      effectKinds: [],
+      line: '',
       note: c.noSlot(firstSkillTier(content)),
       state: 'none',
     });
@@ -178,6 +208,8 @@ export function movesView(
           ? c.ultPlain(pct(u.strike))
           : c.ultText(String(hits), num(strike)),
     effects: u.effects.map((e) => effectText(e, moves.element)),
+    effectKinds: u.effects.map((e) => e.kind),
+    line: moveLine(u.name, u.effects, moves.element),
     note: null,
     state: 'open',
   });
@@ -191,5 +223,5 @@ export function movesView(
       affordable: have.gte(cost.amount),
     };
   }
-  return { rows, unlock };
+  return { rows, unlock, tags: cardTags(content, moves) };
 }

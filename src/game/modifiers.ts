@@ -11,6 +11,7 @@ import { trainingModifiers } from './training';
 import { tierRewardModifiers } from './tierRewards';
 import { elementModifiers } from './elements';
 import { bondModifiers } from './bonds';
+import { teamBonusModifiers } from './synergy';
 import { heirloomTreeModifiers } from './heirlooms';
 import { farmingModifiers } from './farming';
 import { challengeModifiers, restrictModifiers, restrictedView } from './challenges';
@@ -248,6 +249,7 @@ export function collectModifiers(state: GameState, content: Content): Modifier[]
 
   // Named pairs of cards at work together.
   out.push(...bondModifiers(state, content));
+  out.push(...teamBonusModifiers(state, content));
 
   // Arena and raid shop Heirloom perks: scoped to the arena or the raid bosses.
   out.push(...shopPerkModifiers(state, content));
