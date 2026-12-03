@@ -1,0 +1,36 @@
+.fx-icon {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+  image-rendering: pixelated;
+}
+.fx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  min-width: 0;
+}
+.fx-tag {
+  padding: 1px 6px;
+  font-size: calc(11px * var(--wzoom, 1));
+  line-height: 1.3;
+  color: var(--bi-frame-ink, #ece3cf);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px var(--fx-tag, #8d8672);
+}
+.fx-tag--setup {
+  --fx-tag: #e0a24a;
+}
+.fx-tag--payoff {
+  --fx-tag: #6fd08c;
+}
+.fx-tag__label {
+  font-weight: 700;
+  color: var(--fx-tag);
+}
+.wst-tags {
+  margin: 2px 0 6px;
+  justify-content: flex-start;
+}

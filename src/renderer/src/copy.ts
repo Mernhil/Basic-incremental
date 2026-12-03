@@ -1331,6 +1331,42 @@ export const COPY = {
     statusPity: (kills: number) =>
       `Rare drop guaranteed in ${kills} boss ${kills === 1 ? 'kill' : 'kills'}`,
   },
+  /** Abilities that combine and team bonuses (DESIGN.md Abilities read at a glance and combine). */
+  synergy: {
+    title: 'Team synergy',
+    /** The effect names in the tags and combo lines. */
+    effect: {
+      wound: 'Wound',
+      expose: 'Expose',
+      weaken: 'Weaken',
+      stagger: 'Stagger',
+      mark: 'Mark',
+      execute: 'Execute',
+      rally: 'Rally',
+      haste: 'Haste',
+      focus: 'Focus',
+      charge: 'Charge',
+      heal: 'Heal',
+      regen: 'Regen',
+      shield: 'Shield',
+      drain: 'Drain',
+      ward: 'Ward',
+    },
+    combosTitle: 'Combos',
+    bonusesTitle: 'Team bonuses',
+    setsUp: 'Sets up',
+    paysOff: 'Pays off',
+    none: 'No combos yet: put a card that sets something up next to one that pays it off.',
+    noBonus: 'No team bonus yet: two cards of one element or one weapon type give one.',
+    active: (name: string) => `${name}: active`,
+    needsSetup: (name: string, effect: string) => `${name}: missing a card that sets up ${effect}`,
+    needsPayoff: (name: string, effect: string) =>
+      `${name}: missing a card that pays off ${effect}`,
+    bonus: (name: string, count: number, value: string, what: string) =>
+      `${name} (${count} cards): ${value} ${what}`,
+    hint: (name: string, count: number) => `${name}: ${count} of 2 cards`,
+    family: (kind: string) => `${kind} team`,
+  },
   weapon: {
     /** The weapon panel (DESIGN.md §5, §11): the ring, the star line and the note under it. */
     panel: (name: string) => `${name} weapon`,
@@ -1841,6 +1877,17 @@ export const COPY = {
       emptiest: 'the ally with the emptiest gauge',
       lowest: 'the card with the least health',
     },
+    /** Who a heal reaches, in the one-line wording ("heals every card 30% of its health"). */
+    healWho: {
+      enemy: 'the enemy',
+      self: 'itself',
+      row: 'its row',
+      front: 'the front row',
+      back: 'the back row',
+      team: 'every card',
+      emptiest: 'the ally with the emptiest gauge',
+      lowest: 'the card with the least health',
+    },
     effect: {
       wound: (p: string, lasts: string) => `Wound: ${p} of a hit every second ${lasts}`,
       expose: (p: string, lasts: string) => `Expose: the enemy takes ${p} more ${lasts}`,
@@ -1856,7 +1903,7 @@ export const COPY = {
         `Focus: ${who} gets ${p} crit chance ${lasts}`,
       sureCrit: 'Its hit always crits',
       charge: (who: string, n: string) => `Charge: ${who} gets ${n} gauge`,
-      heal: (who: string, p: string) => `Heal: ${who} gets back ${p} of max health`,
+      heal: (who: string, p: string) => `Heal: heals ${who} ${p} of its health`,
       regen: (who: string, p: string, lasts: string) =>
         `Regen: ${who} gets back ${p} of max health a second ${lasts}`,
       shield: (who: string, p: string) => `Shield: ${who} gets a shield of ${p} of max health`,
@@ -1872,5 +1919,7 @@ export const COPY = {
       back: 'in the back row',
     },
     stacks: (p: string) => `grows up to ${p} more over the fight`,
+    /** A payoff waits for its setup ("pays off Mark"). */
+    needs: (effect: string) => `pays off ${effect}`,
   },
 } as const;

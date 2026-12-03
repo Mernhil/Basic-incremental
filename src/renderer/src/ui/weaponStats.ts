@@ -8,6 +8,7 @@ import type {
   WeaponDetail,
 } from '../pages/cardsModel';
 import { h } from '../shell/shell';
+import { effectIcon } from './effectTags';
 import { pixelValue } from './pixelValue';
 import './weaponStats.css';
 
@@ -264,6 +265,7 @@ export function nextLevelPlaque(
 export function skillRow(e: DetailEntry, unlock: HTMLElement | null): HTMLElement {
   const li = h('li', `wst-row wst-row--${e.kind}`);
   if (e.title) li.title = e.title;
+  else if (e.line) li.title = e.line;
   li.classList.toggle('is-active', Boolean(e.active));
   li.classList.toggle('is-locked', e.state === 'locked');
   li.classList.toggle('is-none', e.state === 'none');
@@ -278,11 +280,13 @@ export function skillRow(e: DetailEntry, unlock: HTMLElement | null): HTMLElemen
   if (e.text) li.append(richLine('wst-row__text', e.text));
   if (e.effects?.length) {
     const fx = h('span', 'wst-fx');
-    for (const f of e.effects) {
+    e.effects.forEach((f, i) => {
       const c = h('span', 'wst-fx__chip');
+      const kind = e.effectKinds?.[i];
+      if (kind) c.append(effectIcon(kind));
       c.append(...highlight(f));
       fx.append(c);
-    }
+    });
     li.append(fx);
   }
   if (e.note) li.append(h('span', 'wst-row__note', e.note));

@@ -81,7 +81,9 @@ const HEALING: readonly MoveEffect['kind'][] = ['heal', 'shield', 'regen', 'drai
 export function mergeEffects(list: readonly MoveEffect[]): MoveEffect[] {
   const out: MoveEffect[] = [];
   for (const e of list) {
-    const same = out.findIndex((x) => x.kind === e.kind && x.on === e.on && x.when === e.when);
+    const same = out.findIndex(
+      (x) => x.kind === e.kind && x.on === e.on && x.when === e.when && x.needs === e.needs,
+    );
     if (same < 0) {
       out.push({ ...e });
       continue;
@@ -101,6 +103,7 @@ export function mergeEffects(list: readonly MoveEffect[]): MoveEffect[] {
       ...(seconds !== undefined ? { seconds } : {}),
       ...(below > 0 ? { below } : {}),
       ...(a.when ? { when: a.when } : {}),
+      ...(a.needs ? { needs: a.needs } : {}),
       ...(a.stacks || e.stacks ? { stacks: Math.max(a.stacks ?? 0, e.stacks ?? 0) } : {}),
     };
   }
@@ -241,6 +244,8 @@ export interface MoveRules {
   belowHalf: number;
   /** Average growth of a stacking effect, as a share of its `stacks`. */
   stackAverage: number;
+  /** Share of the fight a one-off setup (a Shield, a Stagger) counts as up, for a payoff. */
+  oneOffSetup?: number;
 }
 
 /** What the moves make of one card for the fight. */
@@ -330,6 +335,9 @@ export function applyMoves(
   const periodOf = (c: MoveFighter, ult: boolean): number =>
     ult ? (c.fill > 0 ? (c.interval * c.size) / c.fill : Infinity) : (c.moves?.skill?.every ?? 0);
   // How much of the fight the enemy is under a debuff from the team (for effects that wait for one).
+  const oneOff = rules.oneOffSetup ?? 0.3;
+  // How much of the fight each effect kind is up from the team (a payoff's `needs` waits for it).
+  const setupUp = new Map<MoveEffectKind, number>();
   let debuffed = 0;
   cards.forEach((c) => {
     if (!c.moves) return;
@@ -338,6 +346,10 @@ export function applyMoves(
       const period = periodOf(c, ult);
       if (!Number.isFinite(period) || period <= 0) continue;
       for (const e of ult ? c.moves.ult.effects : (c.moves.skill?.effects ?? [])) {
+        if (!e.needs) {
+          const up = e.seconds === undefined ? oneOff : uptime(e, period);
+          setupUp.set(e.kind, Math.max(setupUp.get(e.kind) ?? 0, up));
+        }
         if (e.on === 'enemy' && DEBUFFS.includes(e.kind) && !e.when) {
           debuffed = Math.max(debuffed, e.kind === 'stagger' ? 0.3 : uptime(e, period));
         }
@@ -384,7 +396,10 @@ export function applyMoves(
         const e: MoveEffect = {
           ...src,
           value:
-            src.value * conditionShare(src.when, i) * (1 + (src.stacks ?? 0) * rules.stackAverage),
+            src.value *
+            conditionShare(src.when, i) *
+            (src.needs ? (setupUp.get(src.needs) ?? 0) : 1) *
+            (1 + (src.stacks ?? 0) * rules.stackAverage),
         };
         const u = uptime(e, ev.period);
         const part = e.value * u;

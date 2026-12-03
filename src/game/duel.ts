@@ -309,6 +309,7 @@ function withMoves(content: Content, team: TeamCard[], dungeonId: string | null)
   const out = applyMoves(fighters, {
     belowHalf: content.moves.conditions.belowHalf,
     stackAverage: content.moves.stackAverage,
+    oneOffSetup: content.moves.conditions.oneOffSetup,
   });
   const cap = content.combat.fight.maxReduction / 100;
   return team.map((c, i) => {

@@ -182,6 +182,8 @@ export function attackEntries(view: MovesView | null): DetailEntry[] {
     text: r.text,
     values: [],
     effects: r.effects,
+    effectKinds: r.effectKinds,
+    line: r.line,
     note: r.note,
     state: r.state,
   }));

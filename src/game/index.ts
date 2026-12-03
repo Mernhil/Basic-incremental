@@ -49,6 +49,7 @@ export * from './achievements';
 export * from './quests';
 export * from './modes';
 export * from './bonds';
+export * from './synergy';
 export * from './expeditions';
 export * from './farming';
 export * from './account';
