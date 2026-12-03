@@ -593,3 +593,47 @@ html .wp--card .button.wp-go[aria-disabled='true']:not(#_px) {
   font-size: 11px;
   padding: 0 9px;
 }
+
+/* The level line (DESIGN: weapon levels stay automatic, shown clearly): level of cap, a bar, XP missing. */
+.wp-lv {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.wp-lv__line {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--wp-tc, #fff);
+}
+.wp-lv__bar {
+  height: 8px;
+  background: #2a2f38;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.wp-lv__bar i {
+  display: block;
+  height: 100%;
+  background: var(--wp-xp);
+}
+.wp-lv.is-max .wp-lv__bar i {
+  width: 100% !important;
+  background: linear-gradient(90deg, #ff5f9e, #ffd24a, #5ff0a8, #5fc6ff);
+}
+.wp-lv__xp {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bi-frame-xp-ink, #9fd8ff);
+}
+.wp--drawer .wp-lv {
+  margin: 8px 0 4px;
+}
+.wp--drawer .wp-lv__line {
+  font-size: calc(15px * var(--wzoom, 1));
+}
+.wp--drawer .wp-lv__bar {
+  height: calc(8px * var(--wzoom, 1));
+}
+.wp--drawer .wp-lv__xp {
+  font-size: calc(12.5px * var(--wzoom, 1));
+}

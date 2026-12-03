@@ -44,6 +44,24 @@ describe('weapon panel model', () => {
     expect(w.endNote).toBe('A Silver weapon, for good. Weapons of other tiers come from Summon.');
   });
 
+  it('says the XP still missing for the next level, and the level after it', () => {
+    const w = view('silver_cavalier', { tier: 'silver', level: 27, xp: new Decimal(60) })!;
+    expect(w.nextLevel).toBe(28);
+    expect(w.xpLeft).toMatch(/^[\d.]+[kMBT]?$/);
+    expect(w.levelLine).toBe(`Level 27 of ${w.cap}`);
+    expect(w.xpLine).toBe(`${w.xpLeft} XP to level 28 (60 / ${w.xpNeed})`);
+  });
+
+  it('at the cap there is no next level to count towards', () => {
+    const cap = content.cardRules.levelCaps.silver;
+    const w = view('silver_cavalier', { tier: 'silver', level: cap })!;
+    expect(w.atCap).toBe(true);
+    expect(w.nextLevel).toBeNull();
+    expect(w.xpLeft).toBe('');
+    expect(w.levelLine).toBe(`Level ${cap} of ${cap}, the cap`);
+    expect(w.xpLine).toBe('Level cap reached');
+  });
+
   it('shows the star bar with its copies and the star impact from the data', () => {
     const w = view('ember_squire', { stars: 3, starFill: 4 })!;
     const [, , mult3, mult4] = [1, ...content.cardRules.power.starMultiplier];

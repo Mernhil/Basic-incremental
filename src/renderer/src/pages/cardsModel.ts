@@ -56,6 +56,14 @@ export interface WeaponView {
   /** XP held and XP the next level takes, as numbers to show ("121", "190"); empty at the cap. */
   xpNow: string;
   xpNeed: string;
+  /** XP still missing for the next level ("130"); empty at the cap. */
+  xpLeft: string;
+  /** The level the XP is heading for; null at the cap. */
+  nextLevel: number | null;
+  /** "Level 27 of 40", or "Level 40 of 40, the cap". */
+  levelLine: string;
+  /** "130 XP to level 28 (60 / 190)", or "Level cap reached". */
+  xpLine: string;
   stars: number;
   /** What the next star changes: damage per second and health now → after; empty at ★6. */
   starStats: StatChange[];
