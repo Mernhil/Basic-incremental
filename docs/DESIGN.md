@@ -67,6 +67,9 @@ _Built (overview, Jobs, roles and elements): the five elements water, fire, eart
 
 - [To build] **Wildwood Heirloom backdrops** (user, 2026-11-22, handing a list of open questions to Claude: "your picks"; the content is Claude's). The twelve Wildwood Heirlooms get backgrounds later; the batch itself is built (overview, Heirlooms and batches). Today: no Wildwood Heirloom has a backdrop.
 
+- [To build] **Copy and paste a loadout** (user, 2026-12-03: "also small additions, a copy and paste button on the load outs"; click window, to "a Copy button on each mode's loadout and a Paste button that puts those 4 cards into another mode (for example, copy Dungeons and paste into Raids)": "Yes, that"). Each mode's loadout on the Loadouts page has Copy and Paste: Paste puts the copied four cards into the mode being edited, within that mode's cost cap and limits, and leaves out any card that cannot go there. Today: each mode's loadout is set card by card.
+- [To build] **Abilities read at a glance and combine** (user, 2026-12-03: "i think we need to brainstorm a way we can make abilities of cards more easy to read and combine to get op results kinda like afk arena"; click window, all four picked: "Effect icons + one line", "Setup and payoff tags", "Team bonuses", "Combo preview"). AFK Arena is a reference for the principles, never copied. Every effect has its icon (the effect badges), and each skill reads in one short line with its numbers, for example "Marks the enemy: +25% damage taken, 6 s". Effects come as setups (Mark, Stagger, Wound, Shield and every effect of that kind) and payoffs (more damage against a marked enemy, a bigger heal on a shielded card), and each card shows what it sets up and what it pays off, so combos are visible. Teams get bonuses for cards that belong together, like AFK Arena's faction bonuses, shown on the loadout page. The loadout page previews which combos the four cards make (for example "Mark, then Execute: active") and points out a missing piece. Which setups pair with which payoffs, the bonus numbers and the wording are Claude's, with the sim. Today: skills list their effects in longer text, and no card names its setups or payoffs.
+
 ### Dungeons
 
 _The dungeon tab is built as the winding map now (user, 2026-11-22: "Winding map now"). Wanted later: dungeons as one region map that expands, with Brave Frontier's maps as inspiration (user, to the art controller). The farming teams do not wait for it: they are built on today's dungeons (user, 2026-11-27, click window: "Build on today's dungeons", replacing "Wait for the rework" of 2026-11-22); if the stage paths come later, the posts move onto them. The winding map, its scenes and the four difficulty badges stay kept; whether the region map replaces the winding map is open (section 3)._
@@ -105,6 +108,10 @@ _Built (overview, Ascension): Ascension fully resets the maps (user, 2026-11-28:
 - [To build] **The game runs on iPhone as a home-screen web app** (user, 2026-11-28: "can we start working on the phone version in parallel tonight?"; "im on ios"; "web app thewn save it on home like pokemon team builder"; "finish and realese 0.9 0.10 first then from that point start the build"). The player opens the game's page in Safari and adds it with Share > Add to Home Screen, then starts it from its icon like an app; no App Store and no Mac. The save stays on the phone, in the web build's own storage. The build starts after 0.9 and 0.10 are released. Three chat defaults, open (section 3, Project): landscape on the one 1920x1080 design zoom with touch for hover, no web address published yet, no save transfer. Today: a web build exists (overview, Web build), not made for iPhone or published anywhere.
 
 ## 3. Open questions
+
+### Fights
+
+- [Default] **Team bonuses: what belongs together** (Claude, 2026-12-03, for Abilities read at a glance and combine): bonuses count cards of the same element (T6 and Heirloom, which have one) and, for every tier, cards of the same weapon family; two, three or four of a kind give a growing bonus. Meanwhile nothing is built.
 
 ### Cards and Heirlooms
 
