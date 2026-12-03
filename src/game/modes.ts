@@ -1,5 +1,5 @@
 import type { Content } from '../data';
-import { loadoutProblem, type CardResult } from './cards';
+import { loadoutProblem, type CardFailure, type CardResult } from './cards';
 import { collectModifiers, type Modifier } from './modifiers';
 import { cloneState, LOADOUT_SLOTS, type CardLoadout, type GameState } from './state';
 
@@ -100,4 +100,47 @@ export function copyTeamToEmptyModes(state: GameState): void {
       state.cards.modes[mode] = { slots: [...team] };
     }
   }
+}
+
+/** A card the paste left out, with the loadout rule it broke. */
+export interface PasteLeftOut {
+  cardId: string;
+  reason: CardFailure;
+}
+
+export type PasteResult =
+  { ok: true; state: GameState; left: PasteLeftOut[] } | { ok: false; reason: CardFailure };
+
+/**
+ * Pastes a copied team into a mode: every card keeps its slot when it fits that mode's rules (owned,
+ * a fighting card, Heirloom and starter limits, cost cap), taken left to right; a card that does not
+ * fit is left out and reported. The target loadout is replaced as a whole.
+ */
+export function pasteModeLoadout(
+  state: GameState,
+  content: Content,
+  mode: LoadoutMode,
+  copied: readonly (string | null)[],
+  modifiers?: readonly Modifier[],
+): PasteResult {
+  if (copied.length !== LOADOUT_SLOTS) return { ok: false, reason: 'invalid-slot' };
+  const view =
+    mode === 'dungeons' ? state : modeView(state, mode === 'training' ? 'dungeons' : mode);
+  const mods = modifiers ?? collectModifiers(view, content);
+  const slots: (string | null)[] = Array.from({ length: LOADOUT_SLOTS }, () => null);
+  const left: PasteLeftOut[] = [];
+  copied.forEach((id, i) => {
+    if (id === null) return;
+    const problem = loadoutProblem(
+      view,
+      content,
+      'fighting',
+      { slots: slots.map((s, j) => (j === i ? id : s)) },
+      mods,
+    );
+    if (problem) left.push({ cardId: id, reason: problem });
+    else slots[i] = id;
+  });
+  const set = setModeLoadout(state, content, mode, { slots }, mods);
+  return set.ok ? { ok: true, state: set.state, left } : { ok: false, reason: set.reason };
 }

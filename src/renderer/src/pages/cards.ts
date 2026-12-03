@@ -121,6 +121,8 @@ export function createCardsPage(
   let tab: Tab = 'collection';
   /** The mode whose loadout the Loadouts tab shows and edits (view state only). */
   let mode: LoadoutMode = 'dungeons';
+  /** The loadout last copied (view state only, not saved). */
+  let clipboard: { mode: LoadoutMode; slots: (string | null)[] } | null = null;
   let jobFilter: Job | null = null;
   let readyOnly = false;
   let roleFilter: 'tank' | 'dps' | 'support' | null = null;
@@ -190,7 +192,7 @@ export function createCardsPage(
       status.textContent = message;
       return;
     }
-    message = '';
+    message = result.note ?? '';
     ctx.apply(result.state);
     build(focusKey);
     if (result.tierUps?.length) ctx.onTierUps?.(result.tierUps);
@@ -1093,6 +1095,37 @@ export function createCardsPage(
     return bar;
   }
 
+  /** Copy this mode's loadout, or paste the copied one here (cards that do not fit are left out). */
+  function copyPasteRow(state: GameState): HTMLElement {
+    const box = h('div', 'cp-clip');
+    const t = COPY.cards.paste;
+    const name = COPY.cards.modeName[mode];
+    const copy = h('button', 'button button--ghost cp-clip__btn', t.copy);
+    copy.type = 'button';
+    copy.dataset.key = 'clip-copy';
+    copy.setAttribute('aria-label', t.copyLabel(name));
+    copy.addEventListener('click', () => {
+      clipboard = { mode, slots: model.loadout(state, 'fighting', mode).slots.slice() };
+      message = t.copied(name);
+      build('clip-copy');
+    });
+    const paste = h('button', 'button button--ghost cp-clip__btn', t.pasteButton);
+    paste.type = 'button';
+    paste.dataset.key = 'clip-paste';
+    const from = clipboard ? COPY.cards.modeName[clipboard.mode] : '';
+    paste.setAttribute('aria-label', clipboard ? t.pasteLabel(from) : t.nothing);
+    paste.title = clipboard ? t.pasteLabel(from) : t.nothing;
+    // pasting a loadout onto its own mode would change nothing
+    paste.disabled = !clipboard || clipboard.mode === mode;
+    paste.addEventListener('click', () => {
+      if (!clipboard) return;
+      pick = null;
+      act(model.paste(ctx.state(), mode, clipboard.slots), 'clip-paste');
+    });
+    box.append(copy, paste);
+    return box;
+  }
+
   function loadouts(state: GameState, entries: CardEntry[]): HTMLElement {
     const wrap = h('div', 'cp-loadouts');
     const head = h('div', 'cp-head');
@@ -1126,6 +1159,7 @@ export function createCardsPage(
         `${COPY.cards.loadoutCost} ${COPY.cards.costValue(lo.cost, lo.cap)}`,
       );
       meter.append(row, track);
+      meter.append(copyPasteRow(state));
       // how the limit grows (DESIGN.md §10 Loadout cost cap)
       meter.append(
         h(

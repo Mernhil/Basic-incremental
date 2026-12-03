@@ -1031,6 +1031,12 @@ html .vh-tools .cp-tabs .cp-tab:not(#_px) {
   margin-top: 2px;
 }
 
+.cp-clip {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .cp-cap-note {
   margin: 4px 0 0;
   font-size: 12px;

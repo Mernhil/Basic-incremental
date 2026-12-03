@@ -314,7 +314,7 @@ export function slotChoices(
 
 /** A card action's result; tier-ups (DESIGN.md §12) play their moment. */
 export type ModelResult =
-  { ok: true; state: GameState; tierUps?: TierUp[] } | { ok: false; reason: string };
+  { ok: true; state: GameState; tierUps?: TierUp[]; note?: string } | { ok: false; reason: string };
 
 export interface CardsModel {
   entries(state: GameState): CardEntry[];
@@ -333,6 +333,8 @@ export interface CardsModel {
   place(state: GameState, slot: number, id: string, mode?: LoadoutMode): ModelResult;
   /** Empties one slot of a mode's loadout. */
   removeAt(state: GameState, slot: number, mode: LoadoutMode): ModelResult;
+  /** Pastes a copied team into a mode's loadout; the note says which cards were left out and why. */
+  paste(state: GameState, mode: LoadoutMode, copied: readonly (string | null)[]): ModelResult;
   /** Takes the card's next star (from the star bar) or its next tier. */
   /** Adds a star (from copies or dust), or opens the card's skill with Cores (DESIGN.md §2). */
   upgrade(state: GameState, id: string, kind: 'star' | 'dust' | 'skill'): ModelResult;

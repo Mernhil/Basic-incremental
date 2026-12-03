@@ -427,6 +427,30 @@ export const COPY = {
       training: 'The trial team on the Training ground dummy.',
     },
     modeButton: 'Loadout',
+    /** Copy and paste a loadout between modes (the buttons above the slots and the status line). */
+    paste: {
+      copy: 'Copy',
+      pasteButton: 'Paste',
+      copyLabel: (mode: string) => `Copy the ${mode} loadout`,
+      pasteLabel: (from: string) => `Paste the copied ${from} loadout here`,
+      copied: (mode: string) => `Copied the ${mode} loadout.`,
+      nothing: 'Copy a loadout on another tab first.',
+      why: (reason: string): string =>
+        (
+          ({
+            'over-cost-cap': 'over the cost cap',
+            'too-many-heirlooms': 'too many Heirlooms',
+            'too-many-starters': 'only one starter weapon',
+            'not-owned': 'not owned',
+            'on-expedition': 'away on a trip',
+            'in-farm-team': 'working a farming post',
+          }) as Record<string, string>
+        )[reason] ?? 'does not fit',
+      done: (mode: string, left: { name: string; why: string }[]): string =>
+        left.length === 0
+          ? `Pasted into the ${mode} loadout: every card fits.`
+          : `Pasted into the ${mode} loadout. Left out: ${left.map((l) => `${l.name} (${l.why})`).join(', ')}.`,
+    },
     nextStar: (stars: number, tier: string) => `Next star: ${tier} ★${stars}`,
     starNote: (multiplier: number) =>
       `Base damage and health ×${multiplier}. Costs only copies of the card.`,
