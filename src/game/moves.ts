@@ -536,3 +536,30 @@ export const EFFECT_WORDS: Readonly<Record<MoveEffectKind, string>> = {
   drain: 'Drain',
   ward: 'Ward',
 };
+
+/** Effects that work against the enemy; every other kind is a buff on the card (DESIGN.md §2 Animations for buffs and debuffs). */
+const DEBUFF_LOOK: readonly MoveEffectKind[] = [
+  'wound',
+  'expose',
+  'weaken',
+  'stagger',
+  'mark',
+  'execute',
+];
+
+/** Whether an effect kind shows as a buff or a debuff. */
+export function effectSide(kind: MoveEffectKind): 'buff' | 'debuff' {
+  return DEBUFF_LOOK.includes(kind) ? 'debuff' : 'buff';
+}
+
+export interface EffectChip {
+  kind: MoveEffectKind;
+  word: string;
+  side: 'buff' | 'debuff';
+}
+
+/** One chip per effect kind for the stage: its word and side, buffs before debuffs. */
+export function effectChips(kinds: readonly MoveEffectKind[]): EffectChip[] {
+  const chips = kinds.map((kind) => ({ kind, word: EFFECT_WORDS[kind], side: effectSide(kind) }));
+  return [...chips.filter((c) => c.side === 'buff'), ...chips.filter((c) => c.side === 'debuff')];
+}

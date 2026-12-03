@@ -518,21 +518,25 @@ body {
   position: absolute;
   left: 0;
   top: 0;
+  overflow: hidden;
+}
+.bi-bd__reel {
   image-rendering: pixelated;
-  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  will-change: transform;
   animation: bi-bd-strip linear infinite;
   animation-timing-function: steps(var(--bd-steps), jump-none);
 }
 @keyframes bi-bd-strip {
   from {
-    background-position: 0 0;
+    transform: translateX(0);
   }
   to {
-    background-position: 100% 0;
+    transform: translateX(var(--bd-shift));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bi-bd__strip {
+  .bi-bd__reel {
     animation: none;
   }
 }

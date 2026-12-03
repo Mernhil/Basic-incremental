@@ -69,17 +69,17 @@ describe('Heirloom backdrops', () => {
   });
 });
 
-/** The motion is vaulted (switched off), the pictures stay. */
+/** The motion is on by default; switched off, only the pictures show. */
 describe('backdrop motion switch', () => {
-  it('is off: stills only, no strip, fish or front layer', () => {
-    expect(BACKDROP_MOTION).toBe(false);
+  it('is on: the sea swims and the villain strip plays', () => {
+    expect(BACKDROP_MOTION).toBe(true);
     const sea = { bg: 'bg-sea', front: 'bg-sea-front', motion: 'sea' as const };
-    expect(backdropLayers(sea)).toEqual({ bg: 'bg-sea', strip: false, swim: false });
-    expect(backdropLayers({ bg: 'bg-villain' })).toEqual({
-      bg: 'bg-villain',
-      strip: false,
-      swim: false,
-    });
+    expect(backdropLayers(sea)).toMatchObject({ strip: true, swim: true });
+  });
+
+  it('shows stills only when switched off', () => {
+    const sea = { bg: 'bg-sea', front: 'bg-sea-front', motion: 'sea' as const };
+    expect(backdropLayers(sea, false)).toEqual({ bg: 'bg-sea', strip: false, swim: false });
   });
 
   it('brings the motion back when switched on', () => {
