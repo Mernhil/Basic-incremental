@@ -1642,9 +1642,13 @@ export interface SpecialAttack {
   cancel(): void;
 }
 
-/** How a banner row sits in the lane, as fractions of the band's height (the row's own size). */
-const LANE_TOP = -0.62;
+/**
+ * How a banner row sits in the lane, as fractions of the band's height (the row's own size): the
+ * newest row sits where a lone banner always sat, and older rows step down below it, closer
+ * together when the stage under the band is short, so no row leaves the window.
+ */
 const LANE_STEP = 0.58;
+const LANE_STEP_MIN = 0.3;
 /** What each slot down the lane loses: size and strength, so the newest reads first. */
 const LANE_SHRINK = 0.09;
 const LANE_FADE = 0.12;
@@ -1673,7 +1677,9 @@ export function createSpecialAttack(host: HTMLElement): SpecialAttack {
   const place = (): void => {
     lane.forEach((p, slot) => {
       if (!p.bcv) return;
-      const y = (LANE_TOP + LANE_STEP * slot) * p.rowPx;
+      const room = host.clientHeight * (1 - BAND_AT) - p.rowPx * 0.5;
+      const step = Math.min(LANE_STEP, Math.max(LANE_STEP_MIN, room / ((LANE_MAX - 1) * p.rowPx)));
+      const y = step * slot * p.rowPx;
       p.bcv.style.transform = `translateY(${y}px) scale(${1 - LANE_SHRINK * slot})`;
       p.bcv.style.opacity = String(1 - LANE_FADE * slot);
       p.bcv.style.zIndex = String(6 + LANE_MAX - slot);
