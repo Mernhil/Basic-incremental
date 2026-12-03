@@ -1,7 +1,7 @@
 {
   "name": "Basic Incremental",
   "short_name": "Basic Inc.",
-  "description": "Basic Incremental 0.11.1",
+  "description": "Basic Incremental 0.11.2",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
