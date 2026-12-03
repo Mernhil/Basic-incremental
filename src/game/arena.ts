@@ -3,15 +3,18 @@ import { defencePercent } from './combat';
 import { levelCap } from './cards';
 import {
   buildTeam,
-  cardRun,
+  cardHealthShares,
   damageTaken,
   enemyTarget,
-  healFromMoves,
+  healStep,
   isStanding,
-  knockOut,
+  landOnCard,
   teamAverageDps,
+  teamBlows,
+  teamHitRate,
   teamMaxHealth,
   weakenFactor,
+  type FightEvent,
   type TeamCard,
 } from './duel';
 import { elementMatchup } from './elements';
@@ -326,11 +329,21 @@ export function rivalTeam(
   band: ArenaBand,
   /** The player's team power: the rival follows it (`rivalFactor`); without it the band's own. */
   playerPower?: number,
-): { state: GameState; modifiers: Modifier[]; team: TeamCard[] } {
+): {
+  state: GameState;
+  modifiers: Modifier[];
+  team: TeamCard[];
+  rebuild: (interval: number) => TeamCard[];
+} {
   const state = rivalState(content, archetype, band);
   const factor = playerPower === undefined ? 1 : rivalFactor(content, archetype, band, playerPower);
   const modifiers = [...collectModifiers(state, content), ...bandModifiers(band, factor)];
-  return { state, modifiers, team: buildTeam(state, content, modifiers, ARENA_ID) };
+  return {
+    state,
+    modifiers,
+    team: buildTeam(state, content, modifiers, ARENA_ID),
+    rebuild: (interval) => buildTeam(state, content, modifiers, ARENA_ID, true, interval),
+  };
 }
 
 /** A team's power: the square root of its damage per second times its health, for the ladder. */
@@ -383,26 +396,13 @@ export interface ArenaSample {
   /** Cards knocked out so far on each side. */
   youDown: number;
   rivalDown: number;
+  /** Each card's health as a share of its own max, in team order (the cards' bars). */
+  youCards: number[];
+  rivalCards: number[];
 }
 
-/**
- * One thing the screen can show, on the fight's clock (`t`, seconds): a card's plain blows
- * (`hit`), its ultimate (`burst`) or heal (`heal`), or a card going down (`down`). `share` is
- * the blow's damage as a share of the target's full health. Show only: it never changes the result.
- */
-export interface ArenaEvent {
-  t: number;
-  side: 'you' | 'rival';
-  kind: 'hit' | 'burst' | 'heal' | 'down';
-  card: string;
-  /** The card the blow landed on (hit and burst). */
-  target?: string;
-  share?: number;
-  /** The blow's damage (hit and burst). */
-  damage?: Decimal;
-  /** The ultimate's name (burst). */
-  skill?: string;
-}
+/** The arena's events are the shared fight events (`FightEvent`, duel.ts). */
+export type ArenaEvent = FightEvent;
 
 export interface ArenaFight {
   won: boolean;
@@ -415,6 +415,8 @@ export interface ArenaFight {
   samples: ArenaSample[];
   /** The blows, ultimates, heals and knockouts in time order, for the screen's animation. */
   events: ArenaEvent[];
+  /** The teams as they fought (gauges, reduction and effects the screen reads on the same clock). */
+  teams: { you: TeamCard[]; rival: TeamCard[] };
   /** Damage dealt by each side's cards, for the screen's read-out. */
   youPower: number;
   rivalPower: number;
@@ -451,27 +453,60 @@ function elementOf(c: TeamCard): Parameters<typeof elementMatchup>[0] {
   return c.moves?.element ?? undefined;
 }
 
+/** A built team with what the fight needs to build it again for the hits it takes. */
+export interface ArenaSide {
+  team: readonly TeamCard[];
+  modifiers: readonly Modifier[];
+  /** The team again, its gauge filling from the hits the other side lands every `interval`
+   *  seconds (`buildTeam`'s `incomingInterval`). */
+  rebuild?: (interval: number) => TeamCard[];
+}
+
+/** The seconds between the hits a team takes: the other side's hits all together. */
+function incomingInterval(from: readonly TeamCard[]): number | undefined {
+  const rate = teamHitRate(from);
+  return rate > 0 ? 1 / rate : undefined;
+}
+
 /**
- * Fights two built teams: both sides attack at once, each card's hits and ultimates on the play-time
- * clock land on the other team's front-row standing card (the guard first), heals land with the
- * ultimates, the element circle and the defender's defence change each hit, and the fight ends when
- * a team is all down or at `maxSeconds`, when the team with more health left wins (a tie goes to the
+ * Fights two built teams on the dungeon fight's own step (duel.ts `teamBlows`, `healStep`,
+ * `landOnCard`): both sides attack at once, each card's hits and ultimates on the play-time clock
+ * land on the other team's front-row standing card (the guard first), the target's damage reduction
+ * and the weaken of the standing cards take their share off, every hit a card takes fills its
+ * gauge (the teams are built again for the other side's hit rate), heals land with the ultimates,
+ * the element circle and the defender's defence change each hit, and the fight ends when a team
+ * is all down or at `maxSeconds`, when the team with more health left wins (a tie goes to the
  * rival). No state is changed and one pair of teams always gives one result.
  */
-export function duelTeams(
-  content: Content,
-  you: { team: readonly TeamCard[]; modifiers: readonly Modifier[] },
-  rival: { team: readonly TeamCard[]; modifiers: readonly Modifier[] },
-): ArenaFight {
+export function duelTeams(content: Content, youSide: ArenaSide, rivalSide: ArenaSide): ArenaFight {
   const cfg = content.arena.fights;
   const weakness = content.combat.elements.weakness.toNumber();
   const resistance = content.combat.elements.resistance.toNumber();
+  const youIn = incomingInterval(rivalSide.team);
+  const rivalIn = incomingInterval(youSide.team);
+  const you = {
+    team: youSide.rebuild && youIn ? youSide.rebuild(youIn) : youSide.team,
+    modifiers: youSide.modifiers,
+  };
+  const rival = {
+    team: rivalSide.rebuild && rivalIn ? rivalSide.rebuild(rivalIn) : rivalSide.team,
+    modifiers: rivalSide.modifiers,
+  };
   const factor = damageFactor(content, you.team, rival.team);
   const sy = cloneState(createInitialState(content));
   const sr = cloneState(sy);
   const defY = 1 - defencePercent(you.modifiers, ARENA_ID) / 100;
   const defR = 1 - defencePercent(rival.modifiers, ARENA_ID) / 100;
-  const samples: ArenaSample[] = [{ t: 0, you: 1, rival: 1, youDown: 0, rivalDown: 0 }];
+  const snapshot = (t: number): ArenaSample => ({
+    t,
+    you: healthShare(sy, you.team),
+    rival: healthShare(sr, rival.team),
+    youDown: sy.combat.cardsOut.length,
+    rivalDown: sr.combat.cardsOut.length,
+    youCards: cardHealthShares(sy, you.team),
+    rivalCards: cardHealthShares(sr, rival.team),
+  });
+  const samples: ArenaSample[] = [snapshot(0)];
   const events: ArenaEvent[] = [];
   let t = 0;
   let nextSample = 1;
@@ -489,10 +524,8 @@ export function duelTeams(
     ): Map<string, Decimal> => {
       const dealt = new Map<string, Decimal>();
       const weaken = weakenFactor(againstState, against);
-      for (const card of from) {
-        if (!isStanding(fromState, card)) continue;
-        const run = cardRun(card, t, t1);
-        if (run.hits <= 0) continue;
+      for (const b of teamBlows(fromState, from, t, t1)) {
+        const card = b.card;
         againstState.combat.enemyIndex = step * 4 + card.slot;
         const target = enemyTarget(againstState, against);
         if (!target) continue;
@@ -503,10 +536,13 @@ export function duelTeams(
             : relation === 'resist'
               ? 1 + resistance / 100
               : 1;
-        const scale = factor.mul(element).mul(defence).mul(weaken);
-        const blow = card.hit.mul(run.hits).mul(scale);
-        const burst = run.bursts > 0 ? card.signature.mul(run.bursts).mul(scale) : new Decimal(0);
-        const damage = blow.add(burst);
+        const scale = factor
+          .mul(element)
+          .mul(defence)
+          .mul(weaken)
+          .mul(1 - target.reduction);
+        const blow = b.hit.mul(scale);
+        const burst = b.burst.mul(scale);
         const shareOf = (d: Decimal): number =>
           target.maxHealth.gt(0) ? d.div(target.maxHealth).toNumber() : 0;
         if (blow.gt(0))
@@ -530,7 +566,7 @@ export function duelTeams(
             damage: burst,
             skill: card.moves?.ult.name ?? '',
           });
-        dealt.set(target.id, (dealt.get(target.id) ?? new Decimal(0)).add(damage));
+        dealt.set(target.id, (dealt.get(target.id) ?? new Decimal(0)).add(blow).add(burst));
       }
       return dealt;
     };
@@ -541,13 +577,8 @@ export function duelTeams(
       [you.team, sy, 'you'],
       [rival.team, sr, 'rival'],
     ] as const) {
-      for (const card of team) {
-        if (!isStanding(st, card) || card.heals.length === 0) continue;
-        const run = cardRun(card, t, t1);
-        if (run.bursts <= 0) continue;
-        healFromMoves(st, team, card, run.bursts);
-        events.push({ t, side, kind: 'heal', card: card.id });
-      }
+      for (const h of healStep(st, team, t, t1))
+        events.push({ t, side, kind: 'heal', card: h.card.id, damage: h.healed });
     }
     for (const [dealt, team, st, side] of [
       [onRival, rival.team, sr, 'rival'],
@@ -555,24 +586,14 @@ export function duelTeams(
     ] as const) {
       for (const [id, amount] of dealt) {
         const card = team.find((c) => c.id === id);
-        if (!card) continue;
-        const taken = damageTaken(st, id).add(amount);
-        if (taken.gte(card.maxHealth)) {
-          knockOut(st, card);
+        if (card && landOnCard(st, card, amount))
           events.push({ t: t1, side, kind: 'down', card: id });
-        } else st.combat.cardDamage[id] = taken;
       }
     }
     t = t1;
     step++;
     if (t + EPSILON >= nextSample) {
-      samples.push({
-        t: nextSample,
-        you: healthShare(sy, you.team),
-        rival: healthShare(sr, rival.team),
-        youDown: sy.combat.cardsOut.length,
-        rivalDown: sr.combat.cardsOut.length,
-      });
+      samples.push(snapshot(nextSample));
       nextSample++;
     }
     if (!alive(sy, you.team) || !alive(sr, rival.team)) break;
@@ -584,13 +605,7 @@ export function duelTeams(
   const won = rivalAlive
     ? youAlive && youHealth > rivalHealth && t >= cfg.maxSeconds - EPSILON
     : youAlive;
-  samples.push({
-    t,
-    you: youHealth,
-    rival: rivalHealth,
-    youDown: sy.combat.cardsOut.length,
-    rivalDown: sr.combat.cardsOut.length,
-  });
+  samples.push(snapshot(t));
   return {
     won,
     seconds: t,
@@ -600,6 +615,7 @@ export function duelTeams(
     rivalHealth,
     samples,
     events,
+    teams: { you: [...you.team], rival: [...rival.team] },
     youPower: teamPower(you.team),
     rivalPower: teamPower(rival.team),
   };
@@ -611,14 +627,18 @@ export function youForArena(
   state: GameState,
   content: Content,
   rivalTags: readonly string[],
-): { team: TeamCard[]; modifiers: Modifier[] } {
+): { team: TeamCard[]; modifiers: Modifier[]; rebuild: (interval: number) => TeamCard[] } {
   // The arena fights with its own loadout (DESIGN.md section 2, A loadout per mode).
   const view = modeView(state, 'arena');
   const modifiers = [
     ...collectModifiers(view, content),
     ...shopPerkModifiers(view, content, rivalTags, 'vs'),
   ];
-  return { team: buildTeam(view, content, modifiers, ARENA_ID), modifiers };
+  return {
+    team: buildTeam(view, content, modifiers, ARENA_ID),
+    modifiers,
+    rebuild: (interval) => buildTeam(view, content, modifiers, ARENA_ID, true, interval),
+  };
 }
 
 /** The player's team power (without any perk that names a tag). */

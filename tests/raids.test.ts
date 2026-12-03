@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   Decimal,
+  elementRelation,
   buildTeam,
   collectModifiers,
-  elementRelation,
   fightRaid,
   newOwnedCard,
   raidBossHp,
@@ -17,7 +17,7 @@ import {
   tryRaid,
   type GameState,
 } from '../src/game';
-import type { Content } from '../src/data';
+import { loadContent, type Content } from '../src/data';
 import { content, freshState } from './helpers';
 
 /** Raid bosses (DESIGN.md §2 Raid bosses): the rules, not the tuning. */
@@ -144,6 +144,44 @@ describe('the fight', () => {
     expect(a.score.eq(a.hp.mul(a.share))).toBe(true);
     expect(a.seconds).toBeLessThanOrEqual(content.raids.durationSeconds);
     expect(a.samples.length).toBeGreaterThan(1);
+  });
+
+  it('steps like the dungeon fight: the boss hits cards through their reduction, the show gets every blow', () => {
+    // the shipped fight numbers (the pinned test content leaves the rework out)
+    const live = loadContent({ uiLooksVaulted: false });
+    const s = teamOf(SWORDS);
+    const f = fightRaid(s, live, collectModifiers(s, live), 'tide_queen')!;
+    const boss = live.raidById.get('tide_queen')!;
+    const foe = f.events.filter((e) => e.kind === 'foe');
+    expect(foe.length).toBeGreaterThan(0);
+    for (const e of foe) {
+      const card = f.team.find((c) => c.id === e.target)!;
+      expect(card.reduction).toBeGreaterThan(0);
+      // the boss's blow with the card's reduction off (rage and judgement only add to it)
+      expect(e.damage!.lt(boss.attack.damage.mul(10))).toBe(true);
+    }
+    expect(f.events.some((e) => e.kind === 'hit' && e.target === 'boss')).toBe(true);
+    expect(f.samples.every((x) => x.cards.length === f.team.length)).toBe(true);
+    // the gauge fills from the hits the cards take: faster hits fill it faster
+    const mods = collectModifiers(s, live);
+    const slow = buildTeam(s, live, mods, 'tide_queen', true, 8);
+    const quick = buildTeam(s, live, mods, 'tide_queen', true, 0.5);
+    expect(quick.some((c, i) => c.fill > slow[i]!.fill)).toBe(true);
+  });
+
+  it('damage reduction takes damage off the boss blows', () => {
+    const live = loadContent({ uiLooksVaulted: false });
+    const bare = {
+      ...live,
+      combat: { ...live.combat, fight: { ...live.combat.fight, maxReduction: 0 } },
+    };
+    const s = teamOf(SWORDS);
+    const taken = (c: typeof live) => {
+      const f = fightRaid(s, c, collectModifiers(s, c), 'tide_queen')!;
+      const hits = f.events.filter((e) => e.kind === 'foe');
+      return hits.reduce((a, e) => a + e.damage!.toNumber(), 0) / Math.max(1, hits.length);
+    };
+    expect(taken(live)).toBeLessThan(taken(bare));
   });
 
   it('a kill ends the fight early and scores above 1', () => {

@@ -12,6 +12,7 @@ import {
   raidsOpen,
   raidModifiers,
   tryRaid,
+  BOSS_ID,
   type RaidTry,
 } from '../../../../game';
 import { foeHtml } from '../../art/foes';
@@ -19,7 +20,10 @@ import { fmt } from '../../settings/numberFormat';
 import { h } from '../../shell/shell';
 import type { TableContext, ViewApi, ViewHandle } from '../../table/contract';
 import { coinHtml, shopCards } from '../../ui/shopCards';
-import { durationText } from '../arena/arenaModel';
+import { durationText, teamSlots } from '../arena/arenaModel';
+import { weaponBox } from '../arena/arena';
+import { boxOf, cardBar, createDuelShow, type DuelShow } from '../arena/duelShow';
+import '../arena/arena.css';
 import { requestLoadoutMode } from '../../pages/loadoutMode';
 import { RAIDS_COPY as T } from './copy';
 import {
@@ -71,7 +75,12 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
   let sig = '';
 
   // the fight being played
-  let played: { try: RaidTry; startedAt: number; skipped: boolean } | null = null;
+  let played: {
+    try: RaidTry;
+    startedAt: number;
+    skipped: boolean;
+    show: DuelShow | null;
+  } | null = null;
   let live: {
     hp: HTMLElement;
     timer: HTMLElement;
@@ -94,6 +103,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     tabsSig = '';
     sig = '';
     if (next.kind !== 'fight') {
+      played?.show?.cancel();
       played = null;
       live = null;
     }
@@ -105,7 +115,7 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     const r = tryRaid(state, content, raidModifiers(state, content), bossId, today());
     if (!r.ok) return;
     ctx.apply(r.state);
-    played = { try: r.result, startedAt: performance.now(), skipped: false };
+    played = { try: r.result, startedAt: performance.now(), skipped: false, show: null };
     go({ kind: 'fight', boss: bossId });
   }
 
@@ -239,8 +249,10 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     const timer = h('span', 'rd-timer bi-num');
     const damage = h('span', 'rd-damage bi-num');
     top.append(timer, damage);
-    const pic = h('div', 'rd-stage__pic');
-    pic.innerHTML = foeHtml(boss.art, 2);
+    // the boss stands where a rival card does: it takes the rim, the numbers and the banners
+    const pic = h('div', 'rd-foe');
+    pic.dataset['card'] = BOSS_ID;
+    pic.innerHTML = `<span class="col-box__chips du-card__effects rd-foe__chips"></span><span class="col-box__glow"></span><span class="col-box__body rd-stage__pic">${foeHtml(boss.art, 2)}</span>`;
     const bar = h('div', 'rd-hp');
     bar.setAttribute('role', 'img');
     bar.setAttribute('aria-label', boss.name);
@@ -252,16 +264,10 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
       document.createTextNode(boss.trick.line),
     );
     const team = h('div', 'rd-team');
-    const state = ctx.state();
-    const ids = state.cards.modes.raids.slots.filter((id): id is string => id !== null);
-    const cards = ids.map((id) => {
-      const card = content.cardById.get(id);
-      const el = h('div', 'rd-card px-panel', card ? cardDisplayName(content, card) : id);
-      el.dataset['card'] = id;
-      if (card?.element)
-        el.append(h('small', `rd-chip rd-chip--${card.element}`, cap(card.element)));
-      return el;
-    });
+    const cards = teamSlots(
+      content,
+      fight.team.filter((c) => c.id !== '').map((c) => c.id),
+    ).map((slot) => weaponBox(slot));
     team.append(...cards);
     const down = h('p', 'rd-down bi-num');
     const result = h('div', 'rd-result');
@@ -270,11 +276,25 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     skip.type = 'button';
     skip.dataset['key'] = 'raid-skip';
     skip.addEventListener('click', () => {
-      if (played) played.skipped = true;
+      if (played) {
+        played.skipped = true;
+        played.show?.skip();
+      }
     });
-    stage.append(top, result, pic, bar, trick, team, down, skip);
+    const arena = h('div', 'rd-arena');
+    arena.append(pic, bar, team);
+    stage.append(top, result, arena, trick, down, skip);
     body.replaceChildren(stage);
     live = { hp, timer, damage, down, cards, result, skip, out: fight.out };
+    played.show?.cancel();
+    played.show = createDuelShow(
+      stage,
+      content,
+      fight.events,
+      [pic, ...cards].map(boxOf),
+      ctx.sound,
+      { you: fight.team, rival: [] },
+    );
     renderFight();
   }
 
@@ -293,10 +313,12 @@ export function createRaidsView(host: HTMLElement, ctx: TableContext, api: ViewA
     );
     set(live.damage, T.damage(fmt(damageAt(fight, frame)), shareText(frame.dealt)));
     set(live.down, T.teamDown(frame.down));
-    live.cards.forEach((el) => {
+    live.cards.forEach((el, i) => {
       const id = el.dataset['card']!;
       el.classList.toggle('is-down', live!.out.slice(0, frame.down).includes(id));
+      cardBar(el, frame.cards[i] ?? 0);
     });
+    if (!played.skipped) played.show?.run(frame.t);
     live.skip.hidden = frame.done;
     if (frame.done && live.result.hidden) showResult();
   }

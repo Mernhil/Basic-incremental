@@ -1,15 +1,18 @@
 import type { Content, RaidBoss } from '../data';
 import { defencePercent } from './combat';
 import {
+  BOSS_ID,
+  afterReduction,
   buildTeam,
-  cardRun,
-  damageTaken,
+  cardHealthShares,
   enemyTarget,
-  healFromMoves,
+  healStep,
   isStanding,
-  knockOut,
+  landOnCard,
   reviveTeam,
+  teamBlows,
   weakenFactor,
+  type FightEvent,
   type TeamCard,
 } from './duel';
 import { raidCoinsFor } from './arena';
@@ -136,6 +139,8 @@ export interface RaidSample {
   dealt: number;
   /** Cards knocked out so far. */
   down: number;
+  /** Each card's health as a share of its own max, in team order (the cards' bars). */
+  cards: number[];
 }
 
 export interface RaidFight {
@@ -153,6 +158,11 @@ export interface RaidFight {
   /** The ids of the cards that were knocked out. */
   out: string[];
   samples: RaidSample[];
+  /** The blows, ultimates, heals, the boss's blows and knockouts in time order, for the screen's
+   *  animation (the boss is `BOSS_ID`). */
+  events: FightEvent[];
+  /** The team as it fought (gauges, reduction and effects the screen reads on the same clock). */
+  team: TeamCard[];
   trick: TrickEffect;
   /** The boss's level in this fight (kills so far). */
   level: number;
@@ -179,8 +189,12 @@ export function raidBossHp(
 
 /**
  * Fights one raid with the player's fighting team (`modifiers`: collectModifiers) and returns the
- * result; the state is not changed. The fight ends at a kill, when the whole team is knocked out,
- * or at the timer.
+ * result; the state is not changed. It steps like the dungeon fight (duel.ts `teamBlows`,
+ * `healStep`, `landOnCard`): the team's hits and ultimates on the play-time clock, the boss's
+ * blows on one card at a time with the card's damage reduction and the weaken of the standing
+ * cards taken off, every hit a card takes filling its gauge (the team is built for the boss's
+ * attack rate), heals landing with the ultimates. The fight ends at a kill, when the whole team is
+ * knocked out, or at the timer.
  */
 export function fightRaid(
   state: GameState,
@@ -191,7 +205,8 @@ export function fightRaid(
   const boss = content.raidById.get(bossId);
   if (!boss) return null;
   const cfg = content.raids;
-  const team = buildTeam(state, content, modifiers, boss.id);
+  const every = boss.attack.intervalSeconds;
+  const team = buildTeam(state, content, modifiers, boss.id, true, every);
   const trick = bossTrick(boss, team);
   const level = raidLevel(state, boss.id);
   const hp = raidBossHp(content, boss, modifiers, level);
@@ -200,30 +215,55 @@ export function fightRaid(
     .mul(1 - defencePercent(modifiers, boss.id) / 100);
   const scratch = cloneState(state);
   reviveTeam(scratch);
-  const every = boss.attack.intervalSeconds;
   const judgement = boss.trick.kind === 'judgement' && boss.trick.every > 0;
   let left = hp;
   let t = 0;
-  const samples: RaidSample[] = [{ t: 0, dealt: 0, down: 0 }];
+  const snapshot = (at: number, dealt: number): RaidSample => ({
+    t: at,
+    dealt,
+    down: scratch.combat.cardsOut.length,
+    cards: cardHealthShares(scratch, team),
+  });
+  const samples: RaidSample[] = [snapshot(0, 0)];
+  const events: FightEvent[] = [];
   let killed = false;
   let nextSample = 1;
   while (t < cfg.durationSeconds - EPSILON) {
     const t1 = Math.min(t + STEP, cfg.durationSeconds);
     // The team's hits and ultimates in (t, t1].
     let dealt = new Decimal(0);
-    for (const card of team) {
-      if (!isStanding(scratch, card)) continue;
-      const run = cardRun(card, t, t1);
-      if (run.hits <= 0) continue;
-      dealt = dealt.add(card.hit.mul(run.hits));
-      if (run.bursts > 0) {
-        dealt = dealt.add(card.signature.mul(run.bursts));
-        if (card.heals.length > 0) healFromMoves(scratch, team, card, run.bursts);
-      }
-    }
     // The trick on our damage: a shield soaks it, a curse weakens it.
-    if (boss.trick.kind === 'shield' || boss.trick.kind === 'curse')
-      dealt = dealt.mul(1 - boss.trick.size * trick.left);
+    const soak =
+      boss.trick.kind === 'shield' || boss.trick.kind === 'curse'
+        ? 1 - boss.trick.size * trick.left
+        : 1;
+    for (const b of teamBlows(scratch, team, t, t1)) {
+      dealt = dealt.add(b.hit).add(b.burst);
+      const share = (d: Decimal): number => d.mul(soak).div(hp).toNumber();
+      events.push({
+        t,
+        side: 'you',
+        kind: 'hit',
+        card: b.card.id,
+        target: BOSS_ID,
+        share: share(b.hit),
+        damage: b.hit.mul(soak),
+      });
+      if (b.burst.gt(0))
+        events.push({
+          t,
+          side: 'you',
+          kind: 'burst',
+          card: b.card.id,
+          target: BOSS_ID,
+          share: share(b.burst),
+          damage: b.burst.mul(soak),
+          skill: b.card.moves?.ult.name ?? '',
+        });
+    }
+    for (const h of healStep(scratch, team, t, t1))
+      events.push({ t, side: 'you', kind: 'heal', card: h.card.id, damage: h.healed });
+    dealt = dealt.mul(soak);
     left = left.sub(dealt);
     // A mend: the boss takes back a share of its HP every `every` seconds.
     if (boss.trick.kind === 'mend' && boss.trick.every > 0) {
@@ -248,18 +288,23 @@ export function fightRaid(
         : [enemyTarget(scratch, team)].filter((c): c is TeamCard => c !== null);
       const hit = isJudgement ? base.mul(boss.trick.size) : base;
       for (const c of targets) {
-        const taken = damageTaken(scratch, c.id).add(hit);
-        if (taken.gte(c.maxHealth)) knockOut(scratch, c);
-        else scratch.combat.cardDamage[c.id] = taken;
+        const amount = afterReduction(c, hit);
+        events.push({
+          t: Math.min(t1, k * every),
+          side: 'rival',
+          kind: 'foe',
+          card: BOSS_ID,
+          target: c.id,
+          share: c.maxHealth.gt(0) ? amount.div(c.maxHealth).toNumber() : 0,
+          damage: amount,
+        });
+        if (landOnCard(scratch, c, amount))
+          events.push({ t: Math.min(t1, k * every), side: 'you', kind: 'down', card: c.id });
       }
     }
     t = t1;
     if (t + EPSILON >= nextSample) {
-      samples.push({
-        t: nextSample,
-        dealt: hp.sub(Decimal.max(left, 0)).div(hp).toNumber(),
-        down: scratch.combat.cardsOut.length,
-      });
+      samples.push(snapshot(nextSample, hp.sub(Decimal.max(left, 0)).div(hp).toNumber()));
       nextSample++;
     }
     const hittable = team.filter((c) => c.maxHealth.gt(0));
@@ -269,7 +314,7 @@ export function fightRaid(
   const share = killed
     ? 1 + cfg.killBonus * Math.max(0, (cfg.durationSeconds - t) / cfg.durationSeconds)
     : dealtTotal.div(hp).toNumber();
-  samples.push({ t, dealt: killed ? 1 : share, down: scratch.combat.cardsOut.length });
+  samples.push(snapshot(t, killed ? 1 : share));
   return {
     bossId,
     hp,
@@ -280,6 +325,8 @@ export function fightRaid(
     score: hp.mul(share),
     out: [...scratch.combat.cardsOut],
     samples,
+    events,
+    team: [...team],
     trick,
     level,
   };

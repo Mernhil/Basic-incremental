@@ -71,6 +71,8 @@ export interface Frame {
   /** HP taken off so far, as a share of the boss's HP (at most 1). */
   dealt: number;
   down: number;
+  /** Each card's health as a share of its max, in team order. */
+  cards: number[];
   done: boolean;
 }
 
@@ -89,6 +91,7 @@ export function frameAt(fight: RaidFight, t: number): Frame {
     t: at,
     dealt: Math.min(1, dealt),
     down: a.down,
+    cards: a.cards,
     done: at >= end - 1e-9,
   };
 }
