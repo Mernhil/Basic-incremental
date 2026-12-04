@@ -133,6 +133,27 @@
 .details-row__rate.is-idle {
   opacity: 0.6;
 }
+.details-row__reward {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--details-muted);
+}
+.details-row__reward.is-earned {
+  color: var(--bi-frame-title-line);
+}
+.details-row__bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--details-row-bg);
+  box-shadow: inset 0 0 0 1px var(--bi-frame-title-line);
+  overflow: hidden;
+}
+.details-row__fill {
+  display: block;
+  height: 100%;
+  background: var(--bi-frame-title-line);
+}
 .details-row__mastery,
 .details-row__use {
   font-size: 12px;

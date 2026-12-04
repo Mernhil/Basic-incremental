@@ -44,7 +44,9 @@ export function playTierUps(list: readonly TierUp[], host: TierUpHost): void {
   metalFlash(top.metal);
   const masteries = list.some((u) => u.kind === 'gem_mastery' || u.kind === 'boss_mastery');
   host.sound?.(
-    masteries || list.some((u) => u.kind === 'heirloom') ? 'masteryTierUp' : 'milestone',
+    masteries || list.some((u) => u.kind === 'heirloom' || u.kind === 'worker_heirloom')
+      ? 'masteryTierUp'
+      : 'milestone',
   );
   list.slice(0, MAX_TOASTS).forEach((u) => {
     const { title, detail } = tierUpText(u, host.content);

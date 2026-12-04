@@ -359,6 +359,7 @@ export function validateContent(rawContent: RawContent, options: ContentOptions 
   checkRaids({ cards, raids, resources, dungeons, trials }, issues);
   checkArena({ cards, raids, resources, arena }, issues);
   checkHeirlooms({ cards, items, skills, heirlooms, resources, portals, enhancements }, issues);
+  checkGemHeirlooms({ cards, resources, progression }, issues);
   checkStarters({ cards, resources, starters }, issues);
   checkWeaponSkins(weaponSkins, issues);
   checkLegacyGates(weaponSkins, portals, issues);
@@ -1386,6 +1387,45 @@ function checkStarters(
   });
   if (last !== RANK_TIERS.indexOf('mythic')) {
     issues.push('starters.json › seals: the last seal must lead to the Mythic tier');
+  }
+}
+
+/**
+ * progression.json `gemMastery.gems`: every gem is a production gem with a ladder of the shared
+ * length, its Heirloom is a worker Heirloom of the same job outside the shops, and the six worker
+ * Heirlooms are each paid by one gem (DESIGN.md: worker Heirlooms are earned by gem mastery).
+ */
+function checkGemHeirlooms(
+  c: { cards: Card[]; resources: Resource[]; progression: Progression },
+  issues: string[],
+): void {
+  const m = c.progression.gemMastery;
+  const used = new Map<string, string>();
+  for (const [gem, entry] of Object.entries(m.gems)) {
+    const where = `progression.json › gemMastery › gems › ${gem}`;
+    const res = c.resources.find((r) => r.id === gem);
+    if (!res || (res.kind !== 'tree_gem' && res.kind !== 'mine_gem')) {
+      issues.push(`${where}: not a wood or ore gem`);
+      continue;
+    }
+    if (entry.thresholds.length !== m.thresholds.length) {
+      issues.push(`${where} › thresholds: needs ${m.thresholds.length} tiers`);
+    }
+    const card = c.cards.find((x) => x.id === entry.heirloom);
+    const job = res.kind === 'tree_gem' ? 'logging' : 'mining';
+    if (!card || !card.heirloom || card.shop || card.job !== job) {
+      issues.push(`${where} › heirloom: "${entry.heirloom}" is not a ${job} Heirloom of the Gate`);
+    }
+    const other = used.get(entry.heirloom);
+    if (other) issues.push(`${where} › heirloom: "${entry.heirloom}" is also paid by ${other}`);
+    used.set(entry.heirloom, gem);
+  }
+  for (const card of c.cards) {
+    if (card.heirloom && !card.shop && card.job !== 'fighting' && !used.has(card.id)) {
+      issues.push(
+        `progression.json › gemMastery › gems: no gem pays the worker Heirloom "${card.id}"`,
+      );
+    }
   }
 }
 

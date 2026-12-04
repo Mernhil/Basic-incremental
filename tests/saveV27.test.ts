@@ -346,6 +346,8 @@ describe('v26 -> v27 (the table update)', () => {
         modes: { raids: { slots: team }, arena: { slots: team }, spire: { slots: team } },
       },
       spire: { best: 0 },
+      // format 56: the gems whose top tier paid a worker Heirloom (none)
+      mastery: { ...(raided['mastery'] as object), heirloomsPaid: [] },
       // format 55: no shards or pity, and no doors open
       heirlooms: { pulls: 0, doors: null, trees: {} },
       dummy: { ...(raided['dummy'] as object), team },

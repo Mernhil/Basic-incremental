@@ -148,7 +148,16 @@ export const MIGRATIONS: MigrationTable = {
    *  the Gate's pity go: every `SHARDS_PER_SCROLL` shards held become one Heirloom Scroll (part of
    *  one is dropped); the Spire starts at floor 0 with a team copied from the Dungeons one. */
   54: v54ToV55,
+  /** v55 -> v56: worker Heirlooms by mastery (DESIGN.md Base camp). The six leave the Gate and
+   *  each gem's top tier pays one; the save keeps a list of the gems that paid, empty here: a gem
+   *  already past its (new) top tier pays on the next tick, a star if the Heirloom is owned. */
+  55: v55ToV56,
 };
+
+function v55ToV56(state: Record<string, unknown>): Record<string, unknown> {
+  const mastery = isRecord(state['mastery']) ? state['mastery'] : {};
+  return { ...state, mastery: { ...mastery, heirloomsPaid: [] } };
+}
 
 /** What a held shard was worth in scrolls at format 54 (30 shards unlocked an Heirloom, which now
  *  costs 10 scrolls). A snapshot: a later change to the Gate's price does not change the step. */
