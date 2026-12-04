@@ -60,6 +60,8 @@ export const resourceSchema = z.strictObject({
   startAmount: decimal.optional(),
   /** Kept through an Ascension although its kind is reset by one (star dust belongs to the collection, DESIGN.md §5). */
   keptOnAscend: z.boolean().optional(),
+  /** The feature switch (`features.json`) this resource belongs to: while it is off, the screens leave the resource out. */
+  feature: z.enum(['glamour']).optional(),
 });
 
 const costSchema = z.strictObject({ resource: id, amount: positiveDecimal });
@@ -2163,6 +2165,8 @@ export const questSchema = z.strictObject({
   page: z.enum(GOAL_PAGES),
   /** Paid once, on the claim click: Summon / Glamour Scrolls or materials. */
   reward: z.array(costSchema).min(1),
+  /** The feature switch (`features.json`) this quest belongs to: while it is off the quest is not listed or tracked, and its saved progress stays. */
+  feature: z.enum(['glamour']).optional(),
 });
 export type Quest = z.output<typeof questSchema>;
 
@@ -3284,7 +3288,12 @@ export const batchSchema = z.strictObject({
 });
 export type Batch = z.output<typeof batchSchema>;
 
+/** Feature switches (`features.json`): a paused feature is hidden, not deleted. */
+export const featuresSchema = z.strictObject({ glamour: z.boolean() });
+export type FeaturesConfig = z.output<typeof featuresSchema>;
+
 export const contentSchemas = {
+  features: featuresSchema,
   batches: z.array(batchSchema).min(1),
   resources: z.array(resourceSchema),
   camp: campSchema,

@@ -222,10 +222,8 @@ describe('drops', () => {
   it('pays Money by the kill and a Money wage in the first dungeon only, scrolls as first-clear purses', () => {
     for (const d of content.dungeons) {
       expect(d.drops.currencies.map((c) => c.resource)).toEqual(['money']);
-      expect(d.drops.firstClear.map((p) => p.resource)).toEqual([
-        'summon_scroll',
-        'glamour_scroll',
-      ]);
+      // Glamour is paused: its share of the purse is paid as Summon Scrolls
+      expect(d.drops.firstClear.map((p) => p.resource)).toEqual(['summon_scroll']);
       // scrolls come in lumps: nothing ticks in per second (DESIGN.md §3)
       expect(d.drops.wages.every((w) => w.resource === 'money')).toBe(true);
     }
@@ -259,7 +257,9 @@ describe('drops', () => {
     const dungeon = content.dungeons[0]!;
     const purse = dungeon.drops.firstClear.find((p) => p.resource === 'summon_scroll')!.amount;
     // winning the last floor for the first time also pays its scroll lump (DESIGN.md §3)
-    const lump = content.scrolls.floorFirstWin.boss.summon;
+    const lump = content.scrolls.floorFirstWin.boss.summon.add(
+      content.scrolls.floorFirstWin.boss.glamour,
+    );
     const state = bareState();
     // The first floor's Challenge is under way, its boss nearly dead.
     state.combat.challenge = { dungeonId: dungeon.id, difficulty: 'normal', elapsedSeconds: 0 };

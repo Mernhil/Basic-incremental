@@ -196,7 +196,9 @@ export function keptViews(state: GameState, content: Content): KeptView[] {
         views.push({
           id,
           label,
-          detail: t.keptDetail.crystals(have('summon_scroll'), have('glamour_scroll')),
+          detail: content.features.glamour
+            ? t.keptDetail.crystals(have('summon_scroll'), have('glamour_scroll'))
+            : t.keptDetail.crystalsPaused(have('summon_scroll')),
           art: { kind: 'plaque', glyph: 'summon' },
         });
         break;

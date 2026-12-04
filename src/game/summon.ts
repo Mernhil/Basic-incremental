@@ -21,6 +21,22 @@ export interface ScrollLump {
   amount: Decimal;
 }
 
+/**
+ * Folds the Glamour lump into the Summon one while Glamour is paused (`features.json`): 1 Glamour
+ * Scroll pays as 1 Summon Scroll, on one line. With the switch on the lumps are returned as they are.
+ */
+export function pausedGlamour(content: Content, lumps: ScrollLump[]): ScrollLump[] {
+  if (content.features.glamour) return lumps;
+  const summon = lumps.find((l) => l.resource === SUMMON_SCROLL);
+  const glamour = lumps.filter((l) => l.resource === GLAMOUR_SCROLL);
+  if (glamour.length === 0) return lumps;
+  const total = glamour.reduce((a, l) => a.add(l.amount), summon?.amount ?? new Decimal(0));
+  return [
+    { resource: SUMMON_SCROLL, amount: total },
+    ...lumps.filter((l) => l.resource !== SUMMON_SCROLL && l.resource !== GLAMOUR_SCROLL),
+  ];
+}
+
 function addResource(state: GameState, resource: string, amount: Decimal): void {
   state.resources[resource] = (state.resources[resource] ?? new Decimal(0)).add(amount);
 }
@@ -44,18 +60,21 @@ export function floorFirstWinScrolls(
   if (!dungeon || !DIFFICULTIES.includes(difficulty)) return [];
   const factor = config.difficulty[difficulty];
   const lump = config[floorKind(content, dungeon, floor, difficulty)];
-  return (
-    [
-      [SUMMON_SCROLL, lump.summon],
-      [GLAMOUR_SCROLL, lump.glamour],
-    ] as const
-  ).map(([resource, base]) => ({
-    resource,
-    amount: statValue('drops.crystalMultiplier', base.mul(factor), modifiers, {
-      dungeon: dungeonId,
+  return pausedGlamour(
+    content,
+    (
+      [
+        [SUMMON_SCROLL, lump.summon],
+        [GLAMOUR_SCROLL, lump.glamour],
+      ] as const
+    ).map(([resource, base]) => ({
       resource,
-    }),
-  }));
+      amount: statValue('drops.crystalMultiplier', base.mul(factor), modifiers, {
+        dungeon: dungeonId,
+        resource,
+      }),
+    })),
+  );
 }
 
 /** Pays the first win of a floor (mutates `state`) and returns what was paid. */
@@ -99,18 +118,21 @@ export function fieldCacheScrolls(
     ? (state.combat.floors[dungeonId]?.difficulty ?? 'normal')
     : 'normal';
   const factor = config.difficulty[difficulty] * caches;
-  return (
-    [
-      [SUMMON_SCROLL, config.summon],
-      [GLAMOUR_SCROLL, config.glamour],
-    ] as const
-  ).map(([resource, base]) => ({
-    resource,
-    amount: statValue('drops.crystalMultiplier', base.mul(factor), modifiers, {
-      dungeon: dungeonId,
+  return pausedGlamour(
+    content,
+    (
+      [
+        [SUMMON_SCROLL, config.summon],
+        [GLAMOUR_SCROLL, config.glamour],
+      ] as const
+    ).map(([resource, base]) => ({
       resource,
-    }),
-  }));
+      amount: statValue('drops.crystalMultiplier', base.mul(factor), modifiers, {
+        dungeon: dungeonId,
+        resource,
+      }),
+    })),
+  );
 }
 
 /** Pays the field caches due between `fromMs` and `toMs` into `state` (mutates it). */
@@ -148,10 +170,10 @@ export function claimDaily(
   if (!dailyAvailable(state, today)) return { ok: false };
   const next = cloneState(state);
   const { daily } = content.scrolls;
-  const lumps: ScrollLump[] = [
+  const lumps = pausedGlamour(content, [
     { resource: SUMMON_SCROLL, amount: daily.summon },
     { resource: GLAMOUR_SCROLL, amount: daily.glamour },
-  ];
+  ]);
   for (const lump of lumps) addResource(next, lump.resource, lump.amount);
   next.summon.dailyClaimedDay = today;
   return { ok: true, state: next, lumps };

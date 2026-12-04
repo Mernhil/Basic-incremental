@@ -104,6 +104,8 @@ export function createWardrobePage(
   for (const id of INVENTORY_FILTERS) {
     // the vault (data/vault.ts) holds back the interface styles: no chip for them
     if (id === 'interface' && content.uiLooksVaulted) continue;
+    // the Legacy Gate's skins tab leaves the screen while Glamour is paused
+    if (id === 'skins' && !content.features.glamour) continue;
     const b = h('button', 'cp-chip wd-chip', t.inventoryFilters[id]);
     b.type = 'button';
     b.dataset.key = `filter-${id}`;

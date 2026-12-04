@@ -186,7 +186,10 @@ describe('selected item', () => {
 
   it('names where an item comes from', () => {
     expect(sourceText(content, 'gn_border', 'starter')).toBe('Starter item');
-    expect(sourceText(content, 'gt_border', 'portal')).toBe('Wardrobe Gate');
+    // Glamour is paused: no gate is named as a source
+    expect(sourceText(content, 'gt_border', 'portal')).toBe('Not available for now');
+    const on = { ...content, features: { glamour: true } };
+    expect(sourceText(on, 'gt_border', 'portal')).toBe('Wardrobe Gate');
     expect(sourceText(content, 'gilded_filigree', 'prestige')).toBe('Ascension reward');
     const drop = content.dungeons.find((d) => content.cosmeticById.has(d.drops.rare.itemId ?? ''));
     if (drop) {

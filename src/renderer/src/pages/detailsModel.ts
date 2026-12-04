@@ -9,7 +9,12 @@ import {
 } from '../../../game';
 import { COPY } from '../copy';
 import { fmt } from '../settings/numberFormat';
-import { isHeaderResource, resourceIconId, type ResourceIconId } from '../ui/resourceIcons';
+import {
+  isHeaderResource,
+  isResourceShown,
+  resourceIconId,
+  type ResourceIconId,
+} from '../ui/resourceIcons';
 
 /**
  * The Details panel's view model (DESIGN.md §11): every resource the header does not show,
@@ -92,7 +97,7 @@ export function detailsView(
   const groups = new Map<DetailsGroupId, DetailsEntry[]>();
   for (const r of content.resources) {
     const group = GROUP_OF[r.kind];
-    if (!group || isHeaderResource(r)) continue;
+    if (!group || isHeaderResource(r) || !isResourceShown(content, r)) continue;
     const rate = incomePerSecond(state, content, r.id, mods);
     const mastery = r.gem ? gemMastery(state, content, r.id) : null;
     const uses = usedFor(content, r);

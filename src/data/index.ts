@@ -14,6 +14,7 @@ import type {
   AscensionChallenge,
   Batch,
   ScrollsConfig,
+  FeaturesConfig,
   HeirloomsConfig,
   StartersConfig,
   HeirloomTree,
@@ -110,11 +111,15 @@ import heirloomsJson from './content/heirlooms.json';
 import startersJson from './content/starters.json';
 import questsJson from './content/quests.json';
 import webJson from './content/web.json';
+import featuresJson from './content/features.json';
+import { pauseGlamour } from './features';
 
 export * from './schemas';
 export { UI_LOOKS_VAULTED, UI_LOOK_SLOTS, VAULT_TABLE_ID, isUiLookSlot } from './vault';
 
 export interface Content {
+  /** Feature switches (`features.json`); a paused feature is hidden, not deleted. */
+  features: FeaturesConfig;
   resources: Resource[];
   camp: CampConfig;
   dummy: DummyConfig;
@@ -245,7 +250,8 @@ export class ContentValidationError extends Error {
 }
 
 /** Validates raw content (schemas + cross-references) and returns typed content. */
-export function validateContent(raw: RawContent, options: ContentOptions = {}): Content {
+export function validateContent(rawContent: RawContent, options: ContentOptions = {}): Content {
+  const raw = pauseGlamour(rawContent);
   const issues: string[] = [];
   const parsed = {} as {
     [K in keyof typeof contentSchemas]: ReturnType<(typeof contentSchemas)[K]['parse']>;
@@ -265,6 +271,7 @@ export function validateContent(raw: RawContent, options: ContentOptions = {}): 
   if (issues.length > 0) throw new ContentValidationError(issues);
 
   const {
+    features,
     resources,
     camp,
     dummy,
@@ -309,7 +316,8 @@ export function validateContent(raw: RawContent, options: ContentOptions = {}): 
     quests: questsFile,
     web,
   } = parsed;
-  const { quests } = questsFile;
+  const allQuests = questsFile.quests;
+  const quests = allQuests.filter((q) => !q.feature || features[q.feature]);
   const { achievements, shardShop } = achievementsFile;
   checkReferences({ resources, trees, mines, cards, dungeons, cosmetics, portals }, issues);
   checkCombat({ resources, dungeons, trials, combat }, issues);
@@ -424,6 +432,7 @@ export function validateContent(raw: RawContent, options: ContentOptions = {}): 
     vaulted && p.kind === 'cosmetics' ? { ...p, pool: p.pool.filter((e) => keep(e.itemId)) } : p;
 
   return {
+    features,
     resources,
     camp,
     dummy,
@@ -455,7 +464,8 @@ export function validateContent(raw: RawContent, options: ContentOptions = {}): 
     cosmeticRules,
     achievements: vaultedAchievements,
     quests,
-    questById: new Map(quests.map((q) => [q.id, q])),
+    // a quest of a paused feature is not listed or tracked; its saved progress stays (questById keeps it)
+    questById: new Map(allQuests.map((q) => [q.id, q])),
     web,
     webNodeById: new Map(web.nodes.map((n) => [n.id, n])),
     shardShop: vaultedShardShop,
@@ -1742,6 +1752,7 @@ export function bundledRawContent(): RawContent {
     skills: skillsJson,
     moves: movesJson,
     scrolls: scrollsJson,
+    features: featuresJson,
     heirlooms: heirloomsJson,
     starters: startersJson,
     quests: questsJson,
