@@ -12,6 +12,7 @@ import earthSlash from '../art/fx/slash-earth.png';
 import fireSlash from '../art/fx/slash-fire.png';
 import lightSlash from '../art/fx/slash-light.png';
 import darkSlash from '../art/fx/slash-void.png';
+import waterSlash from '../art/fx/slash-water.png';
 import { onFrame } from './motion';
 import {
   effectOf,
@@ -217,6 +218,7 @@ const ELEMENT_URLS: Record<string, string> = {
   light: lightSlash,
   earth: earthSlash,
   dark: darkSlash,
+  water: waterSlash,
 };
 const sheetImages = new Map<string, HTMLImageElement>();
 /** A sheet's picture once it has loaded (the first call starts the load). */
@@ -1769,21 +1771,26 @@ export function createSpecialAttack(host: HTMLElement): SpecialAttack {
         dark: tinted(wp, e.ink),
         trail: [e.c[1], e.c[2], e.c[3], e.c[4]].map((c) => tinted(wp, c)),
       };
-      // a drawn hit: the weapon's own grey sheet in a material tier (wood to prismatic), or the
-      // element's slash on a weapon whose cut it fits (mythic, heirloom), once the picture is loaded
+      // a drawn hit, once its picture is loaded: the element's slash on a mythic or heirloom weapon
+      // whose cut it fits; otherwise the weapon's own grey sheet, in its material's colours (wood to
+      // prismatic) or in the element's (mythic, heirloom)
       const fit = e.plain ? undefined : m.elementSheet;
-      const def: HitSheet | undefined =
-        e.plain && m.sheet ? HIT_SHEETS[m.sheet] : fit ? ELEMENT_SHEETS[req.element] : undefined;
-      const url = e.plain && m.sheet ? SHEET_URLS[m.sheet] : ELEMENT_URLS[req.element];
+      const own = !fit && m.sheet ? m.sheet : undefined;
+      const def: HitSheet | undefined = own
+        ? HIT_SHEETS[own]
+        : fit
+          ? ELEMENT_SHEETS[req.element]
+          : undefined;
+      const url = own ? SHEET_URLS[own] : ELEMENT_URLS[req.element];
       const raw = def && url ? sheetImage(url) : undefined;
       if (def && raw) {
         sc.sheet = {
           def,
-          img: e.plain ? recoloured(raw, e.c, def.frame.w, def.lift === true) : raw,
+          img: own ? recoloured(raw, e.c, def.frame.w, def.lift === true) : raw,
           black: tinted(raw, '#000000'),
           scale: Math.max(2, Math.round(def.scale * sc.f - 0.34)),
           flip: fit?.flip === true,
-          element: !e.plain,
+          element: !own,
           ...(fit?.rot !== undefined ? { rot: fit.rot } : {}),
           ...(fit?.half !== undefined ? { half: fit.half } : {}),
           ...(fit?.bulge !== undefined ? { bulge: fit.bulge } : {}),
