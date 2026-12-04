@@ -264,17 +264,23 @@ function grantItem(state: GameState, content: Content, portal: Portal, itemId: s
   if (portal.kind === 'cards') {
     return grantCard(state.cards, content, content.cardById.get(itemId)!);
   }
-  if (portal.kind === 'skins') return grantLegacySkin(state, portal, itemId);
+  if (portal.kind === 'skins') return grantLegacySkin(state, content, portal, itemId);
   return grantCosmetic(state, itemId);
 }
 
 /** A new legacy skin becomes owned; one already owned pays back a fraction of a single pull. */
-function grantLegacySkin(state: GameState, portal: Portal, skinId: string): SkinGain {
+function grantLegacySkin(
+  state: GameState,
+  content: Content,
+  portal: Portal,
+  skinId: string,
+): SkinGain {
   if (!state.legacySkins.includes(skinId)) {
     state.legacySkins.push(skinId);
     return { kind: 'new' };
   }
-  const resource = portal.cost.resource;
+  // while Glamour is paused the payback is paid in Summon Scrolls of the same amount
+  const resource = content.features.glamour ? portal.cost.resource : 'summon_scroll';
   const amount = new Decimal(portal.cost.single).mul(portal.duplicatePayback);
   state.resources[resource] = (state.resources[resource] ?? new Decimal(0)).add(amount);
   return { kind: 'payback', resource, amount };

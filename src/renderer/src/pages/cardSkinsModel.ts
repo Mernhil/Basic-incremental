@@ -67,7 +67,9 @@ export function skinPickerView(
       ? null
       : c.kind === 'card'
         ? T.ownToUnlock(c.sourceCardName ?? c.name)
-        : T.legacyLocked,
+        : content.features.glamour
+          ? T.legacyLocked
+          : T.legacyPaused,
     rarity: c.rarity,
   });
   const tiles: SkinTileView[] = [

@@ -187,6 +187,7 @@ Game content is JSON in `src/data/content/`, imported by `src/data/index.ts`. `l
 | `quests.json`        | Quests                                                                                                                            | Goals, quests and achievements             |
 | `rarities.json`      | Rarity names and colours                                                                                                          | Cosmetics and themes                       |
 | `resources.json`     | Every resource and its kind                                                                                                       | Production                                 |
+| `features.json`      | Feature switches: `glamour` (false = Glamour paused, see Glamour paused)                                                          | Glamour paused                             |
 | `scrolls.json`       | Scroll sources and the reveal show                                                                                                | Summon and pulls                           |
 | `sets.json`          | Cosmetic sets and bonuses                                                                                                         | Cosmetics and themes                       |
 | `shellArt.json`      | Picture pieces per table                                                                                                          | Shell and table                            |
@@ -391,6 +392,13 @@ The player spends scrolls at portals to pull cards, cosmetics and legacy weapon 
 - **Cosmetic** (`grantCosmetic` in `src/game/wardrobe.ts`): new, or one more copy for its upgrade levels. See Cosmetics and themes.
 - **Legacy skin** (`grantLegacySkin` in `src/game/portals.ts`): new, or if owned it pays back `duplicatePayback` of a single pull's price.
 - **Wishlist**: `setWishlisted` marks or unmarks a Card Portal card in `state.cards.wishlist`. At most `wishlistPerTier` (`portals.json`) cards per tier can be marked, the two T6 sides counted separately.
+
+### Glamour paused (`src/data/content/features.json`, `src/data/features.ts`)
+
+- `features.json` has one flag, `glamour`, shipped `false` (user, 2026-12-04). It is hidden, not deleted: the gates, the Glamour Scroll resource, the code and the save fields stay, and `true` brings it all back. `Content.features` carries the flag.
+- `pauseGlamour` (run by `validateContent` on the raw data) turns every reward that paid Glamour Scrolls into Summon Scrolls, 1 for 1, summed on the Summon line when a reward paid both (quests, goals, account track, arena and raid chests, dungeon first clears), and drops the Starlight shop's Glamour line. `pausedGlamour` in `summon.ts` does the same for the scroll lumps read in code (floor first win, field cache, daily), and the Legacy Gate's duplicate payback pays Summon.
+- A resource or quest with `feature: "glamour"` (`glamour_scroll`, the quests `cosmetics_1`, `cosmetics_5`, `cosmetics_10`, `full_set`) is left out while the flag is off: `isResourceShown` keeps the Glamour Scroll out of the header, the Details list and the app's counters, and `content.quests` omits the quests while `questById` and the save keep them. Owned Glamour Scrolls stay in the save, owned cosmetics and skins stay worn with their buffs, nothing is refunded.
+- The Summon page shows no Wardrobe Gate, locked gate or Legacy Gate row, and the daily claim shows one Summon total; the Wardrobe has no Weapon skins chip, and item sources and the card skin picker say "Not available for now" instead of naming a gate.
 
 ### Scrolls and the reveal (`src/game/summon.ts`, `src/data/content/scrolls.json`)
 
