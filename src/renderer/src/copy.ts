@@ -127,6 +127,7 @@ export const COPY = {
       training: 'Training ground',
       expeditions: 'Expedition board',
       raids: 'Raids',
+      spire: 'The Spire',
       arena: 'Arena',
       upgrades: 'Upgrades',
       settings: 'Settings',
@@ -294,17 +295,12 @@ export const COPY = {
     /** The Heirlooms tab (DESIGN.md §5 Heirlooms, §10 Heirloom trees; UI_RULES §2, pick 2e). */
     heirloomsLabel: 'The Heirlooms',
     heirloomGroup: (type: string, have: number, total: number) => `${type}: ${have} of ${total}`,
-    heirloomShards: (stars: number, have: number, need: number | null) =>
-      stars === 0
-        ? `${have} / ${need ?? 0} to unlock`
-        : need === null
-          ? 'All stars'
-          : `${have} / ${need} to ★${stars + 1}`,
-    heirloomShardLine: (stars: number) =>
-      stars === 0 ? 'Shards to unlock' : `Shards to ★${stars + 1}`,
+    heirloomStarsText: (stars: number) =>
+      stars === 0 ? 'Not unlocked' : stars >= 6 ? 'All stars' : `★${stars} of 6`,
     heirloomSub: (type: string, side: string, element: string) =>
       `Heirloom ${type} · ${side} · ${element}`,
-    heirloomLocked: 'Not unlocked yet. Its shards come from the Heirloom Gate in Summon.',
+    heirloomLocked:
+      'Not unlocked yet. It comes from the Heirloom Gate in Summon, paid with Spire scrolls.',
     treePoints: (free: number, earned: number) =>
       `${free} of ${earned} ${earned === 1 ? 'point' : 'points'} free`,
     treeNext: (levels: string) => `More points at ★ and at Lv ${levels}`,
@@ -412,18 +408,21 @@ export const COPY = {
       dungeons: 'Dungeons',
       raids: 'Raids',
       arena: 'Arena',
+      spire: 'Spire',
       training: 'Training',
     },
     modeLoadout: {
       dungeons: 'Dungeon loadout',
       raids: 'Raid loadout',
       arena: 'Arena loadout',
+      spire: 'Spire loadout',
       training: 'Training loadout',
     },
     modeAbout: {
       dungeons: 'Used in every dungeon and its farming.',
       raids: 'Used against the raid bosses.',
       arena: 'Used in the arena duels.',
+      spire: 'Used in the Spire tower.',
       training: 'The trial team on the Training ground dummy.',
     },
     modeButton: 'Loadout',
@@ -479,6 +478,10 @@ export const COPY = {
     },
   },
   dungeons: {
+    spire: 'The Spire',
+    spireBest: (floor: number, of: number) =>
+      floor === 0 ? 'No floor beaten yet' : `Floor ${floor} of ${of}`,
+    spireLocked: 'Opens after a Nightmare last boss',
     listTitle: 'Dungeons',
     cleared: (n: number, total: number) => `${n} of ${total} cleared`,
     tier: (n: number) => `Tier ${n}`,
@@ -895,7 +898,7 @@ export const COPY = {
     /** The three doors (the Summon page) and the reveal's controls. */
     doorCard: 'Every card but the Heirlooms',
     doorFocus: (name: string) => `One weapon type of your choice: ${name}`,
-    doorHeirloom: 'Heirloom shards only',
+    doorHeirloom: 'Three doors, one Heirloom',
     doorsLabel: 'The three doors',
     doorSelect: (name: string) => `Show what ${name} holds below`,
     stripLabel: 'Portal progress and chances',
@@ -931,28 +934,35 @@ export const COPY = {
     gateLineSkins: 'Weapon skins',
     /** The Heirloom Gate (DESIGN.md §7). */
     heirloomGate: 'Heirloom Gate',
-    heirloomLine: (n: number) => `A whole Heirloom within ${n} pulls`,
-    heirloomAbout: (chance: string, min: number, max: number) =>
-      `${chance} a whole Heirloom, else ${min} to ${max} shards of a random one`,
+    heirloomLine: (cost: string, doors: number) =>
+      `${cost} Heirloom Scrolls open ${doors} doors; take one`,
+    heirloomAbout: (doors: number) =>
+      `${doors} doors, each a different Heirloom. You take one whole; a repeat is a star.`,
     heirloomBoardTitle: (n: number) => `The ${n} Heirlooms`,
-    heirloomBoardFacts: (unlocked: number, total: number, unlock: number) =>
-      `${unlocked} of ${total} unlocked · ${unlock} shards unlock one · its shards then fill its stars`,
-    heirloomOdds: (whole: string, shard: string, min: number, max: number, n: number) =>
-      `${whole} a whole Heirloom · ${shard} ${min} to ${max} shards · each Heirloom 1 in ${n}`,
-    heirloomPityNote: (n: number, cardShards: number) =>
-      `The ${n}th pull without a whole Heirloom gives one. Past ★6 a shard becomes ${cardShards} card shards.`,
-    heirloomCell: (name: string, stars: number, have: number, need: number | null) =>
+    heirloomBoardFacts: (unlocked: number, total: number) =>
+      `${unlocked} of ${total} unlocked · a repeat is a star · the scrolls come from the Spire on the dungeon map`,
+    heirloomCell: (name: string, stars: number) =>
       stars === 0
-        ? `${name}, locked, ${have} of ${need ?? 0} shards to unlock`
-        : need === null
+        ? `${name}, locked`
+        : stars >= 6
           ? `${name}, ★${stars}, all stars`
-          : `${name}, ★${stars}, ${have} of ${need} shards to ★${stars + 1}`,
-    heirloomShardsOf: (have: number, need: number | null) =>
-      need === null ? 'All stars' : `${have} / ${need}`,
-    heirloomWhole: 'Whole Heirloom!',
+          : `${name}, ★${stars}`,
+    heirloomStarsOf: (stars: number) =>
+      stars === 0 ? 'Locked' : stars >= 6 ? 'All stars' : `★${stars}`,
     heirloomUnlocked: 'Unlocked!',
     heirloomStar: (n: number) => `★${n}!`,
     heirloomCardShards: (n: number) => `+${n} card shards`,
+    openGate: 'Open the Gate',
+    doorsTitle: 'Pick a door',
+    doorsHint: 'Take one Heirloom. The other two doors close for good.',
+    doorGives: (owned: boolean, stars: number) =>
+      !owned
+        ? 'New Heirloom'
+        : stars >= 6
+          ? 'Top star: card shards'
+          : `A star: ★${stars} to ★${stars + 1}`,
+    takeDoor: (name: string) => `Take ${name}`,
+    gateOpenDoors: 'The doors are open: pick one before you open the Gate again.',
     heirloomSide: { mythic: 'Mythic', void: 'Void' } as Record<string, string>,
     /** A row of the Heirloom board: one per art batch (Dragon is the first, Leviathan the second, Wildwood the third; `#2` is a batch's second Heirloom of a type). */
     heirloomRows: {
@@ -1486,7 +1496,7 @@ export const COPY = {
     /** Under the stars: a card never changes tier (DESIGN.md §5 No tier-ups). */
     fixedTier: (tier: string) =>
       `A ${tier} weapon, for good. Weapons of other tiers come from Summon.`,
-    heirloomStars: 'Its stars come from its own shards in the Heirloom Gate.',
+    heirloomStars: 'Its stars come from the Heirloom Gate: a repeat pick is a star.',
     fullyUpgraded: 'Fully upgraded. Nothing left to unlock.',
     cardBadge: (lv: number, cap: number) => `Level ${lv} of ${cap}`,
     noMain: 'No fighting card yet. Put a fighting card in the loadout on the Cards page.',

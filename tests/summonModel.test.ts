@@ -259,7 +259,7 @@ describe('the three doors page', () => {
     expect(doorAbout('card_portal', null)).toMatch(/Heirloom/);
     expect(doorAbout('focus_portal', 'Sword')).toMatch(/Sword/);
     expect(doorAbout('focus_portal', null)).toMatch(/Choose/);
-    expect(doorAbout('heirloom_gate', null)).toMatch(/shards/i);
+    expect(doorAbout('heirloom_gate', null)).toMatch(/doors/i);
   });
 
   it('shows a door at a whole number of device pixels per art pixel', () => {

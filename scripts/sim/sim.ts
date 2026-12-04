@@ -47,7 +47,8 @@ import {
   heirloomCards,
   heirloomPullPrice,
   heirloomTreeInfo,
-  pullHeirloomGate,
+  openHeirloomGate,
+  pickHeirloomDoor,
   assignForgeWorker,
   forgeWorker,
   setForgeRecipe,
@@ -1102,16 +1103,25 @@ export function buyerCandidates(
   }
   // The Heirloom Gate (DESIGN.md §7): its scrolls buy nothing else, so they are pulled as they
   // come, a 10-pull when there are ten.
-  for (const count of [10, 1] as const) {
-    const price = heirloomPullPrice(content, count, modifiers);
+  {
+    const price = heirloomPullPrice(content, modifiers);
     // only once the scrolls are in hand: they come in lumps, so there is no wait to work out
-    if (have(state, price.resource).lt(price.amount)) continue;
-    out.push({
-      id: count === 10 ? 'summon:heirloom_gate:10' : 'summon:heirloom_gate',
-      kind: 'summon',
-      prices: [price],
-      buy: (s, c, m, rng) => okState(pullHeirloomGate(s, c, count, rng, m)),
-    });
+    if (!have(state, price.resource).lt(price.amount)) {
+      out.push({
+        id: 'summon:heirloom_gate',
+        kind: 'summon',
+        prices: [price],
+        buy: (s, c, m, rng) => {
+          const opened = openHeirloomGate(s, c, rng, m);
+          if (!opened.ok) return null;
+          // the player takes the Heirloom that is new, else the one with fewest stars
+          const stars = (id: string): number => opened.state.cards.owned[id]?.stars ?? 0;
+          const pick = [...opened.doors].sort((a, b) => stars(a) - stars(b))[0]!;
+          const taken = pickHeirloomDoor(opened.state, c, pick);
+          return taken.ok ? taken.state : null;
+        },
+      });
+    }
   }
   return out.map((c) => ({ ...c, eta: etaOf(state, content, c.prices, modifiers) }));
 }

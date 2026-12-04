@@ -144,7 +144,45 @@ export const MIGRATIONS: MigrationTable = {
   /** v53 -> v54: the account level cap (DESIGN.md Account level rework): a level above
    *  `account.json` `levels.cap` is set to the cap and its banked XP dropped. */
   53: v53ToV54,
+  /** v54 -> v55: the Spire (DESIGN.md: Gate Heirlooms come from the Spire). Heirloom shards and
+   *  the Gate's pity go: every `SHARDS_PER_SCROLL` shards held become one Heirloom Scroll (part of
+   *  one is dropped); the Spire starts at floor 0 with a team copied from the Dungeons one. */
+  54: v54ToV55,
 };
+
+/** What a held shard was worth in scrolls at format 54 (30 shards unlocked an Heirloom, which now
+ *  costs 10 scrolls). A snapshot: a later change to the Gate's price does not change the step. */
+const SHARDS_PER_SCROLL = 3;
+
+function v54ToV55(state: Record<string, unknown>): Record<string, unknown> {
+  const heirlooms = isRecord(state['heirlooms']) ? state['heirlooms'] : {};
+  const shards = isRecord(heirlooms['shards']) ? heirlooms['shards'] : {};
+  let held = 0;
+  for (const n of Object.values(shards)) if (typeof n === 'number' && n > 0) held += n;
+  const scrolls = Math.floor(held / SHARDS_PER_SCROLL);
+  const { shards: _s, pity: _p, ...keptHeirlooms } = heirlooms;
+  void _s;
+  void _p;
+  const resources = isRecord(state['resources']) ? { ...state['resources'] } : {};
+  if (scrolls > 0) {
+    const had = resources['heirloom_scroll'];
+    resources['heirloom_scroll'] = String(
+      (typeof had === 'string' ? Number(had) || 0 : typeof had === 'number' ? had : 0) + scrolls,
+    );
+  }
+  const cards = isRecord(state['cards']) ? state['cards'] : {};
+  const loadouts = isRecord(cards['loadouts']) ? cards['loadouts'] : {};
+  const fighting = isRecord(loadouts['fighting']) ? loadouts['fighting'] : {};
+  const slots = Array.isArray(fighting['slots']) ? fighting['slots'] : [null, null, null, null];
+  const modes = isRecord(cards['modes']) ? cards['modes'] : {};
+  return {
+    ...state,
+    resources,
+    heirlooms: { ...keptHeirlooms, doors: null },
+    spire: { best: 0 },
+    cards: { ...cards, modes: { ...modes, spire: { slots: [...slots] } } },
+  };
+}
 
 function v53ToV54(state: Record<string, unknown>): Record<string, unknown> {
   const account = isRecord(state['account']) ? state['account'] : null;

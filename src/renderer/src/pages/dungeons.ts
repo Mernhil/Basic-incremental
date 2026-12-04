@@ -23,6 +23,8 @@ export interface DungeonPanelsContext extends PageContext {
   cards: CardsModel;
   sound?: (id: string) => void;
   onTierUps?: (list: TierUp[]) => void;
+  /** Opens the Spire view (the plate under the trials on the winding map). */
+  onOpenSpire?: () => void;
 }
 
 export interface DungeonPanels {
@@ -41,7 +43,7 @@ export function createDungeonPanels(ctx: DungeonPanelsContext): DungeonPanels {
   const { content } = ctx;
 
   // ---- Dungeons: the winding map ----
-  const map = createDungeonMap(ctx);
+  const map = createDungeonMap(ctx, ctx.onOpenSpire);
   const dungeons = map.el;
 
   // ---- Weapon: any of the four loadout cards, switched by the tabs on top (DESIGN.md §5) ----

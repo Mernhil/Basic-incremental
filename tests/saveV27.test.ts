@@ -341,7 +341,13 @@ describe('v26 -> v27 (the table update)', () => {
     const team = rc.loadouts.fighting.slots;
     expect(again).toEqual({
       ...raided,
-      cards: { ...rc, modes: { raids: { slots: team }, arena: { slots: team } } },
+      cards: {
+        ...rc,
+        modes: { raids: { slots: team }, arena: { slots: team }, spire: { slots: team } },
+      },
+      spire: { best: 0 },
+      // format 55: no shards or pity, and no doors open
+      heirlooms: { pulls: 0, doors: null, trees: {} },
       dummy: { ...(raided['dummy'] as object), team },
       arena: initialArena(),
       bossHp: null,

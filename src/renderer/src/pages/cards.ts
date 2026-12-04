@@ -43,7 +43,6 @@ import type { PageContext } from './production';
 import './tablePanels.css';
 import { createBondsPanel, type Panel } from './tablePanels';
 import { keepScroll } from '../ui/keepScroll';
-import { setStarText } from '../ui/stars';
 import './weaponSkinsTab.css';
 import './cards.css';
 
@@ -479,7 +478,7 @@ export function createCardsPage(
         b.dataset.key = `tile-${e.id}`;
         b.dataset['heirloom'] = e.id;
         b.setAttribute('aria-pressed', String(e.id === selectedHeirloom));
-        const shardText = COPY.cards.heirloomShards(info.stars, info.shards, info.need);
+        const shardText = COPY.cards.heirloomStarsText(info.stars);
         b.setAttribute('aria-label', COPY.cards.tileLabel(e.name, shardText));
         b.append(cardEl(e, state));
         b.addEventListener('click', () => {
@@ -488,12 +487,7 @@ export function createCardsPage(
           message = '';
           build(`tile-${e.id}`);
         });
-        const bar = h('span', 'cp-shardbar px-well');
-        bar.setAttribute('aria-hidden', 'true');
-        const fill = h('i');
-        fill.style.width = `${Math.round(info.progress * 100)}%`;
-        bar.append(fill);
-        cell.append(b, bar, h('span', 'cp-shardtext bi-num', shardText));
+        cell.append(b, h('span', 'cp-shardtext bi-num', shardText));
         pair.append(cell);
       }
     }
@@ -626,24 +620,8 @@ export function createCardsPage(
     }
     body.append(stage);
     if (!e.owned) body.append(h('p', 'frame__muted px-tile cp-locked', COPY.cards.heirloomLocked));
-    // the shard line: toward the unlock, then each star
-    const shard = h('div', 'cp-shardline');
-    const top = h('div', 'cp-shardline__top');
-    top.append(
-      setStarText(
-        h('span'),
-        info.need === null
-          ? COPY.cards.heirloomShards(info.stars, 0, null)
-          : COPY.cards.heirloomShardLine(info.stars),
-      ),
-      h('b', 'bi-num', info.need === null ? '' : `${info.shards} / ${info.need}`),
-    );
-    const track = h('div', 'px-well cp-shardline__track');
-    const fill = h('i');
-    fill.style.width = `${Math.round(info.progress * 100)}%`;
-    track.append(fill);
-    shard.append(top, track);
-    body.append(shard);
+    // its stars come from the Heirloom Gate (a repeat is a star)
+    body.append(h('p', 'frame__muted cp-starline', COPY.cards.heirloomStarsText(info.stars)));
     const stats = h('dl', 'cp-stats');
     for (const t of e.stats.tiles) {
       const d = h('div', 'px-tile cp-fact');

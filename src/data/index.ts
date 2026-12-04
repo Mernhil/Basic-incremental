@@ -65,6 +65,7 @@ import type {
   SkillsConfig,
   MovesConfig,
   RaidsConfig,
+  SpireConfig,
   ArenaConfig,
   RaidBoss,
 } from './schemas';
@@ -105,6 +106,7 @@ import challengesJson from './content/challenges.json';
 import skillsJson from './content/skills.json';
 import movesJson from './content/moves.json';
 import raidsJson from './content/raids.json';
+import spireJson from './content/spire.json';
 import arenaJson from './content/arena.json';
 import scrollsJson from './content/scrolls.json';
 import heirloomsJson from './content/heirlooms.json';
@@ -140,6 +142,8 @@ export interface Content {
   trials: Trial[];
   /** Raid bosses and their ladder (DESIGN.md §2 Raid bosses). */
   raids: RaidsConfig;
+  /** The Spire tower mode. */
+  spire: SpireConfig;
   /** The arena, the season clock and the shop Heirlooms (DESIGN.md Arena and raids). */
   arena: ArenaConfig;
   combat: CombatConfig;
@@ -283,6 +287,7 @@ export function validateContent(rawContent: RawContent, options: ContentOptions 
     dungeons,
     trials,
     raids,
+    spire,
     arena,
     combat,
     cosmetics,
@@ -448,6 +453,7 @@ export function validateContent(rawContent: RawContent, options: ContentOptions 
     allDungeons: dungeons,
     trials,
     raids,
+    spire,
     arena,
     combat,
     cosmetics: vaultedCosmetics,
@@ -1412,8 +1418,6 @@ function checkHeirlooms(
       `heirlooms.json › gate › cost › resource: unknown resource "${gate.cost.resource}"`,
     );
   }
-  if (gate.shards.min > gate.shards.max)
-    issues.push('heirlooms.json › gate › shards: min above max');
   const earned = points.perStar * 6 + points.levels.length;
   const skillIds = new Set(c.skills.skills.map((x) => x.id));
   const seen = new Set<string>();
@@ -1724,6 +1728,7 @@ export function bundledRawContent(): RawContent {
     dungeons: dungeonsJson,
     trials: trialsJson,
     raids: raidsJson,
+    spire: spireJson,
     arena: arenaJson,
     combat: combatJson,
     cosmetics: cosmeticsJson,

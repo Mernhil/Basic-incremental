@@ -40,6 +40,7 @@ export * from './goals';
 export * from './portals';
 export * from './tierRewards';
 export * from './heirlooms';
+export * from './spire';
 export * from './starters';
 export * from './tutorial';
 export * from './prestige';

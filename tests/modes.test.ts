@@ -31,6 +31,7 @@ function base(): GameState {
   s.cards.modes = {
     raids: { slots: [...s.cards.loadouts.fighting.slots] },
     arena: { slots: [...s.cards.loadouts.fighting.slots] },
+    spire: { slots: [...s.cards.loadouts.fighting.slots] },
   };
   return s;
 }

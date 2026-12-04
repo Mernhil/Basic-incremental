@@ -1,0 +1,45 @@
+/* The Spire view: the tower's floors; the fight reuses the raids' stage (raids.css, arena.css). */
+.spr-tower {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 980px;
+}
+.spr-floor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.spr-floor.is-locked {
+  opacity: 0.6;
+}
+.spr-floor.is-guardian {
+  --px-edge: var(--px-gold);
+}
+.spr-floor.is-next {
+  --px-edge: var(--px-gold);
+}
+.spr-floor__pic {
+  display: grid;
+  place-items: center;
+}
+.spr-floor__info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.spr-floor__name {
+  margin: 0;
+  font-size: 20px;
+}
+.spr-state--beaten {
+  opacity: 0.8;
+}
+.spr-state--next {
+  color: var(--px-gold);
+}
+.spr-scrolls {
+  margin: 0;
+}
