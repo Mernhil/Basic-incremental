@@ -6,6 +6,7 @@ import { spriteNameOf } from '../../pages/summonModel';
 import { popText } from '../../stage/math';
 import { hopMotion, hurtMotion } from '../../stage/cardMotion';
 import { popNumber } from '../../stage/numbers';
+import { createNumberStack } from '../../stage/numberStack';
 import { replay, shake } from '../../stage/motion';
 import { setEffectChips } from '../../stage/effectChips';
 import { createSpecialAttack, hasSpecial } from '../../stage/specialAttack';
@@ -62,7 +63,8 @@ function spot(host: HTMLElement, box: HTMLElement): { x: number; y: number } | n
   if (a.width === 0 || a.height === 0) return null;
   return {
     x: (b.left + b.width / 2 - a.left) / a.width,
-    y: (b.top - a.top) / a.height,
+    // a fifth of the way down the box: a number starts over the picture, not over the name above it
+    y: (b.top + b.height * 0.2 - a.top) / a.height,
   };
 }
 
@@ -96,6 +98,7 @@ export function createDuelShow(
     return null;
   };
   const hurt = new Map<string, Animation[]>();
+  const stack = createNumberStack();
   let next = 0;
   let totalSkipped = false;
 
@@ -155,7 +158,11 @@ export function createDuelShow(
 
   const number = (box: DuelBox, kind: 'hurt' | 'gain', text: string, scale = 1): void => {
     const at = spot(host, box.el);
-    if (at) popNumber(host, { kind, text, ...at, scale });
+    if (!at) return;
+    // numbers that land on one box close together stack up and sway apart instead of overlapping
+    const step = stack.next(box.id, performance.now());
+    const clamp = (v: number): number => Math.min(0.98, Math.max(0.02, v));
+    popNumber(host, { kind, text, x: clamp(at.x + step.dx), y: clamp(at.y + step.dy), scale });
   };
 
   const burst = (e: FightEvent, from: DuelBox, to: DuelBox | undefined): void => {
