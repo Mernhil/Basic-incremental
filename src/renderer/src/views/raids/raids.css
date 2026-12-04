@@ -82,43 +82,6 @@
 .rd-chip--dark {
   color: #b48cff;
 }
-.rd-stage__top {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-.rd-stage__pic {
-  width: 320px;
-  height: 344px;
-  align-self: center;
-}
-.rd-hp {
-  width: 100%;
-  height: 16px;
-  background: #1c1c20;
-  box-shadow: 0 0 0 2px var(--px-edge, #6b6b72);
-}
-.rd-hp > i {
-  display: block;
-  height: 100%;
-  background: var(--px-gold, #d9534f);
-}
-.rd-team {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.rd-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  min-width: 140px;
-}
-.rd-card.is-down {
-  opacity: 0.4;
-  filter: grayscale(1);
-}
 .rd-result {
   display: flex;
   flex-direction: column;
@@ -149,10 +112,6 @@
 }
 .rd-ladder__rewards .is-paid {
   color: var(--bi-frame-ink-muted, #b8b2a4);
-}
-
-.rd-card .rd-chip {
-  align-self: flex-start;
 }
 
 /* sub-tabs and the raid shops (the arena Shop's look) */
@@ -214,31 +173,60 @@ html .px-btn.rd-bosstab.is-on:not(#_px) {
   border-color: #ffd66e;
 }
 
-/* the fight stage: the boss and the team of four, the same cards and show as the arena duel */
-.rd-arena {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
+/* the fight stage: the arena's floor (arena.css col-*), the boss in the rival's place */
+.rd-stage {
+  align-items: stretch;
 }
-.rd-foe {
-  position: relative;
-  flex: 0 0 auto;
+.rd-stage__tags {
+  color: var(--bi-frame-ink-muted, #b8b2a4);
+  font-size: 16px;
 }
-.rd-foe .rd-stage__pic {
-  display: block;
+.rd-grid {
+  grid-template-columns: 1fr 240px 1fr;
+}
+.rd-mid {
+  text-align: center;
+  padding-top: 24px;
+}
+.rd-timer {
+  font-size: 30px;
+  color: var(--px-gold, #ffd66e);
+}
+.rd-damage {
+  font-size: 16px;
+}
+.rd-down {
+  color: var(--bi-frame-ink-muted, #b8b2a4);
+  font-size: 14px;
+}
+.rd-bossbox {
   width: 300px;
-  height: 320px;
+  max-width: 100%;
+  aspect-ratio: auto;
+  height: 340px;
 }
-.rd-foe__chips {
-  top: -4px;
+.rd-bossbox + .col-hp {
+  width: 300px;
+  max-width: 100%;
 }
-.rd-team {
+.rd-bossbox .rd-stage__pic {
   display: grid;
-  grid-template-columns: repeat(4, 190px);
-  gap: 12px;
+  place-items: center;
 }
-.rd-stage.is-special .col-box:not(.is-special-src) {
-  filter: brightness(0.45);
+.rd-stage__trick,
+.rd-result {
+  align-self: center;
+  text-align: center;
+}
+.rd-result {
+  align-items: center;
+  padding: 10px 16px;
+  border: 2px solid rgba(255, 214, 110, 0.5);
+  background: rgba(0, 0, 0, 0.35);
+}
+.rd-result[data-ending='victory'] h3 {
+  color: #8fe388;
+}
+.rd-result[data-ending='wiped'] h3 {
+  color: #e87b6e;
 }
