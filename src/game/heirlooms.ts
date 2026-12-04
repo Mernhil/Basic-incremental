@@ -10,14 +10,13 @@ import { cloneState, newOwnedCard, type GameState, type OwnedCard } from './stat
 
 /**
  * Heirlooms (DESIGN.md §5 Heirlooms, §7 Heirloom Gate, §10 Heirloom trees, §3 Heirloom Scrolls):
- * the 22 Heirloom cards come only from the Heirloom Gate. A pull is a whole Heirloom at a low
- * chance (sure on the pity pull), else a few shards of one random Heirloom. An Heirloom's shards
- * unlock it, then fill its stars; past ★6 they become card shards. Each Heirloom has its own tree,
- * bought with points from its stars and levels, acting while the Heirloom is at work. Every number
- * is in heirlooms.json. The gate's counters, the shards and the trees are kept through Ascension.
+ * the Heirloom cards come only from the Heirloom Gate. A pull costs `gate.cost` Heirloom Scrolls
+ * (the Spire pays them, spire.ts) and opens `gate.doors` doors, each a different Heirloom; the
+ * player takes one whole. A repeat is a star; at the top star it pays card shards. Each Heirloom
+ * has its own tree, bought with points from its stars and levels, acting while the Heirloom is at
+ * work. Every number is in heirlooms.json. The open doors and the trees are kept through
+ * Ascension.
  */
-
-import type { PullCount } from './portals';
 
 /**
  * The Heirloom cards in the shared type order (items.json): a type's Dragon Heirloom (batch 1)
@@ -31,61 +30,8 @@ export function heirloomCards(content: Content): Card[] {
   return out;
 }
 
-/** Shards the next step of an Heirloom takes: its unlock, then ★2 … ★6; null at ★6. */
-export function heirloomShardsNeeded(
-  content: Content,
-  owned: OwnedCard | undefined,
-): number | null {
-  const gate = content.heirlooms.gate;
-  if (!owned) return gate.unlockShards;
-  if (owned.stars >= MAX_STARS) return null;
-  return gate.starShards[owned.stars - 1]!;
-}
-
-/** What shards did to one Heirloom: unlocked it, added stars, or overflowed into card shards. */
-export interface ShardOutcome {
-  unlocked: boolean;
-  starsGained: number;
-  /** Card shards (the shard shop's) from shards past ★6. */
-  cardShards: number;
-}
-
-/**
- * Adds shards of an Heirloom (mutates `state`, a fresh clone) and spends them at once on its
- * unlock and its stars while they suffice; at ★6 every further shard becomes card shards.
- */
-export function addHeirloomShards(
-  state: GameState,
-  content: Content,
-  cardId: string,
-  amount: number,
-): ShardOutcome {
-  const out: ShardOutcome = { unlocked: false, starsGained: 0, cardShards: 0 };
-  const held = (state.heirlooms.shards[cardId] ?? 0) + amount;
-  let left = held;
-  for (;;) {
-    const owned = state.cards.owned[cardId];
-    const need = heirloomShardsNeeded(content, owned);
-    if (need === null) {
-      out.cardShards = left * content.heirlooms.gate.cardShardsPerOverflow;
-      state.cards.shards += out.cardShards;
-      left = 0;
-      break;
-    }
-    if (left < need) break;
-    left -= need;
-    if (!owned) {
-      unlockHeirloom(state, cardId);
-      out.unlocked = true;
-    } else {
-      owned.stars += 1;
-      out.starsGained += 1;
-    }
-  }
-  if (left > 0) state.heirlooms.shards[cardId] = left;
-  else delete state.heirlooms.shards[cardId];
-  return out;
-}
+/** The Heirlooms a Gate door can show: today every Heirloom card of the Gate. */
+export const gateHeirlooms = heirloomCards;
 
 /** The Heirloom becomes owned at its tier, ★1 Lv 1 (mutates `state`). */
 function unlockHeirloom(state: GameState, cardId: string): void {
@@ -94,87 +40,99 @@ function unlockHeirloom(state: GameState, cardId: string): void {
 
 // ---- the gate ----------------------------------------------------------------------------------
 
-/** One pull of the Heirloom Gate, in order, for the reveal. */
-export interface HeirloomPull {
-  cardId: string;
-  /** A whole Heirloom (by chance or by pity); else shards. */
-  whole: boolean;
-  /** Given by the pity counter. */
-  pity: boolean;
-  /** Shards the pull gave (a whole repeat counts as its shards). */
-  shards: number;
-  outcome: ShardOutcome;
-  /** The Heirloom's stars after the pull (0 = still locked). */
-  stars: number;
-}
+export type HeirloomGateFailure = 'unaffordable' | 'doors-open';
+export type HeirloomGateOutcome =
+  { ok: true; state: GameState; doors: string[] } | { ok: false; reason: HeirloomGateFailure };
 
-export type HeirloomPullFailure = 'invalid-count' | 'unaffordable';
-export type HeirloomPullOutcome =
-  | { ok: true; state: GameState; results: HeirloomPull[] }
-  | { ok: false; reason: HeirloomPullFailure };
-
-/** The price of a single pull or a 10-pull, through `cost.multiplier` (scope: portal). */
-export function heirloomPullPrice(
-  content: Content,
-  count: PullCount,
-  modifiers: readonly Modifier[] = [],
-): Price {
+/** The price of a pull, through `cost.multiplier` (scope: portal). */
+export function heirloomPullPrice(content: Content, modifiers: readonly Modifier[] = []): Price {
   const { cost, id } = content.heirlooms.gate;
-  return finalPrice(cost.resource, count === 10 ? cost.ten : cost.single, modifiers, {
-    portal: id,
-  });
+  return finalPrice(cost.resource, cost.amount, modifiers, { portal: id });
 }
 
 /**
- * Pulls the Heirloom Gate `count` times: pays, then each pull is a whole Heirloom on the pity pull
- * or at `wholeChance`, else `shards.min`..`shards.max` shards; the Heirloom is one of the 22 at
- * equal chance. A whole Heirloom not owned unlocks it (its shards held stay and go to its stars);
- * one owned counts as `wholeRepeatShards` shards. The pity resets on every whole Heirloom.
+ * Opens the Gate: pays and picks `doors` different Heirlooms at random, those that can still grow
+ * (not at ★6) first; if fewer than `doors` can, the ones at the top fill the rest. The doors are
+ * kept in the state until `pickHeirloomDoor`, and a second pull waits for that pick.
  */
-export function pullHeirloomGate(
+export function openHeirloomGate(
   state: GameState,
   content: Content,
-  count: PullCount,
   rng: Rng,
   modifiers: readonly Modifier[] = collectModifiers(state, content),
-): HeirloomPullOutcome {
-  if (count !== 1 && count !== 10) return { ok: false, reason: 'invalid-count' };
-  const price = heirloomPullPrice(content, count, modifiers);
+): HeirloomGateOutcome {
+  if (state.heirlooms.doors) return { ok: false, reason: 'doors-open' };
+  const price = heirloomPullPrice(content, modifiers);
   if (!canAfford(state, [price])) return { ok: false, reason: 'unaffordable' };
   const next = pay(state, [price]);
   const gate = content.heirlooms.gate;
-  const cards = heirloomCards(content);
-  const results: HeirloomPull[] = [];
-  for (let i = 0; i < count; i++) {
-    const byPity = next.heirlooms.pity + 1 >= gate.pity;
-    const whole = byPity || rng() < gate.wholeChance;
-    const card = cards[Math.min(cards.length - 1, Math.floor(rng() * cards.length))]!;
-    let shards: number;
-    let outcome: ShardOutcome;
-    if (whole && !next.cards.owned[card.id]) {
-      unlockHeirloom(next, card.id);
-      shards = 0;
-      // Shards held from before go to its stars at once.
-      outcome = { ...addHeirloomShards(next, content, card.id, 0), unlocked: true };
-    } else {
-      shards = whole
-        ? gate.wholeRepeatShards
-        : gate.shards.min + Math.floor(rng() * (gate.shards.max - gate.shards.min + 1));
-      outcome = addHeirloomShards(next, content, card.id, shards);
+  const shuffled = (list: Card[]): Card[] => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.min(i, Math.floor(rng() * (i + 1)));
+      [a[i], a[j]] = [a[j]!, a[i]!];
     }
-    next.heirlooms.pity = whole ? 0 : next.heirlooms.pity + 1;
-    next.heirlooms.pulls += 1;
-    results.push({
-      cardId: card.id,
-      whole,
-      pity: byPity,
-      shards,
-      outcome,
-      stars: next.cards.owned[card.id]?.stars ?? 0,
-    });
+    return a;
+  };
+  const all = gateHeirlooms(content);
+  const growing = all.filter((c) => (next.cards.owned[c.id]?.stars ?? 0) < MAX_STARS);
+  const topped = all.filter((c) => !growing.includes(c));
+  const doors = [...shuffled(growing), ...shuffled(topped)].slice(0, gate.doors).map((c) => c.id);
+  next.heirlooms.doors = doors;
+  next.heirlooms.pulls += 1;
+  grantAccountXp(next, content, content.account.xp.perPull, modifiers);
+  return { ok: true, state: next, doors };
+}
+
+/** What taking a door did. */
+export interface DoorResult {
+  cardId: string;
+  /** The Heirloom was new. */
+  unlocked: boolean;
+  /** A repeat gave a star. */
+  starGained: boolean;
+  /** Card shards a pick at the top star paid. */
+  cardShards: number;
+  /** The Heirloom's stars after the pick. */
+  stars: number;
+}
+
+export type HeirloomDoorFailure = 'no-doors' | 'not-a-door';
+export type HeirloomDoorOutcome =
+  { ok: true; state: GameState; result: DoorResult } | { ok: false; reason: HeirloomDoorFailure };
+
+/** Takes one open door: the whole Heirloom, or a star if owned, or card shards at ★6. */
+export function pickHeirloomDoor(
+  state: GameState,
+  content: Content,
+  cardId: string,
+): HeirloomDoorOutcome {
+  const doors = state.heirlooms.doors;
+  if (!doors) return { ok: false, reason: 'no-doors' };
+  if (!doors.includes(cardId)) return { ok: false, reason: 'not-a-door' };
+  const next = cloneState(state);
+  next.heirlooms.doors = null;
+  const owned = next.cards.owned[cardId];
+  const result: DoorResult = {
+    cardId,
+    unlocked: false,
+    starGained: false,
+    cardShards: 0,
+    stars: 1,
+  };
+  if (!owned) {
+    unlockHeirloom(next, cardId);
+    result.unlocked = true;
+  } else if (owned.stars < MAX_STARS) {
+    owned.stars += 1;
+    result.starGained = true;
+    result.stars = owned.stars;
+  } else {
+    result.cardShards = content.heirlooms.gate.cardShardsAtTop;
+    next.cards.shards += result.cardShards;
+    result.stars = owned.stars;
   }
-  grantAccountXp(next, content, content.account.xp.perPull.mul(count), modifiers);
-  return { ok: true, state: next, results };
+  return { ok: true, state: next, result };
 }
 
 /** One Heirloom as the gate's board and the Heirlooms tab show it. */
@@ -184,39 +142,23 @@ export interface HeirloomEntry {
   owned: OwnedCard | null;
   /** 0 while locked. */
   stars: number;
-  /** Shards held toward the next step. */
-  shards: number;
-  /** Shards the next step takes (unlock, then the next star); null at ★6. */
-  need: number | null;
-  /** shards / need, 0..1 (1 at ★6). */
-  progress: number;
 }
 
-export function heirloomEntry(state: GameState, content: Content, card: Card): HeirloomEntry {
+export function heirloomEntry(state: GameState, _content: Content, card: Card): HeirloomEntry {
   const owned = state.cards.owned[card.id] ?? null;
-  const shards = state.heirlooms.shards[card.id] ?? 0;
-  const need = heirloomShardsNeeded(content, owned ?? undefined);
-  return {
-    card,
-    side: cardSide(card),
-    owned,
-    stars: owned?.stars ?? 0,
-    shards,
-    need,
-    progress: need === null ? 1 : Math.min(1, shards / need),
-  };
+  return { card, side: cardSide(card), owned, stars: owned?.stars ?? 0 };
 }
 
 /** Everything the Heirloom Gate shows. */
 export interface HeirloomGateInfo {
   id: string;
   name: string;
-  single: { price: Price; affordable: boolean };
-  ten: { price: Price; affordable: boolean };
-  pity: { count: number; threshold: number; progress: number };
-  /** Chance of a whole Heirloom on a normal pull, and the shards of a shard pull. */
-  wholeChance: number;
-  shards: { min: number; max: number };
+  price: Price;
+  affordable: boolean;
+  /** The doors a pull opens. */
+  doorCount: number;
+  /** The doors waiting for a pick (Heirloom card ids), or null. */
+  doors: string[] | null;
   /** Heirlooms in the gate. */
   total: number;
   unlocked: number;
@@ -230,23 +172,15 @@ export function heirloomGateInfo(
   modifiers: readonly Modifier[] = collectModifiers(state, content),
 ): HeirloomGateInfo {
   const gate = content.heirlooms.gate;
-  const offer = (count: PullCount) => {
-    const price = heirloomPullPrice(content, count, modifiers);
-    return { price, affordable: canAfford(state, [price]) };
-  };
-  const entries = heirloomCards(content).map((c) => heirloomEntry(state, content, c));
+  const price = heirloomPullPrice(content, modifiers);
+  const entries = gateHeirlooms(content).map((c) => heirloomEntry(state, content, c));
   return {
     id: gate.id,
     name: gate.name,
-    single: offer(1),
-    ten: offer(10),
-    pity: {
-      count: state.heirlooms.pity,
-      threshold: gate.pity,
-      progress: Math.min(1, state.heirlooms.pity / gate.pity),
-    },
-    wholeChance: gate.wholeChance,
-    shards: { ...gate.shards },
+    price,
+    affordable: canAfford(state, [price]),
+    doorCount: gate.doors,
+    doors: state.heirlooms.doors,
     total: entries.length,
     unlocked: entries.filter((e) => e.owned).length,
     pulls: state.heirlooms.pulls,

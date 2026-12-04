@@ -190,7 +190,7 @@ describe('what a post earns', () => {
       content.farming.difficultyShare.normal;
     expect(r.money.toNumber()).toBeCloseTo(expected, 4);
     expect(r.materials['moss_core']!.toNumber()).toBeGreaterThan(0);
-    expect(r.shards).toBeGreaterThan(0);
+    expect(r.scrolls).toBeGreaterThan(0);
     expect(r.fragments).toBeGreaterThan(0);
     expect(r.herbs).toBeGreaterThan(0);
   });
@@ -277,16 +277,15 @@ describe('a post at work', () => {
     expect(state.farming.posts['mossy_cellar']!.xp).toBeGreaterThan(0);
   });
 
-  it('pays Heirloom shards to the Heirlooms', () => {
+  it('pays Heirloom Scrolls, whole ones, carrying the part', () => {
     const s = base();
     const rates = farmPostRates(s, content, 'mossy_cellar');
-    const hours = Math.ceil(3 / rates.shards);
+    const hours = Math.ceil(3 / rates.scrolls);
     const after = run(s, hours * HOUR, 30 * 60_000);
-    const held = Object.values(after.heirlooms.shards).reduce((a, b) => a + b, 0);
-    const owned = Object.keys(after.cards.owned).filter(
-      (id) => content.cardById.get(id)?.heirloom,
-    ).length;
-    expect(held + owned).toBeGreaterThan(0);
+    const had = s.resources['heirloom_scroll']?.toNumber() ?? 0;
+    const got = (after.resources['heirloom_scroll']?.toNumber() ?? 0) - had;
+    expect(got).toBeGreaterThanOrEqual(3);
+    expect(Number.isInteger(got)).toBe(true);
   });
 });
 

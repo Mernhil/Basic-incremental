@@ -1,7 +1,6 @@
 import { cardStyle } from '../src/data';
 import { describe, expect, it } from 'vitest';
 import {
-  addHeirloomShards,
   ascend,
   buyHeirloomNode,
   cardCost,
@@ -11,14 +10,14 @@ import {
   createSeededRng,
   Decimal,
   heirloomCards,
-  heirloomGateInfo,
+  openHeirloomGate,
+  pickHeirloomDoor,
   heirloomPoints,
   heirloomScrollsForAscension,
   heirloomScrollsForClear,
   heirloomTreeInfo,
   heirloomTreeModifiers,
   newOwnedCard,
-  pullHeirloomGate,
   readSave,
   respecHeirloomTree,
   stageChest,
@@ -91,86 +90,93 @@ describe('the 34 Heirlooms (DESIGN.md §5 Heirlooms)', () => {
   });
 });
 
-describe('Heirloom shards (DESIGN.md §7 Heirloom Gate details)', () => {
-  it('unlock at 30, then fill ★2 … ★6 at 10 / 15 / 20 / 25 / 30, then pay card shards', () => {
-    const state = freshState();
-    expect(addHeirloomShards(state, content, 'solaris', 29)).toMatchObject({ unlocked: false });
-    expect(state.heirlooms.shards['solaris']).toBe(29);
-    const unlock = addHeirloomShards(state, content, 'solaris', 1);
-    expect(unlock).toMatchObject({ unlocked: true, starsGained: 0 });
-    expect(state.cards.owned['solaris']).toMatchObject({ tier: 'heirloom', stars: 1, level: 1 });
-    expect(addHeirloomShards(state, content, 'solaris', 100).starsGained).toBe(5);
-    expect(state.cards.owned['solaris']!.stars).toBe(6);
-    expect(state.heirlooms.shards['solaris']).toBeUndefined();
-    const before = state.cards.shards;
-    const over = addHeirloomShards(state, content, 'solaris', 3);
-    expect(over.cardShards).toBe(3 * gate.cardShardsPerOverflow);
-    expect(state.cards.shards).toBe(before + over.cardShards);
-  });
-});
-
-describe('the Heirloom Gate (DESIGN.md §7)', () => {
-  it('costs Heirloom Scrolls and refuses without them', () => {
-    expect(pullHeirloomGate(freshState(), content, 1, constantRng(0.5))).toEqual({
+describe('the Heirloom Gate: three doors (DESIGN.md, Gate Heirlooms come from the Spire)', () => {
+  it('costs 10 Heirloom Scrolls and refuses without them', () => {
+    expect(openHeirloomGate(freshState(), content, constantRng(0.5))).toEqual({
       ok: false,
       reason: 'unaffordable',
     });
-    const r = pullHeirloomGate(scrolls(freshState(), 10), content, 10, constantRng(0.5));
+    const r = openHeirloomGate(scrolls(freshState(), 10), content, constantRng(0.5));
     expect(r.ok && r.state.resources['heirloom_scroll']!.toNumber()).toBe(0);
+    const left = openHeirloomGate(scrolls(freshState(), 14), content, constantRng(0.5));
+    expect(left.ok && left.state.resources['heirloom_scroll']!.toNumber()).toBe(4);
   });
 
-  it('gives shards of one Heirloom on a normal pull, and counts toward pity', () => {
-    const r = pullHeirloomGate(scrolls(freshState(), 1), content, 1, constantRng(0.5));
+  it('opens three different Gate Heirlooms and keeps them until one is taken', () => {
+    const r = openHeirloomGate(scrolls(freshState(), 10), content, createSeededRng(3));
     if (!r.ok) throw new Error(r.reason);
-    const [pull] = r.results;
-    expect(pull!.whole).toBe(false);
-    expect(pull!.shards).toBeGreaterThanOrEqual(gate.shards.min);
-    expect(pull!.shards).toBeLessThanOrEqual(gate.shards.max);
-    expect(r.state.heirlooms.shards[pull!.cardId]).toBe(pull!.shards);
-    expect(r.state.heirlooms).toMatchObject({ pity: 1, pulls: 1 });
+    expect(r.doors).toHaveLength(gate.doors);
+    expect(new Set(r.doors).size).toBe(gate.doors);
+    const gateIds = new Set(heirloomCards(content).map((c) => c.id));
+    for (const id of r.doors) expect(gateIds.has(id)).toBe(true);
+    expect(r.state.heirlooms.doors).toEqual(r.doors);
+    expect(r.state.heirlooms.pulls).toBe(1);
+    // nothing is owned yet: the doors only show them
+    for (const id of r.doors) expect(r.state.cards.owned[id]).toBeUndefined();
+    // a second pull waits for the first pick
+    const again = openHeirloomGate(scrolls(r.state, 10), content, createSeededRng(4));
+    expect(again).toEqual({ ok: false, reason: 'doors-open' });
   });
 
-  it('gives a whole Heirloom at the chance, which unlocks it and resets the pity', () => {
-    const state = scrolls(freshState(), 1);
-    state.heirlooms.pity = 7;
-    const r = pullHeirloomGate(state, content, 1, constantRng(0));
+  it('gives the whole Heirloom the player picks, at ★1, and shuts the doors', () => {
+    const open = openHeirloomGate(scrolls(freshState(), 10), content, createSeededRng(3));
+    if (!open.ok) throw new Error(open.reason);
+    const pick = open.doors[1]!;
+    const r = pickHeirloomDoor(open.state, content, pick);
     if (!r.ok) throw new Error(r.reason);
-    expect(r.results[0]).toMatchObject({ whole: true, pity: false, cardId: 'solaris', stars: 1 });
-    expect(r.state.cards.owned['solaris']).toMatchObject({ tier: 'heirloom', stars: 1 });
-    expect(r.state.heirlooms.pity).toBe(0);
+    expect(r.result).toMatchObject({ cardId: pick, unlocked: true, stars: 1, starGained: false });
+    expect(r.state.cards.owned[pick]).toMatchObject({ tier: 'heirloom', stars: 1, level: 1 });
+    expect(r.state.heirlooms.doors).toBeNull();
+    // the other two doors give nothing
+    for (const id of open.doors.filter((d) => d !== pick))
+      expect(r.state.cards.owned[id]).toBeUndefined();
   });
 
-  it('makes the pity pull a whole Heirloom; a repeat counts as its shards', () => {
-    const state = ownHeirloom(scrolls(freshState(), 1), 'solaris');
-    state.heirlooms.pity = gate.pity - 1;
-    const r = pullHeirloomGate(state, content, 1, constantRng(0.01));
+  it('refuses a card that is not behind a door, or a pick with no doors open', () => {
+    expect(pickHeirloomDoor(freshState(), content, 'solaris')).toEqual({
+      ok: false,
+      reason: 'no-doors',
+    });
+    const open = openHeirloomGate(scrolls(freshState(), 10), content, createSeededRng(3));
+    if (!open.ok) throw new Error(open.reason);
+    const other = heirloomCards(content).find((c) => !open.doors.includes(c.id))!;
+    expect(pickHeirloomDoor(open.state, content, other.id)).toEqual({
+      ok: false,
+      reason: 'not-a-door',
+    });
+  });
+
+  it('gives a star for a repeat, and card shards at the top star', () => {
+    const state = ownHeirloom(scrolls(freshState(), 10), 'solaris', 2);
+    state.heirlooms.doors = ['solaris', 'grimhowl', 'skypiercer'];
+    const r = pickHeirloomDoor(state, content, 'solaris');
     if (!r.ok) throw new Error(r.reason);
-    expect(r.results[0]).toMatchObject({ whole: true, pity: true, shards: gate.wholeRepeatShards });
-    expect(r.state.cards.owned['solaris']!.stars).toBe(3); // 30 shards: ★2 (10) and ★3 (15)
+    expect(r.result).toMatchObject({ unlocked: false, starGained: true, stars: 3 });
+    expect(r.state.cards.owned['solaris']!.stars).toBe(3);
+    const top = ownHeirloom(freshState(), 'solaris', 6);
+    top.heirlooms.doors = ['solaris', 'grimhowl', 'skypiercer'];
+    const t = pickHeirloomDoor(top, content, 'solaris');
+    if (!t.ok) throw new Error(t.reason);
+    expect(t.result).toMatchObject({ unlocked: false, starGained: false, stars: 6 });
+    expect(t.state.cards.shards).toBe(gate.cardShardsAtTop);
   });
 
-  it('lands near its odds over many pulls', () => {
-    let state = scrolls(freshState(), 20000);
-    const rng = createSeededRng(7);
-    let whole = 0;
-    for (let i = 0; i < 1000; i++) {
-      const r = pullHeirloomGate(state, content, 10, rng);
-      if (!r.ok) throw new Error(r.reason);
-      whole += r.results.filter((p) => p.whole).length;
-      state = r.state;
-    }
-    // 2% with a pity at 60 lands a little above 2%.
-    expect(whole / 10000).toBeGreaterThan(0.02);
-    expect(whole / 10000).toBeLessThan(0.035);
-    expect(heirloomGateInfo(state, content).unlocked).toBe(34);
+  it('shows Heirlooms that can still grow before the ones at the top star', () => {
+    const state = scrolls(freshState(), 10);
+    const all = heirloomCards(content);
+    // all but two are at ★6: the doors must hold those two and one more
+    for (const c of all.slice(2)) ownHeirloom(state, c.id, 6);
+    const r = openHeirloomGate(state, content, createSeededRng(9));
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.doors).toContain(all[0]!.id);
+    expect(r.doors).toContain(all[1]!.id);
   });
 
-  it('keeps shards, pity, trees and scrolls through an Ascension', () => {
+  it('keeps the open doors, trees and scrolls through an Ascension', () => {
     const state = ownHeirloom(scrolls(freshState(), 4), 'solaris', 2);
     state.heirlooms = {
-      shards: { grimhowl: 12 },
-      pity: 9,
       pulls: 40,
+      doors: ['grimhowl', 'skypiercer', 'sunrider'],
       trees: { solaris: ['root'] },
     };
     state.mastery.harvested['oak_gem'] = new Decimal(1e14);
@@ -345,19 +351,17 @@ describe('save format 30 (DESIGN.md §5 Saves keep their Heirlooms)', () => {
       level: 120,
     });
     expect(state.cards.owned['seraph_lancer']!.xp.toNumber()).toBe(0);
-    // Sunrider is the Mythic lance's Heirloom: ★4 from Seraph Lancer; the other lance's ★2 is
-    // worth 30 + 10 shards, which take Sunrider to ★5 (25) with 15 left toward ★6.
-    expect(state.cards.owned['sunrider']).toMatchObject({ tier: 'heirloom', stars: 5, level: 130 });
-    expect(state.heirlooms.shards['sunrider']).toBe(15);
-    expect(state.heirlooms).toMatchObject({ pity: 0, pulls: 0, trees: {} });
+    // Sunrider is the Mythic lance's Heirloom: ★4 from Seraph Lancer; the other lance's ★2 adds
+    // its two stars (no shards any more).
+    expect(state.cards.owned['sunrider']).toMatchObject({ tier: 'heirloom', stars: 6, level: 130 });
+    expect(state.heirlooms).toMatchObject({ doors: null, pulls: 0, trees: {} });
   });
 
   it('round-trips the Heirloom state', () => {
     const state = ownHeirloom(freshState(), 'solaris', 3, 40);
     state.heirlooms = {
-      shards: { solaris: 4, grimhowl: 9 },
-      pity: 12,
       pulls: 70,
+      doors: ['solaris', 'grimhowl', 'skypiercer'],
       trees: { solaris: ['root', 'small_b'] },
     };
     const { state: again } = readSave(createSaveText(state, 5), content);

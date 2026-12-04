@@ -140,7 +140,7 @@ describe('v31 -> v32 (22 Heirlooms become 11)', () => {
     const { state } = readSave(JSON.stringify(env), content);
     expect(state.cards.owned['nightfall']).toBeUndefined();
     expect(state.cards.owned['solaris']).toMatchObject({ tier: 'heirloom', stars: 6, level: 140 });
-    // ★2 was the lower: its unlock and ★2 became shards, spent on its stars at the next gain
-    expect(state.heirlooms.shards['solaris']).toBe(40);
+    // ★2 was the lower: its stars are added to the one kept, which is already at the top (no shards)
+    expect(state.heirlooms.doors).toBeNull();
   });
 });

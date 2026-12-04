@@ -1,5 +1,4 @@
 import type { Content, Dungeon, FarmingConfig } from '../data';
-import { addHeirloomShards, heirloomCards } from './heirlooms';
 import {
   heirloomCount,
   loadoutCards,
@@ -171,8 +170,8 @@ export interface PostRates {
   money: Decimal;
   /** The dungeon's own materials an hour, by resource id. */
   materials: Record<string, Decimal>;
-  /** Farming-only drops an hour: Heirloom shards, scroll fragments and herb bundles. */
-  shards: number;
+  /** Farming-only drops an hour: Heirloom Scrolls, scroll fragments and herb bundles. */
+  scrolls: number;
   fragments: number;
   herbs: number;
   /** Post XP, in farming hours earned per hour. */
@@ -184,7 +183,7 @@ const emptyRates = (difficulty: FarmDifficulty | null, cards: number): PostRates
   cards,
   money: new Decimal(0),
   materials: {},
-  shards: 0,
+  scrolls: 0,
   fragments: 0,
   herbs: 0,
   xp: 0,
@@ -285,7 +284,7 @@ export function farmPostRates(
     cards,
     money: new Decimal(average.money * rolls * stat('farm.money')),
     materials,
-    shards: perTier(config.perHourPerTier.heirloomShards, 'farm.shards'),
+    scrolls: perTier(config.perHourPerTier.heirloomScrolls, 'farm.scrolls'),
     fragments: perTier(config.perHourPerTier.scrollFragments, 'farm.fragments'),
     herbs: perTier(config.perHourPerTier.herbBundles, 'farm.herbs'),
     xp: (cards / LOADOUT_SLOTS) * stat('farm.speed') * stat('farm.xp'),
@@ -326,14 +325,8 @@ function payPost(
     next.resources['scroll_fragment'] = held.sub(scrolls.mul(config.fragmentsPerScroll));
     if (scrolls.gt(0)) add('summon_scroll', scrolls);
   }
-  const shards = whole('shards', rates.shards * hours);
-  if (shards > 0) {
-    const heirlooms = heirloomCards(content);
-    for (let i = 0; i < shards && heirlooms.length > 0; i++) {
-      const card = heirlooms[Math.min(heirlooms.length - 1, Math.floor(rng() * heirlooms.length))]!;
-      addHeirloomShards(next, content, card.id, 1);
-    }
-  }
+  const scrolls = whole('scrolls', rates.scrolls * hours);
+  if (scrolls > 0) add('heirloom_scroll', new Decimal(scrolls));
   void dungeonId;
 }
 
@@ -554,7 +547,7 @@ export function farmPostView(
 export interface FarmTotals {
   posts: number;
   money: Decimal;
-  shards: number;
+  scrolls: number;
   fragments: number;
   herbs: number;
 }
@@ -564,13 +557,19 @@ export function farmTotals(
   content: Content,
   modifiers: readonly Modifier[] = collectModifiers(state, content),
 ): FarmTotals {
-  const totals: FarmTotals = { posts: 0, money: new Decimal(0), shards: 0, fragments: 0, herbs: 0 };
+  const totals: FarmTotals = {
+    posts: 0,
+    money: new Decimal(0),
+    scrolls: 0,
+    fragments: 0,
+    herbs: 0,
+  };
   for (const dungeon of content.dungeons) {
     if (finishedDifficulty(state, content, dungeon.id) === null) continue;
     totals.posts += 1;
     const r = farmPostRates(state, content, dungeon.id, modifiers);
     totals.money = totals.money.add(r.money);
-    totals.shards += r.shards;
+    totals.scrolls += r.scrolls;
     totals.fragments += r.fragments;
     totals.herbs += r.herbs;
   }

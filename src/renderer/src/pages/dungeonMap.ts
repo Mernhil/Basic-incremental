@@ -22,6 +22,7 @@ import {
   setActiveDungeon,
   setDifficulty,
   setOverflow,
+  spireOpen,
   stageKey,
   stageLoot,
   stageStars,
@@ -161,7 +162,7 @@ function portrait(
   return box;
 }
 
-export function createDungeonMap(ctx: PageContext): DungeonMap {
+export function createDungeonMap(ctx: PageContext, onOpenSpire?: () => void): DungeonMap {
   // the tutorial area (not a real dungeon in the rules) leads the map
   const mapDungeons: Dungeon[] = ctx.content.tutorialArea
     ? [ctx.content.tutorialArea, ...ctx.content.dungeons]
@@ -172,8 +173,10 @@ export function createDungeonMap(ctx: PageContext): DungeonMap {
   const list = h('ol', 'wm-list__dungeons');
   list.setAttribute('aria-label', DUEL_COPY.listLabel);
   const trials = h('ol', 'wm-list__trials');
+  // the Spire's plate under the trials (DESIGN.md: Gate Heirlooms come from the Spire)
+  const spirePlate = h('div', 'wm-list__spire');
   const listCol = h('nav', 'wm-list px-panel');
-  listCol.append(h('h3', 'wm-h', DUEL_COPY.chooseDungeon), list, trials);
+  listCol.append(h('h3', 'wm-h', DUEL_COPY.chooseDungeon), list, trials, spirePlate);
   const pane = h('section', 'wm-map');
   const sideCol = h('aside', 'wm-side px-panel');
   el.append(listCol, pane, sideCol);
@@ -325,6 +328,30 @@ export function createDungeonMap(ctx: PageContext): DungeonMap {
   function buildList(s: GameState): void {
     list.replaceChildren(...mapDungeons.map((d) => plate(d, false, s)));
     trials.replaceChildren(...content.trials.map((t) => plate(t, true, s)));
+    buildSpirePlate(s);
+  }
+
+  function buildSpirePlate(s: GameState): void {
+    if (!onOpenSpire) return;
+    const open = spireOpen(s, content);
+    const b = h('button', `wm-plate px-tile${open ? '' : ' is-locked'}`) as HTMLButtonElement;
+    b.type = 'button';
+    b.dataset.key = 'row-spire';
+    b.disabled = !open;
+    const body = h('span', 'wm-plate__body');
+    body.append(h('b', 'wm-plate__name', COPY.dungeons.spire));
+    body.append(
+      h(
+        'span',
+        'wm-plate__sub',
+        open
+          ? COPY.dungeons.spireBest(s.spire.best, content.spire.floors)
+          : COPY.dungeons.spireLocked,
+      ),
+    );
+    b.append(portrait(content.spire.art.guardians[0]!, 56, '', sidePx()), body);
+    b.addEventListener('click', () => onOpenSpire());
+    spirePlate.replaceChildren(b);
   }
 
   // ---- the map in the middle ----

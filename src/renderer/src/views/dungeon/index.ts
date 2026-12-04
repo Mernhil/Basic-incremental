@@ -114,6 +114,11 @@ export const dungeonViews: ViewPackage = {
             cards: ctx.cards,
             sound: ctx.sound,
             onTierUps: ctx.onTierUps,
+            // the sheet shuts first: the Spire is a view of its own, over the table
+            onOpenSpire: () => {
+              show(null);
+              ctx.open('spire');
+            },
           });
           sheetTitle.textContent = DUEL_COPY.panels[next] ?? next;
           sheet.dataset.panel = next;

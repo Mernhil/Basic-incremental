@@ -506,6 +506,7 @@ export function arrangeSavedFormations(state: GameState, content: Content): void
   state.cards.loadouts.fighting = arrangeFormation(state.cards.loadouts.fighting, healthOf);
   state.cards.modes.raids = arrangeFormation(state.cards.modes.raids, healthOf);
   state.cards.modes.arena = arrangeFormation(state.cards.modes.arena, healthOf);
+  state.cards.modes.spire = arrangeFormation(state.cards.modes.spire, healthOf);
   // an old save's Training team is a copy of the fighting one (format 52): same formation
   state.dummy.team = arrangeFormation({ slots: state.dummy.team }, healthOf).slots;
 }
