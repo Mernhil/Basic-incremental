@@ -1,5 +1,5 @@
 /**
- * `npx tsx scripts/sim/arenaCapture.ts [--hours 24] [--seed 1] [--out dir]`: plays the balance sim
+ * `npx tsx scripts/sim/arenaCapture.ts [--hours 24] [--profile logins] [--seed 1] [--out dir]`: plays the balance sim
  * (the short sim: the first hours of play, one seed) and writes the state as a save file when the
  * arena opens (Frostspire Vault Normal cleared) and 2, 6 and 12 hours later, for `arenaSearch.ts`
  * and `arenaCheck.ts` to fight the rival bands with.
@@ -27,6 +27,7 @@ const done = new Set<number>();
 runSim(content, {
   hours,
   seed,
+  profile: arg('profile', 'logins') as 'logins' | 'active' | 'idle',
   probeSeconds: 600,
   probe: (state: GameState, t: number) => {
     if (!arenaOpen(state, content)) return;
