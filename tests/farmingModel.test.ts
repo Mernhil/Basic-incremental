@@ -32,12 +32,12 @@ describe('the Farming tab model', () => {
     expect(card.lines.map((l) => l.key)).toEqual([
       'money',
       'moss_core',
-      'shards',
+      'scrolls',
       'scroll_fragment',
       'herb_bundle',
     ]);
     expect(card.lines.filter((l) => l.farmOnly).map((l) => l.key)).toEqual([
-      'shards',
+      'scrolls',
       'scroll_fragment',
       'herb_bundle',
     ]);

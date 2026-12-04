@@ -661,6 +661,7 @@ describe('saving cards (save format v5)', () => {
     fresh.cards.modes = {
       raids: { slots: [null, 'ember_squire', null, null] },
       arena: { slots: [null, 'ember_squire', null, null] },
+      spire: { slots: [null, 'ember_squire', null, null] },
     };
     expect(serializeState(loaded).cards).toEqual(serializeState(fresh).cards);
   });

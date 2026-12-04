@@ -109,7 +109,7 @@ describe('weapon panel model', () => {
   it('an Heirloom card has no tier-up; its stars come from the gate', () => {
     const w = view('heartdelver', { tier: 'heirloom', level: 140, stars: 3 })!;
     expect(w.tier).toBe('heirloom');
-    expect(w.endNote).toBe('Its stars come from its own shards in the Heirloom Gate.');
+    expect(w.endNote).toBe('Its stars come from the Heirloom Gate: a repeat pick is a star.');
     const max = view('heartdelver', { tier: 'heirloom', level: 140, stars: 6 })!;
     expect(max.endNote).toBe('Fully upgraded. Nothing left to unlock.');
   });

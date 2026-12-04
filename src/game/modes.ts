@@ -10,9 +10,15 @@ import { cloneState, LOADOUT_SLOTS, type CardLoadout, type GameState } from './s
  * several modes; each mode keeps the loadout rules (four slots, Heirloom and starter limits, cost cap).
  */
 
-export type LoadoutMode = 'dungeons' | 'raids' | 'arena' | 'training';
+export type LoadoutMode = 'dungeons' | 'raids' | 'arena' | 'spire' | 'training';
 
-export const LOADOUT_MODES: readonly LoadoutMode[] = ['dungeons', 'raids', 'arena', 'training'];
+export const LOADOUT_MODES: readonly LoadoutMode[] = [
+  'dungeons',
+  'raids',
+  'arena',
+  'spire',
+  'training',
+];
 
 /** The slots of a mode's loadout, back left to back right. */
 export function modeSlots(state: GameState, mode: LoadoutMode): (string | null)[] {
@@ -27,7 +33,10 @@ export function modeSlots(state: GameState, mode: LoadoutMode): (string | null)[
  * `buildTeam` and `collectModifiers` give the mode's team. Dungeons is the state itself. A view is
  * for reading a fight; never keep or save it.
  */
-export function modeView(state: GameState, mode: 'dungeons' | 'raids' | 'arena'): GameState {
+export function modeView(
+  state: GameState,
+  mode: 'dungeons' | 'raids' | 'arena' | 'spire',
+): GameState {
   if (mode === 'dungeons') return state;
   return {
     ...state,
@@ -95,7 +104,7 @@ export function setModeLoadout(
  */
 export function copyTeamToEmptyModes(state: GameState): void {
   const team = state.cards.loadouts.fighting.slots;
-  for (const mode of ['raids', 'arena'] as const) {
+  for (const mode of ['raids', 'arena', 'spire'] as const) {
     if (state.cards.modes[mode].slots.every((id) => id === null)) {
       state.cards.modes[mode] = { slots: [...team] };
     }

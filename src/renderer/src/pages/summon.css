@@ -226,29 +226,60 @@
   letter-spacing: 1px;
   color: #ffd968;
 }
-.sm-cell__bar {
-  width: 100%;
-  height: 6px;
-}
-.sm-cell__bar > i {
-  display: block;
-  height: 100%;
-  background: var(--sc);
-}
 .sm-cell__count {
   font-size: 12px;
 }
-.sm-board__pity {
+.sm-doorpick {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
+  gap: 6px;
+  justify-items: center;
+  padding: 8px 0 12px;
 }
-.sm-board__pitylabel {
-  font-size: 18px;
+.sm-doorpick[hidden] {
+  display: none;
 }
-.sm-board__pity .sm-pity__track {
-  height: 14px;
+.sm-doorpick__title {
+  margin: 0;
+  font-size: 20px;
+}
+.sm-doorpick__hint {
+  margin: 0;
+  opacity: 0.85;
+}
+.sm-doorpick__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 220px));
+  gap: 16px;
+  justify-content: center;
+}
+.sm-doorpick__door {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 12px 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.sm-doorpick__door:hover,
+.sm-doorpick__door:focus-visible {
+  outline: 2px solid var(--px-gold, #e0b84a);
+  outline-offset: 2px;
+}
+.sm-doorpick__pic {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+.sm-doorpick__pic svg {
+  width: 100%;
+  height: 100%;
+}
+.sm-doorpick__name {
+  font-size: 16px;
+}
+.sm-doorpick__gives {
+  font-size: 13px;
 }
 @media (max-width: 1500px) {
   .sm-board__row {

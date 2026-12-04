@@ -4,6 +4,7 @@ import { gatheringViews } from '../views/gathering';
 import { metaViews } from '../views/meta';
 import { arenaViews } from '../views/arena';
 import { raidsViews } from '../views/raids';
+import { spireViews } from '../views/spire';
 import type { TablePieceDef, ViewDef, ViewId, ViewPackage } from './contract';
 
 /**
@@ -18,6 +19,7 @@ export const PACKAGES: readonly ViewPackage[] = [
   metaViews, // 9d: Skill Tree, Achievements, Shop, Upgrades, Settings
   raidsViews, // the Raids view, opened from the hub's Raid gate
   arenaViews, // the Arena view, opened from the hub's colosseum
+  spireViews, // the Spire view, opened from the dungeon window's Dungeons panel
 ];
 
 /** The dock, left to right (user, mockup 4a). */

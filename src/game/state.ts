@@ -69,6 +69,8 @@ export interface GameState {
   summon: SummonState;
   /** Raid tries today, best scores and ladder rewards paid (DESIGN.md §2 Raid bosses). Save format 44. Kept through prestige. */
   raids: RaidState;
+  /** The Spire tower (DESIGN.md: Gate Heirlooms come from the Spire). Save format 55. */
+  spire: SpireState;
   /** The arena, the 4-week seasons and the shop coins (arena.ts). Save format 48. */
   arena: ArenaState;
   /** The starter weapon's pick. Kept through prestige. */
@@ -145,25 +147,23 @@ export function cloneFarming(f: FarmingState): FarmingState {
 
 /** Heirlooms (DESIGN.md §5 Heirlooms, §7 Heirloom Gate, §10 Heirloom trees). */
 export interface HeirloomState {
-  /** Heirloom card id -> shards held toward its unlock or next star. Missing = none. */
-  shards: Record<string, number>;
-  /** Gate pulls since the last whole Heirloom. */
-  pity: number;
   /** Gate pulls ever. */
   pulls: number;
+  /** The doors a paid pull opened and the player has not chosen from yet (Heirloom card ids), or
+   *  null. Kept in the save so closing the game cannot lose a pull. */
+  doors: string[] | null;
   /** Heirloom card id -> the tree node ids bought, in order. */
   trees: Record<string, string[]>;
 }
 
 export function initialHeirlooms(): HeirloomState {
-  return { shards: {}, pity: 0, pulls: 0, trees: {} };
+  return { pulls: 0, doors: null, trees: {} };
 }
 
 export function cloneHeirlooms(h: HeirloomState): HeirloomState {
   return {
-    shards: { ...h.shards },
-    pity: h.pity,
     pulls: h.pulls,
+    doors: h.doors ? [...h.doors] : null,
     trees: Object.fromEntries(Object.entries(h.trees).map(([id, t]) => [id, [...t]])),
   };
 }
@@ -200,6 +200,16 @@ export interface RaidState {
 
 export function initialRaids(): RaidState {
   return { day: null, used: {}, best: {}, paid: {}, level: {} };
+}
+
+/** The Spire tower (spire.ts). */
+export interface SpireState {
+  /** The highest floor beaten (0 = none). Floors are climbed in order; a floor pays once. */
+  best: number;
+}
+
+export function initialSpire(): SpireState {
+  return { best: 0 };
 }
 
 /** A season chest waiting to be claimed (arena.ts `claimSeasonChest`). */
@@ -675,6 +685,7 @@ export function createInitialState(content: Content): GameState {
     upgrades: initialUpgrades(),
     summon: initialSummon(),
     raids: initialRaids(),
+    spire: initialSpire(),
     arena: initialArena(),
     starter: initialStarter(),
     tutorial: { given: content.tutorialArea?.tutorial?.milestones.length ?? 0 },
@@ -725,6 +736,7 @@ export function cloneState(state: GameState): GameState {
     upgrades: { picks: { ...state.upgrades.picks }, moneyEarned: state.upgrades.moneyEarned },
     summon: { ...state.summon, tierRewardsClaimed: [...state.summon.tierRewardsClaimed] },
     raids: cloneRaids(state.raids),
+    spire: { ...state.spire },
     arena: cloneArena(state.arena),
     starter: { ...state.starter },
     tutorial: { ...state.tutorial },
@@ -884,7 +896,7 @@ export interface CardState {
   loadouts: { fighting: CardLoadout };
   /** The loadouts of the Raids and the Arena (DESIGN.md section 2, A loadout per mode).
    *  `loadouts.fighting` is the Dungeons one; Training's is the dummy's trial team. */
-  modes: { raids: CardLoadout; arena: CardLoadout };
+  modes: { raids: CardLoadout; arena: CardLoadout; spire: CardLoadout };
   /** From duplicates gained past ★6 (DESIGN.md §5). */
   shards: number;
   /** Card ids marked to hunt in the Card Portal (DESIGN.md §7 Wishlist), in the order marked.
@@ -924,7 +936,7 @@ export function initialCards(content: Content): CardState {
   const cards: CardState = {
     owned: {},
     loadouts: { fighting: emptyCardLoadout() },
-    modes: { raids: emptyCardLoadout(), arena: emptyCardLoadout() },
+    modes: { raids: emptyCardLoadout(), arena: emptyCardLoadout(), spire: emptyCardLoadout() },
     shards: 0,
     wishlist: [],
   };
@@ -934,7 +946,11 @@ export function initialCards(content: Content): CardState {
     cards.owned[id] = newOwnedCard();
     if (card.job === 'fighting') cards.loadouts.fighting.slots[0] = id;
   }
-  cards.modes = { raids: copyOf(cards.loadouts.fighting), arena: copyOf(cards.loadouts.fighting) };
+  cards.modes = {
+    raids: copyOf(cards.loadouts.fighting),
+    arena: copyOf(cards.loadouts.fighting),
+    spire: copyOf(cards.loadouts.fighting),
+  };
   return cards;
 }
 
@@ -956,6 +972,7 @@ export function createNewGame(content: Content): GameState {
     state.cards.modes = {
       raids: drop(state.cards.modes.raids),
       arena: drop(state.cards.modes.arena),
+      spire: drop(state.cards.modes.spire),
     };
   }
   state.activeDungeonId = area.id;
@@ -973,7 +990,11 @@ export function cloneCards(c: CardState): CardState {
       ]),
     ),
     loadouts: { fighting: loadout(c.loadouts.fighting) },
-    modes: { raids: loadout(c.modes.raids), arena: loadout(c.modes.arena) },
+    modes: {
+      raids: loadout(c.modes.raids),
+      arena: loadout(c.modes.arena),
+      spire: loadout(c.modes.spire),
+    },
     shards: c.shards,
     wishlist: [...c.wishlist],
   };

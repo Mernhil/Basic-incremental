@@ -4,26 +4,17 @@
     "name": "Heirloom Gate",
     "cost": {
       "resource": "heirloom_scroll",
-      "single": "1",
-      "ten": "10"
+      "amount": "10"
     },
-    "wholeChance": 0.02,
-    "shards": {
-      "min": 5,
-      "max": 10
-    },
-    "pity": 60,
-    "unlockShards": 30,
-    "starShards": [10, 15, 20, 25, 30],
-    "wholeRepeatShards": 30,
-    "cardShardsPerOverflow": 10
+    "doors": 3,
+    "cardShardsAtTop": 300
   },
   "scrolls": {
-    "nightmareBossFirstWin": "5",
+    "nightmareBossFirstWin": "2",
     "nightmareBossKill": "0.004",
     "endlessDepthEvery": 10,
     "endlessDepth": "1",
-    "nightmareMythicChest": "3",
+    "nightmareMythicChest": "1",
     "ascensionFrom": 3,
     "ascension": "2"
   },

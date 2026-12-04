@@ -61,7 +61,7 @@ export const FARM_COPY = {
   herbs: (n: string) => `You hold ${n} herb bundles`,
   needHerbs: 'Not enough herb bundles',
   levelHelp: (hours: string) => `A level takes about ${hours} hours of a full team.`,
-  heirloomShards: 'Heirloom shards',
+  heirloomScrolls: 'Heirloom Scrolls',
   scrollFragments: 'Scroll fragments',
   herbBundles: 'Herb bundles',
 } as const;
@@ -73,7 +73,7 @@ export interface FarmLine {
   /** "9,400 Copper/h", "2/h". */
   value: string;
   farmOnly: boolean;
-  /** The resource whose icon to draw (`heirloom_shard` for the shards). */
+  /** The resource whose icon to draw (`heirloom_scroll` for the Heirloom Scrolls). */
   icon: string;
 }
 
@@ -126,11 +126,11 @@ export function farmingModel(
       }
       lines.push(
         {
-          key: 'shards',
-          label: FARM_COPY.heirloomShards,
-          value: perHour(view.rates.shards),
+          key: 'scrolls',
+          label: FARM_COPY.heirloomScrolls,
+          value: perHour(view.rates.scrolls),
           farmOnly: true,
-          icon: 'heirloom_shard',
+          icon: 'heirloom_scroll',
         },
         {
           key: 'scroll_fragment',
@@ -184,7 +184,7 @@ export function farmingModel(
       : [
           FARM_COPY.totalsPosts(totals.posts),
           moneyText(content, totals.money) + FARM_COPY.perHour,
-          `${FARM_COPY.heirloomShards} ${perHour(totals.shards)}`,
+          `${FARM_COPY.heirloomScrolls} ${perHour(totals.scrolls)}`,
           `${FARM_COPY.scrollFragments} ${perHour(totals.fragments)}`,
           `${FARM_COPY.herbBundles} ${perHour(totals.herbs)}`,
         ].join(' · ');

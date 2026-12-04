@@ -59,6 +59,7 @@ function teamOf(ids: string[]): GameState {
   state.cards.modes = {
     raids: { slots: [...state.cards.loadouts.fighting.slots] },
     arena: { slots: [...state.cards.loadouts.fighting.slots] },
+    spire: { slots: [...state.cards.loadouts.fighting.slots] },
   };
   return state;
 }

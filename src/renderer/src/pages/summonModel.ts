@@ -8,7 +8,7 @@ import {
   Decimal,
   type GameState,
   type HeirloomGateInfo,
-  type HeirloomPull,
+  type DoorResult,
   type PortalInfo,
   type PullResult,
   type WishlistInfo,
@@ -392,7 +392,7 @@ export function revealViews(results: readonly PullResult[], content: Content): R
   });
 }
 
-// ---- the Heirloom Gate (DESIGN.md §7 Heirloom Gate; UI_RULES §2 The Summon view, pick 3a) ----
+// ---- the Heirloom Gate (DESIGN.md: Gate Heirlooms come from the Spire; UI_RULES §2 The Summon view) ----
 
 /** The Heirloom Gate's deck: like a portal deck, with its own lines. */
 export interface HeirloomDeckView {
@@ -400,16 +400,13 @@ export interface HeirloomDeckView {
   line: string;
   about: string;
   resourceId: string;
-  pityText: string;
-  pityCount: number;
-  pityThreshold: number;
-  pityProgress: number;
-  deckLayers: number;
+  /** The one button: open the Gate for 10 Heirloom Scrolls. */
   single: { amount: string; price: string; affordable: boolean };
-  ten: { amount: string; price: string; affordable: boolean };
+  /** The doors are open and wait for a pick. */
+  doorsOpen: boolean;
 }
 
-/** One cell of the board: an Heirloom with its stars and shard bar. */
+/** One cell of the board: an Heirloom with its stars. */
 export interface HeirloomCellView {
   cardId: string;
   name: string;
@@ -417,8 +414,7 @@ export interface HeirloomCellView {
   side: 'mythic' | 'void';
   owned: boolean;
   stars: number;
-  progress: number;
-  shardsText: string;
+  starsText: string;
   label: string;
 }
 
@@ -428,36 +424,27 @@ export interface HeirloomBoardView {
   facts: string;
   columns: { kind: string; name: string }[];
   rows: { name: string; cells: (HeirloomCellView | null)[] }[];
-  odds: string;
-  pityNote: string;
 }
 
 export function heirloomDeckView(info: HeirloomGateInfo, content: Content): HeirloomDeckView {
   const t = COPY.summon;
   const res = (id: string): string => content.resourceById.get(id)?.name ?? id;
-  const offer = (o: HeirloomGateInfo['single']) => ({
-    amount: fmt(o.price.amount),
-    price: `${fmt(o.price.amount)} ${res(o.price.resource)}`,
-    affordable: o.affordable,
-  });
   return {
     name: info.name,
-    line: t.heirloomLine(info.pity.threshold),
-    about: t.heirloomAbout(pct(info.wholeChance), info.shards.min, info.shards.max),
-    resourceId: info.single.price.resource,
-    pityText: t.pityOf(info.pity.count, info.pity.threshold),
-    pityCount: info.pity.count,
-    pityThreshold: info.pity.threshold,
-    pityProgress: info.pity.progress,
-    deckLayers: deckLayers(info.pity.progress),
-    single: offer(info.single),
-    ten: offer(info.ten),
+    line: t.heirloomLine(fmt(info.price.amount), info.doorCount),
+    about: t.heirloomAbout(info.doorCount),
+    resourceId: info.price.resource,
+    single: {
+      amount: fmt(info.price.amount),
+      price: `${fmt(info.price.amount)} ${res(info.price.resource)}`,
+      affordable: info.affordable && info.doors === null,
+    },
+    doorsOpen: info.doors !== null,
   };
 }
 
 export function heirloomBoardView(info: HeirloomGateInfo, content: Content): HeirloomBoardView {
   const t = COPY.summon;
-  const gate = content.heirlooms.gate;
   // a row key is a batch id, or `<batch>#2` for the batch's second Heirloom of a type (Wildwood's
   // fox tail dagger): that row holds only those cells
   const cell = (kind: string, rowKey: string): HeirloomCellView | null => {
@@ -466,68 +453,83 @@ export function heirloomBoardView(info: HeirloomGateInfo, content: Content): Hei
       (x) => x.card.item.kind === kind && (x.card.batch ?? 'base') === batch,
     )[Number(nth) - 1];
     if (!e) return null;
-    const side = e.side;
     return {
       cardId: e.card.id,
       name: cardDisplayName(content, e.card),
       kind,
-      side,
+      side: e.side,
       owned: e.owned !== null,
       stars: e.stars,
-      progress: e.progress,
-      shardsText: t.heirloomShardsOf(e.shards, e.need),
-      label: t.heirloomCell(cardDisplayName(content, e.card), e.stars, e.shards, e.need),
+      starsText: t.heirloomStarsOf(e.stars),
+      label: t.heirloomCell(cardDisplayName(content, e.card), e.stars),
     };
   };
   const kinds = content.items.types;
   return {
     title: t.heirloomBoardTitle(info.total),
-    facts: t.heirloomBoardFacts(info.unlocked, info.total, gate.unlockShards),
+    facts: t.heirloomBoardFacts(info.unlocked, info.total),
     columns: kinds.map((k) => ({ kind: k.kind, name: k.noun })),
     // one row per art batch (Dragon, Leviathan, Wildwood, and a second Wildwood row for its extra dagger), a cell per weapon type
     rows: Object.entries(t.heirloomRows).map(([batch, name]) => ({
       name,
       cells: kinds.map((k) => cell(k.kind, batch)),
     })),
-    odds: t.heirloomOdds(
-      pct(info.wholeChance),
-      pct(1 - info.wholeChance),
-      info.shards.min,
-      info.shards.max,
-      info.total,
-    ),
-    pityNote: t.heirloomPityNote(info.pity.threshold, gate.cardShardsPerOverflow),
   };
 }
 
-/** The Heirloom Gate's pulls as reveal views: the Heirloom's card, and what the pull did. */
-export function heirloomRevealViews(
-  results: readonly HeirloomPull[],
-  content: Content,
-): RevealView[] {
+/** One open door: the Heirloom behind it and what taking it gives. */
+export interface HeirloomDoorView {
+  cardId: string;
+  name: string;
+  kind: string;
+  side: 'mythic' | 'void';
+  owned: boolean;
+  stars: number;
+  gives: string;
+  label: string;
+}
+
+/** The open doors of a pull that waits for a pick, or none. */
+export function heirloomDoorViews(info: HeirloomGateInfo, content: Content): HeirloomDoorView[] {
   const t = COPY.summon;
-  return results.map((r) => {
-    const card = content.cardById.get(r.cardId);
-    const rarity = card ? cardStyle(card) : 'mythic';
-    const tags: string[] = [];
-    if (r.whole) tags.push(t.heirloomWhole);
-    else tags.push(t.shards(r.shards));
-    if (r.outcome.unlocked) tags.push(t.heirloomUnlocked);
-    if (r.outcome.starsGained > 0) tags.push(t.heirloomStar(r.stars));
-    if (r.outcome.cardShards > 0) tags.push(t.heirloomCardShards(r.outcome.cardShards));
-    if (r.pity) tags.push(t.byPity);
-    return {
-      itemId: r.cardId,
-      name: cardNameById(content, r.cardId) ?? r.cardId,
-      // a shard pull shows one step lower, so a whole Heirloom stands out in the reveal
-      rarity: r.whole ? rarity : 'legendary',
-      rarityName: rarityName(content, rarity),
-      orb: r.whole ? rarity : 'legendary',
-      upgrade: false,
-      tags,
-      gain: r.outcome.unlocked ? 'new' : 'other',
-    };
+  return (info.doors ?? []).flatMap((id) => {
+    const e = info.entries.find((x) => x.card.id === id);
+    if (!e) return [];
+    const name = cardDisplayName(content, e.card);
+    return [
+      {
+        cardId: id,
+        name,
+        kind: e.card.item.kind,
+        side: e.side,
+        owned: e.owned !== null,
+        stars: e.stars,
+        gives: t.doorGives(e.owned !== null, e.stars),
+        label: t.takeDoor(name),
+      },
+    ];
   });
+}
+
+/** The picked door as a reveal view: the Heirloom's card, and what taking it did. */
+export function heirloomRevealView(result: DoorResult, content: Content): RevealView {
+  const t = COPY.summon;
+  const card = content.cardById.get(result.cardId);
+  const rarity = card ? cardStyle(card) : 'mythic';
+  const tags: string[] = [];
+  if (result.unlocked) tags.push(t.heirloomUnlocked);
+  if (result.starGained) tags.push(t.heirloomStar(result.stars));
+  if (result.cardShards > 0) tags.push(t.heirloomCardShards(result.cardShards));
+  return {
+    itemId: result.cardId,
+    name: cardNameById(content, result.cardId) ?? result.cardId,
+    rarity,
+    rarityName: rarityName(content, rarity),
+    orb: rarity,
+    upgrade: false,
+    tags,
+    gain: result.unlocked ? 'new' : 'other',
+  };
 }
 
 /** The summon reveal sound for a rarity (DESIGN.md §13). */

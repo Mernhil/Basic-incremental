@@ -399,7 +399,7 @@ export const STATS = [
   'farm.speed',
   'farm.money',
   'farm.materials',
-  'farm.shards',
+  'farm.scrolls',
   'farm.fragments',
   'farm.herbs',
   'farm.xp',
@@ -1115,6 +1115,58 @@ export const raidsSchema = z
 export type RaidsConfig = z.output<typeof raidsSchema>;
 export type RaidBoss = RaidsConfig['bosses'][number];
 export type RaidLadderTeam = RaidsConfig['ladder']['teams'][number];
+
+// ---- The Spire (DESIGN.md: Gate Heirlooms come from the Spire) -------------------------------------
+
+/**
+ * spire.json: the tower mode. Fixed floors on the boss fight core, each harder than the last; every
+ * `ruleEvery`-th floor has a rule (a raid trick: it asks for a kind of team), every
+ * `guardianEvery`-th is a guardian. A floor's first win pays Heirloom Scrolls. HP and attack go
+ * through the modifier pipeline like a raid boss (scope: `spire`).
+ */
+export const spireSchema = z.strictObject({
+  /** Open once this difficulty's last-floor boss of any dungeon has been beaten. */
+  unlockDifficulty: z.enum(['normal', 'hard', 'nightmare']),
+  floors: z.number().int().min(10),
+  ruleEvery: z.number().int().min(1),
+  guardianEvery: z.number().int().min(1),
+  durationSeconds: z.number().positive(),
+  /** Floor 1's enemy: HP, one blow and the seconds between blows. */
+  base: z.strictObject({
+    hp: positiveDecimal,
+    attack: positiveDecimal,
+    intervalSeconds: z.number().positive(),
+  }),
+  /** Each floor multiplies the HP and the attack by these. */
+  growth: z.strictObject({ hp: z.number().min(1), attack: z.number().min(1) }),
+  /** A guardian's HP and attack on top of its floor's. */
+  guardian: z.strictObject({ hp: z.number().min(1), attack: z.number().min(1) }),
+  /** Heirloom Scrolls a floor's first win pays, and a guardian floor's. */
+  scrolls: z.strictObject({ floor: positiveDecimal, guardian: positiveDecimal }),
+  /** The floor rules in order: the first rule floor takes the first, and the list repeats. */
+  rules: z
+    .array(
+      z.strictObject({
+        id,
+        name,
+        trick: z.strictObject({
+          kind: z.enum(RAID_TRICKS),
+          line: z.string().min(1),
+          size: z.number().positive(),
+          every: z.number().min(0),
+          answerAt: z.number().min(0),
+          answer: z.string().min(1),
+        }),
+      }),
+    )
+    .min(1),
+  /** Pictures already in the game (foe sprite names), used in turn for floors and guardians. */
+  art: z.strictObject({
+    floors: z.array(z.string().min(1)).min(1),
+    guardians: z.array(z.string().min(1)).min(1),
+  }),
+});
+export type SpireConfig = z.output<typeof spireSchema>;
 
 // ---- The arena and the raid shops (DESIGN.md Arena and raids) -------------------------------------
 
@@ -3121,7 +3173,7 @@ export const farmingSchema = z.strictObject({
   rollsPerHour: z.number().positive(),
   /** Farming-only drops per hour at a full team, times the dungeon's tier. */
   perHourPerTier: z.strictObject({
-    heirloomShards: z.number().nonnegative(),
+    heirloomScrolls: z.number().nonnegative(),
     scrollFragments: z.number().nonnegative(),
     herbBundles: z.number().nonnegative(),
   }),
@@ -3260,21 +3312,11 @@ export const heirloomsSchema = z.strictObject({
   gate: z.strictObject({
     id,
     name,
-    cost: z.strictObject({ resource: id, single: positiveDecimal, ten: positiveDecimal }),
-    /** Chance a pull gives a whole Heirloom (0..1); otherwise shards of one. */
-    wholeChance: z.number().min(0).max(1),
-    /** Shards a shard pull gives, both ends included. */
-    shards: z.strictObject({ min: z.number().int().min(1), max: z.number().int().min(1) }),
-    /** The pull that is a whole Heirloom at the latest (pulls since the last whole one). */
-    pity: z.number().int().min(1),
-    /** Shards that unlock an Heirloom. */
-    unlockShards: z.number().int().min(1),
-    /** Shards for ★2 … ★6. */
-    starShards: z.array(z.number().int().min(1)).length(MAX_STARS - 1),
-    /** A whole Heirloom already unlocked counts as this many of its shards. */
-    wholeRepeatShards: z.number().int().min(1),
-    /** Each Heirloom shard past ★6 becomes this many card shards (the shard shop's). */
-    cardShardsPerOverflow: z.number().int().min(0),
+    /** A pull opens `doors` doors for `cost`: each a different Gate Heirloom, the player takes one. */
+    cost: z.strictObject({ resource: id, amount: positiveDecimal }),
+    doors: z.number().int().min(2).max(5),
+    /** The pick of an Heirloom already at the top star pays this many card shards instead. */
+    cardShardsAtTop: z.number().int().min(0),
   }),
   scrolls: z.strictObject({
     /** First win of a Nightmare last-floor boss. */
@@ -3382,6 +3424,7 @@ export const contentSchemas = {
   dungeons: z.array(dungeonSchema),
   trials: z.array(trialSchema),
   raids: raidsSchema,
+  spire: spireSchema,
   arena: arenaSchema,
   combat: combatSchema,
   cosmetics: z.array(cosmeticSchema),

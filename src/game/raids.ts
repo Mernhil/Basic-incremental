@@ -103,7 +103,7 @@ export function teamEffectShare(
 }
 
 /** How much of a trick is left after the team's answer to it (0..1). */
-function unanswered(boss: RaidBoss, answer: number): number {
+function unanswered(boss: Pick<RaidBoss, 'trick'>, answer: number): number {
   const at = boss.trick.answerAt;
   if (at <= 0) return 1;
   return 1 - Math.min(1, Math.max(0, answer) / at);
@@ -117,7 +117,7 @@ export interface TrickEffect {
 }
 
 /** The boss's trick against the team (what the team's own effects leave of it). */
-export function bossTrick(boss: RaidBoss, team: readonly TeamCard[]): TrickEffect {
+export function bossTrick(boss: Pick<RaidBoss, 'trick'>, team: readonly TeamCard[]): TrickEffect {
   switch (boss.trick.kind) {
     case 'shield':
       return { kind: 'shield', left: unanswered(boss, teamEffectShare(team, 'expose')) };
@@ -205,14 +205,50 @@ export function fightRaid(
   const boss = content.raidById.get(bossId);
   if (!boss) return null;
   const cfg = content.raids;
-  const every = boss.attack.intervalSeconds;
+  const level = raidLevel(state, boss.id);
+  return fightBoss(state, content, modifiers, {
+    id: boss.id,
+    hp: raidBossHp(content, boss, modifiers, level),
+    attack: boss.attack.damage.mul(Decimal.pow(cfg.levelGrowth.attack, level)),
+    every: boss.attack.intervalSeconds,
+    trick: boss.trick,
+    durationSeconds: cfg.durationSeconds,
+    killBonus: cfg.killBonus,
+    level,
+  });
+}
+
+/** One enemy for the shared boss fight: a raid boss, or a floor of the Spire (spire.ts). */
+export interface BossSpec {
+  /** The scope the modifiers and the element circle read (a raid boss id, or `spire`). */
+  id: string;
+  hp: Decimal;
+  /** Damage of one blow before the team's defence. */
+  attack: Decimal;
+  /** Seconds between two blows. */
+  every: number;
+  trick: RaidBoss['trick'];
+  durationSeconds: number;
+  killBonus: number;
+  level: number;
+}
+
+/** The boss fight step both the raids and the Spire use (the same maths as the dungeon duel). */
+export function fightBoss(
+  state: GameState,
+  content: Content,
+  modifiers: readonly Modifier[],
+  spec: BossSpec,
+): RaidFight {
+  const boss = { id: spec.id, trick: spec.trick };
+  const cfg = { durationSeconds: spec.durationSeconds, killBonus: spec.killBonus };
+  const bossId = spec.id;
+  const every = spec.every;
   const team = buildTeam(state, content, modifiers, boss.id, true, every);
   const trick = bossTrick(boss, team);
-  const level = raidLevel(state, boss.id);
-  const hp = raidBossHp(content, boss, modifiers, level);
-  const attack = boss.attack.damage
-    .mul(Decimal.pow(cfg.levelGrowth.attack, level))
-    .mul(1 - defencePercent(modifiers, boss.id) / 100);
+  const level = spec.level;
+  const hp = spec.hp;
+  const attack = spec.attack.mul(1 - defencePercent(modifiers, boss.id) / 100);
   const scratch = cloneState(state);
   reviveTeam(scratch);
   const judgement = boss.trick.kind === 'judgement' && boss.trick.every > 0;

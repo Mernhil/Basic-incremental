@@ -44,6 +44,11 @@
   padding-top: 10px;
   border-top: var(--fs-sm) solid var(--px-lo);
 }
+.wm-list__spire {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: var(--fs-sm) solid var(--px-lo);
+}
 .wm-plate {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

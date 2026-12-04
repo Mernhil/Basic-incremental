@@ -1,0 +1,95 @@
+{
+  "unlockDifficulty": "nightmare",
+  "floors": 100,
+  "ruleEvery": 5,
+  "guardianEvery": 10,
+  "durationSeconds": 90,
+  "base": { "hp": "2900000000000", "attack": "390000000", "intervalSeconds": 2.5 },
+  "growth": { "hp": 1.1, "attack": 1.08 },
+  "guardian": { "hp": 1.35, "attack": 1.15 },
+  "scrolls": { "floor": "1", "guardian": "5" },
+  "rules": [
+    {
+      "id": "stoneskin",
+      "name": "Stoneskin",
+      "trick": {
+        "kind": "shield",
+        "line": "The floor soaks most of your damage until it is Exposed.",
+        "size": 0.6,
+        "every": 0,
+        "answerAt": 0.04,
+        "answer": "Expose (Debuffer cards)"
+      }
+    },
+    {
+      "id": "mending",
+      "name": "Mending",
+      "trick": {
+        "kind": "mend",
+        "line": "The enemy heals a share of its health every few seconds unless it is Wounded.",
+        "size": 0.08,
+        "every": 6,
+        "answerAt": 0.3,
+        "answer": "Wound (Burst and Debuffer cards)"
+      }
+    },
+    {
+      "id": "hex",
+      "name": "Hex",
+      "trick": {
+        "kind": "curse",
+        "line": "Your damage is cut until the team is Rallied.",
+        "size": 0.4,
+        "every": 0,
+        "answerAt": 0.3,
+        "answer": "Rally (Buffer cards)"
+      }
+    },
+    {
+      "id": "fury",
+      "name": "Fury",
+      "trick": {
+        "kind": "rage",
+        "line": "The enemy hits harder every second; end it fast.",
+        "size": 1,
+        "every": 0,
+        "answerAt": 0,
+        "answer": "Burst, Haste and Weaken"
+      }
+    },
+    {
+      "id": "judgement",
+      "name": "Judgement",
+      "trick": {
+        "kind": "judgement",
+        "line": "Every third blow hits the whole team.",
+        "size": 1.5,
+        "every": 3,
+        "answerAt": 0,
+        "answer": "Shields, Wards and Healers"
+      }
+    }
+  ],
+  "art": {
+    "floors": [
+      "moss_slime",
+      "frost_imp",
+      "ice_wisp",
+      "lantern_moth",
+      "old_scarecrow",
+      "bramble_beast",
+      "hollow_armour",
+      "fire_witch",
+      "plague_doctor",
+      "gilded_acolyte"
+    ],
+    "guardians": [
+      "marble_guardian",
+      "glacier_colossus",
+      "cathedral_reliquary",
+      "cinder_lich",
+      "blood_duchess",
+      "faceless_void_reaper"
+    ]
+  }
+}

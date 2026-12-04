@@ -29,7 +29,7 @@ import {
 } from './state';
 import { cosmeticMaxLevel, sanitizeLoadout, type CosmeticLoadout } from './theme';
 import { arrangeSavedFormations, isStarterCard, levelCap } from './cards';
-import { addHeirloomShards, buyHeirloomNode } from './heirlooms';
+import { buyHeirloomNode } from './heirlooms';
 import { postXpNeed } from './farming';
 import { settleTierRewards } from './tierRewards';
 import { pruneCardSkins } from './cardSkins';
@@ -39,7 +39,7 @@ import { isProductionGem, MAX_MASTERY_TIER, settleMastery } from './mastery';
 export { SaveError } from './saveError';
 
 /** Bump this (and add a migration) whenever the saved format changes. */
-export const CURRENT_SAVE_VERSION = 54;
+export const CURRENT_SAVE_VERSION = 55;
 
 const decimalText = z.string().refine(isDecimalString, { message: 'not a valid number' });
 const counts = z.record(z.string(), z.number().int().min(0));
@@ -164,7 +164,12 @@ export const serializedStateSchema = z.object({
      *  (their main cards became workers in the format 26 migration). */
     loadouts: z.object({ fighting: cardLoadoutSchema }),
     /** v52: the Raids and Arena loadouts (DESIGN.md section 2 A loadout per mode). */
-    modes: z.object({ raids: cardLoadoutSchema, arena: cardLoadoutSchema }),
+    modes: z.object({
+      raids: cardLoadoutSchema,
+      arena: cardLoadoutSchema,
+      /** v55: the Spire's team. */
+      spire: cardLoadoutSchema,
+    }),
     shards: z.number().int().min(0),
     /** v26: cards marked to hunt (DESIGN.md §7 Wishlist). */
     wishlist: z.array(z.string()),
@@ -219,6 +224,8 @@ export const serializedStateSchema = z.object({
       level: z.record(z.string(), z.number().int().min(0)).default({}),
     })
     .default({ day: null, used: {}, best: {}, paid: {}, level: {} }),
+  /** v55: the Spire tower's best floor (DESIGN.md: Gate Heirlooms come from the Spire). */
+  spire: z.object({ best: z.number().int().min(0) }).default({ best: 0 }),
   /** v49: the arena, the season clock and the shop coins (DESIGN.md Arena and raids). */
   arena: z
     .object({
@@ -290,9 +297,9 @@ export const serializedStateSchema = z.object({
   }),
   /** v30: the Heirloom Gate, Heirloom shards and trees (DESIGN.md §7, §10). */
   heirlooms: z.object({
-    shards: counts,
-    pity: z.number().int().min(0),
     pulls: z.number().int().min(0),
+    /** v55: the doors a paid Gate pull opened and the player has not picked from yet. */
+    doors: z.array(z.string()).nullable().default(null),
     trees: z.record(z.string(), z.array(z.string())),
   }),
   /** v48: farming posts (DESIGN.md §2 A team farms a finished dungeon). */
@@ -404,6 +411,7 @@ export function serializeState(state: GameState): SerializedState {
     starter: { ...state.starter },
     tutorial: { ...state.tutorial },
     raids: cloneRaids(state.raids),
+    spire: { best: state.spire.best },
     arena: cloneArena(state.arena),
     discoveredBonds: [...state.discoveredBonds],
     expeditions: {
@@ -831,6 +839,7 @@ function deserializeCards(saved: SerializedState['cards'], content: Content): Ca
   const modes: CardState['modes'] = {
     raids: cleanLoadout(saved.modes.raids.slots),
     arena: cleanLoadout(saved.modes.arena.slots),
+    spire: cleanLoadout(saved.modes.spire.slots),
   };
   // Unknown cards and repeats are dropped from the wishlist; a marked card need not be owned.
   const wishlist = [...new Set(saved.wishlist)].filter((id) => content.cardById.has(id));
@@ -847,17 +856,12 @@ function deserializeCards(saved: SerializedState['cards'], content: Content): Ca
  */
 function deserializeHeirlooms(state: GameState, saved: SerializedState, content: Content): void {
   const isHeirloom = (id: string): boolean => content.cardById.get(id)?.heirloom === true;
-  const shards: Record<string, number> = {};
-  for (const [id, n] of Object.entries(saved.heirlooms.shards)) {
-    if (isHeirloom(id) && n > 0) shards[id] = n;
-  }
+  const doors = saved.heirlooms.doors?.filter(isHeirloom) ?? null;
   state.heirlooms = {
-    shards,
-    pity: saved.heirlooms.pity,
     pulls: saved.heirlooms.pulls,
+    doors: doors && doors.length > 0 ? doors : null,
     trees: {},
   };
-  const gate = content.heirlooms.gate;
   const moved = [...(saved.heirloomMigration ?? [])].sort((a, b) => b.stars - a.stars);
   for (const entry of moved) {
     const from = content.cardById.get(entry.card);
@@ -879,9 +883,9 @@ function deserializeHeirlooms(state: GameState, saved: SerializedState, content:
         skillOpen: false,
       };
     } else {
-      const worth =
-        gate.unlockShards + gate.starShards.slice(0, stars - 1).reduce((a, b) => a + b, 0);
-      addHeirloomShards(state, content, target.id, worth);
+      // A second old Heirloom of the same type adds its stars to the one already there.
+      const held = state.cards.owned[target.id]!;
+      held.stars = Math.min(MAX_STARS, held.stars + stars);
     }
   }
   // Trees last: the points read the Heirloom cards' stars and levels.
@@ -910,6 +914,7 @@ function deserializeTableUpdate(state: GameState, saved: SerializedState, conten
   state.combat.cardsOut = [...new Set(state.combat.cardsOut.filter(isFighting))];
   const focusKind = saved.summon.focusKind;
   state.starter = { ...saved.starter };
+  state.spire = { best: Math.min(saved.spire.best, content.spire.floors) };
   state.raids = {
     day: saved.raids.day,
     used: { ...saved.raids.used },

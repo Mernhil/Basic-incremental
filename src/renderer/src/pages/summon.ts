@@ -7,7 +7,8 @@ import {
   focusKinds,
   heirloomGateInfo,
   localDay,
-  pullHeirloomGate,
+  openHeirloomGate,
+  pickHeirloomDoor,
   portalInfo,
   pull,
   resolvePortal,
@@ -44,7 +45,8 @@ import {
   handSummary,
   heirloomBoardView,
   heirloomDeckView,
-  heirloomRevealViews,
+  heirloomRevealView,
+  heirloomDoorViews,
   lastHandView,
   lockedHeirloomState,
   oddsTable,
@@ -669,9 +671,13 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
     });
     const about = h('p', 'sm-door__about');
     const buttons = h('div', 'sm-door__buttons');
-    const doPullOf = (n: PullCount): void => (heirloom ? doHeirloomPull(n) : doPull(id, n));
-    const single = pullButton(COPY.summon.pullOne, false, () => doPullOf(1));
+    const doPullOf = (n: PullCount): void => (heirloom ? doOpenGate() : doPull(id, n));
+    const single = pullButton(heirloom ? COPY.summon.openGate : COPY.summon.pullOne, false, () =>
+      doPullOf(1),
+    );
     const ten = pullButton(COPY.summon.pullTen, true, () => doPullOf(10));
+    // the Gate has one price and one button: ten scrolls, three doors
+    ten.el.hidden = heirloom;
     buttons.append(single.el, ten.el);
     root.append(pic, h('h2', 'sm-door__name px-display', name), about);
     let hunt: HTMLElement | null = null;
@@ -700,11 +706,7 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
       focus = { box };
       root.append(box);
     }
-    let pity: DoorUi['pity'] = null;
-    if (heirloom) {
-      pity = pityBlock(COPY.summon.pityLabel, COPY.summon.pityMeter(name));
-      root.append(pity.box);
-    }
+    const pity: DoorUi['pity'] = null;
     root.append(buttons);
     const crack = (on: boolean): void => {
       root.classList.toggle('is-ajar', on);
@@ -722,18 +724,11 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
   const boardFacts = h('p', 'sm-board__facts');
   const boardGrid = h('div', 'sm-board__grid');
   boardGrid.setAttribute('role', 'table');
-  const boardPity = h('div', 'sm-board__pity');
-  const boardPityValue = h('b', 'bi-num');
-  const boardPityFill = h('i');
-  const boardPityTrack = h('div', 'sm-pity__track px-well');
-  boardPityTrack.append(boardPityFill);
-  boardPity.append(
-    h('span', 'sm-board__pitylabel px-display', COPY.summon.pityLabel),
-    boardPityTrack,
-    boardPityValue,
-  );
   const boardOdds = h('p', 'sm-board__odds');
-  board.append(boardTitle, boardFacts, boardGrid, boardPity, boardOdds);
+  // the open doors of a Gate pull wait here for a pick
+  const boardDoors = h('section', 'sm-doorpick');
+  boardDoors.hidden = true;
+  board.append(boardTitle, boardFacts, boardDoors, boardGrid, boardOdds);
   let boardKey = '';
 
   function renderBoard(s: GameState): void {
@@ -741,9 +736,7 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
     const v = heirloomBoardView(info, content);
     set(boardTitle, v.title);
     set(boardFacts, v.facts);
-    set(boardOdds, `${v.odds}. ${v.pityNote}`);
-    set(boardPityValue, COPY.summon.pityOf(info.pity.count, info.pity.threshold));
-    boardPityFill.style.width = `${Math.round(info.pity.progress * 100)}%`;
+    renderDoorPick(info);
     const key = JSON.stringify(v.rows);
     if (key === boardKey) return;
     boardKey = key;
@@ -778,16 +771,11 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
         stars.setAttribute('aria-hidden', 'true');
         stars.dataset['tier'] = 'heirloom';
         if (c.owned) stars.innerHTML = starSpritesHtml(c.stars);
-        const bar = h('span', 'sm-cell__bar px-well');
-        const fill = h('i');
-        fill.style.width = `${Math.round(c.progress * 100)}%`;
-        bar.append(fill);
         cell.append(
           pic,
           h('b', 'sm-cell__name', c.name),
           stars,
-          bar,
-          h('span', 'sm-cell__count bi-num', c.shardsText),
+          h('span', 'sm-cell__count bi-num', c.starsText),
         );
         row.append(cell);
       }
@@ -796,15 +784,61 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
     boardGrid.replaceChildren(head, ...rows);
   }
 
-  function doHeirloomPull(count: PullCount): void {
+  /** Pays the Gate's scrolls and opens its doors; the pick is made on the board below. */
+  function doOpenGate(): void {
     if (busy) return;
-    const result = pullHeirloomGate(ctx.state(), content, count, defaultRng);
+    const result = openHeirloomGate(ctx.state(), content, defaultRng);
     if (!result.ok) return;
-    busy = true;
     hideTip();
     ctx.apply(result.state);
-    const after = result.state;
-    const reveal = heirloomRevealViews(result.results, content);
+    boardKey = '';
+    render();
+  }
+
+  /** The open doors: each shows the Heirloom behind it; taking one closes the others for good. */
+  function renderDoorPick(info: ReturnType<typeof heirloomGateInfo>): void {
+    const views = heirloomDoorViews(info, content);
+    boardDoors.hidden = views.length === 0;
+    const key = JSON.stringify(views);
+    if (boardDoors.dataset['k'] === key) return;
+    boardDoors.dataset['k'] = key;
+    const title = h('h3', 'sm-doorpick__title px-display', COPY.summon.doorsTitle);
+    const hint = h('p', 'sm-doorpick__hint', COPY.summon.doorsHint);
+    const row = h('div', 'sm-doorpick__row');
+    for (const v of views) {
+      const card = content.cardById.get(v.cardId)!;
+      const b = h('button', 'sm-doorpick__door px-panel');
+      b.type = 'button';
+      b.dataset['door'] = v.cardId;
+      b.dataset['side'] = v.side;
+      b.setAttribute('aria-label', v.label);
+      const pic = h('span', 'sm-doorpick__pic');
+      pic.innerHTML = `<svg viewBox="${ITEM_VIEWBOX}" aria-hidden="true" focusable="false">${cardTierArt(card, 'heirloom')}</svg>`;
+      const stars = h('span', 'sm-cell__stars bi-starset bi-stars');
+      stars.setAttribute('aria-hidden', 'true');
+      stars.dataset['tier'] = 'heirloom';
+      if (v.owned) stars.innerHTML = starSpritesHtml(v.stars);
+      b.append(
+        pic,
+        h('b', 'sm-doorpick__name', v.name),
+        stars,
+        h('span', 'sm-doorpick__gives', v.gives),
+      );
+      b.addEventListener('click', () => takeDoor(v.cardId));
+      row.append(b);
+    }
+    boardDoors.replaceChildren(title, hint, row);
+  }
+
+  function takeDoor(cardId: string): void {
+    if (busy) return;
+    const taken = pickHeirloomDoor(ctx.state(), content, cardId);
+    if (!taken.ok) return;
+    busy = true;
+    hideTip();
+    ctx.apply(taken.state);
+    const after = taken.state;
+    const reveal = [heirloomRevealView(taken.result, content)];
     handViews = reveal;
     hand = lastHandView(reveal, content).map((view) => ({
       view,
@@ -819,16 +853,10 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
       views: reveal,
       face: (id) => cardFaceProps(content, after, id) ?? heirloomFace(after, id),
       cutin: cutinOf,
-      again: {
-        can: () => {
-          const info = heirloomGateInfo(ctx.state(), content);
-          return (count === 1 ? info.single : info.ten).affordable;
-        },
-        run: () => doHeirloomPull(count),
-      },
       ...(ctx.sound ? { sound: ctx.sound } : {}),
       onClose: () => {
         busy = false;
+        boardKey = '';
         render();
         doors.get(heirloomId)?.single.el.focus({ preventScroll: true });
       },
@@ -1050,15 +1078,11 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
 
   function renderHeirloom(s: GameState): void {
     const ui = doors.get(heirloomId);
-    if (!ui?.pity) return;
-    const v = heirloomDeckView(heirloomGateInfo(s, content), content);
-    set(ui.about, `${doorAbout('heirloom_gate', null)} · ${v.line}`);
-    set(ui.pity.value, v.pityText);
-    ui.pity.fill.style.width = `${Math.round(v.pityProgress * 100)}%`;
-    ui.pity.bar.setAttribute('aria-valuemax', String(v.pityThreshold));
-    ui.pity.bar.setAttribute('aria-valuenow', String(v.pityCount));
+    if (!ui) return;
+    const info = heirloomGateInfo(s, content);
+    const v = heirloomDeckView(info, content);
+    set(ui.about, v.doorsOpen ? COPY.summon.gateOpenDoors : `${v.about} · ${v.line}`);
     setPull(ui.single, v.single, v.resourceId, v.name, 1);
-    setPull(ui.ten, v.ten, v.resourceId, v.name, 10);
     if (openGate === heirloomId) renderBoard(s);
   }
 
