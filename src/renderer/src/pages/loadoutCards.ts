@@ -64,7 +64,7 @@ export function loadoutProps(content: Content, state: GameState, cardId: string)
     element: card.element,
     rank,
     rarity: cardStyle(card),
-    face: cardFaceOf(info),
+    face: cardFaceOf(info, content),
     theme: resolveCard(content, state.cosmetics.loadout, {
       id: card.id,
       rank,

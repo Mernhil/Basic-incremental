@@ -345,6 +345,11 @@ export const STATS = [
   'burst.takenFill',
   /** Strength of heals, shields, regen and drain (base `moves.json` `healPower`). Scope: job. */
   'move.healPower',
+  /** Strength of Shields and Wards, base 1 (the Shielder team bonus). Scope: job. */
+  'move.shieldPower',
+  /** Percent more damage to an enemy under half health (base 0, so bonuses are `flat`), counted for the share of a fight an enemy
+   *  spends there (`moves.json` `conditions.belowHalf`; the Burst team bonus). Scope: dungeon. */
+  'combat.finisher',
   /** Chance a hit or signature attack crits (clamped to 0..1). Scope: dungeon. */
   'combat.critChance',
   /** Damage multiplier of a crit (at least 1). Scope: dungeon. */
@@ -572,12 +577,34 @@ const cardBase = {
 export const CARD_ROLES = ['tank', 'dps', 'support'] as const;
 export type CardRole = (typeof CARD_ROLES)[number];
 
+/**
+ * The directions (DESIGN.md Every card has a direction): what a card does for a team. A card's
+ * weapon type gives its basic attack and its ultimate, its direction its skill and one passive
+ * line (moves.json `directions`). A tag to build with, never a rule about who may be on a team.
+ */
+export const DIRECTIONS = [
+  'healer',
+  'shielder',
+  'buffer',
+  'battery',
+  'debuffer',
+  'controller',
+  'burst',
+  'sustain',
+] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
 /** A fighting card: an Ability for itself and a Team bonus for the team (DESIGN.md §5 Loadouts). */
 export const fightingCardSchema = z.strictObject({
   ...cardBase,
   job: z.literal('fighting'),
   /** Tank, DPS or Support: a label and a guide for placement, never a lock (DESIGN.md §5 Roles). */
   role: z.enum(CARD_ROLES),
+  /** The main direction: its skill and passive (every Wood to Prismatic card has one, and no two
+   *  cards of a weapon type share it; `checkMoves`). */
+  direction: z.enum(DIRECTIONS).optional(),
+  /** The second trait (the mix): that direction's passive at `moves.json` `traitShare`. */
+  trait: z.enum(DIRECTIONS).optional(),
   /** What the card does itself in the fight, in any loadout slot. */
   ability: cardEffectSchema,
   /** What the card gives the whole team, in any loadout slot. */
@@ -2833,11 +2860,52 @@ export const kitUltSchema = z.strictObject({
   name,
   strike: z.number().min(0),
 });
-/** The effects a move carries at one tier of the ladder (the skill ladder, user 2026-11-28). */
+/** The effects a move carries at one tier of the ladder (the skill ladder, user 2026-11-28). A step
+ *  without `skill` has none of the kit's: below T6 the skill is the card's direction's. */
 const ladderStepSchema = z.strictObject({
-  skill: z.array(moveEffectSchema),
+  skill: z.array(moveEffectSchema).default([]),
   ult: z.array(moveEffectSchema),
 });
+
+/** When a passive effect counts: the whole fight, with each of the card's ultimates, or on each
+ *  crit of the cards it lands on. */
+export const PASSIVE_TIMINGS = ['always', 'ult', 'crit'] as const;
+export type PassiveTiming = (typeof PASSIVE_TIMINGS)[number];
+/** The effect kinds each timing can carry (the fight has a rule for these and no others). */
+export const PASSIVE_KINDS: Readonly<Record<PassiveTiming, readonly MoveEffectKind[]>> = {
+  always: ['rally', 'ward', 'weaken', 'regen'],
+  ult: ['heal', 'shield', 'charge', 'execute', 'stagger', 'drain'],
+  crit: ['charge'],
+};
+/** One line of a direction's passive: an effect and when it counts. `value` is the Gold value
+ *  (`tiers.passive` scales it); an `always` effect needs no `seconds`. */
+export const passiveEffectSchema = moveEffectSchema
+  .extend({ per: z.enum(PASSIVE_TIMINGS) })
+  .refine((e) => PASSIVE_KINDS[e.per].includes(e.kind), {
+    message: 'this effect kind has no rule for this timing',
+  })
+  .refine((e) => e.seconds === undefined && e.stacks === undefined, {
+    message: 'a passive effect has no seconds and no stacks',
+  });
+export type PassiveEffect = z.output<typeof passiveEffectSchema>;
+
+/** A direction: its skill (the second attack), what the skill carries at each tier that has a skill
+ *  slot (T6 and Heirloom cards stand on Prismatic's), and its passive line. */
+const directionSchema = z.strictObject({
+  /** "Healer". */
+  name,
+  /** What it does, for the screen: "brings health back". */
+  text: z.string().min(1),
+  skill: kitSkillSchema,
+  ladder: z.strictObject({
+    bronze: z.array(moveEffectSchema).min(1),
+    silver: z.array(moveEffectSchema).min(1),
+    gold: z.array(moveEffectSchema).min(1),
+    prismatic: z.array(moveEffectSchema).min(1),
+  }),
+  passive: z.array(passiveEffectSchema).min(1),
+});
+export type DirectionRule = z.output<typeof directionSchema>;
 export type KitSkill = z.output<typeof kitSkillSchema>;
 export type KitUlt = z.output<typeof kitUltSchema>;
 const kitSchema = z.strictObject({
@@ -2866,6 +2934,8 @@ const moveTierSchema = z.strictObject({
   every: z.number().gt(0),
   seconds: z.number().gt(0),
   ultEffect: z.number().gt(0),
+  /** Factor on a direction's passive values (1 at Gold): the passive grows with tier. */
+  passive: z.number().gt(0),
 });
 export const MOVE_LEANS = ['power', 'tempo', 'duration', 'reach'] as const;
 export type MoveLean = (typeof MOVE_LEANS)[number];
@@ -2943,6 +3013,8 @@ export const movesFileSchema = z.strictObject({
   teamBonuses: z.strictObject({
     element: z.record(z.enum(ELEMENTS), teamBonusSchema),
     family: teamBonusSchema,
+    /** Two, three or four cards of one main direction: small, so a mixed team is as good. */
+    direction: z.record(z.enum(DIRECTIONS), teamBonusSchema),
   }),
   /** The average growth of a stacking effect over the fight, as a share of its `stacks`. */
   stackAverage: z.number().min(0).max(1),
@@ -2957,6 +3029,10 @@ export const movesFileSchema = z.strictObject({
     staff: kitSchema,
     scythe: kitSchema,
   }),
+  /** The eight directions: the skill and passive of a card with that main direction. */
+  directions: z.record(z.enum(DIRECTIONS), directionSchema),
+  /** Share of a direction's passive a card gets from it as its second trait. */
+  traitShare: z.number().gt(0).max(1),
   /** What a T6 or Heirloom card's element adds to its skill, and to its ultimate by side. */
   elements: z.strictObject({
     water: sideLayerSchema,

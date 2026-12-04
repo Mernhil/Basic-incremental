@@ -197,6 +197,20 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
       chipRow(d.stats, {
         tierName: w.tierName,
         xpText: w.atCap ? '' : `${w.xpNow} / ${w.xpNeed}`,
+        direction: movesData?.direction
+          ? {
+              id: movesData.direction.id,
+              name: movesData.direction.name,
+              title: COPY.moves.directionTitle(movesData.direction.name, movesData.direction.text),
+            }
+          : null,
+        trait: movesData?.trait
+          ? {
+              id: movesData.trait.id,
+              name: movesData.trait.name,
+              title: COPY.moves.traitTitle(movesData.trait.name, movesData.trait.text),
+            }
+          : null,
       }),
       statPlaques(d.stats),
       nextLevelPlaque(d, w.level, w.xp, w.atCap),

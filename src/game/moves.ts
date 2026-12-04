@@ -1,9 +1,11 @@
 import type {
   CardElement,
   Content,
+  Direction,
   MoveEffect,
   MoveEffectKind,
   MoveTarget,
+  PassiveEffect,
   RankTier,
 } from '../data';
 import {
@@ -19,8 +21,10 @@ import { cloneState, type GameState, type OwnedCard } from './state';
 /**
  * Three attacks per card (DESIGN.md §2 Three attacks per card; moves.json). Every fighting card
  * has its normal hit, a skill on its own timer (damage plus effects; opened once with Cores) and an
- * ultimate on the full gauge (today's signature attack, plus effects). Wood to Prismatic share their
- * weapon type's kit and the tier opens part of it; a T6 or Heirloom card has its own named moves,
+ * ultimate on the full gauge (today's signature attack, plus effects). A Wood to Prismatic card is
+ * its weapon plus its direction (DESIGN.md Every card has a direction): the weapon type's kit gives
+ * the ultimate, the direction the skill and a passive line, both growing with the tier; a second
+ * trait adds another direction's passive at a share. A T6 or Heirloom card has its own named moves,
  * built from the kit, its element and its side.
  *
  * The fight deals effects as their average, the way it deals crits (combat.ts `critFactor`): an
@@ -50,9 +54,21 @@ export interface ResolvedUlt {
   effects: MoveEffect[];
 }
 
+/** A direction's passive on one card: the main direction's in full, a second trait's at its share. */
+export interface ResolvedPassive {
+  direction: Direction;
+  /** The second trait's passive (weaker), not the main direction's. */
+  trait: boolean;
+  effects: PassiveEffect[];
+}
+
 export interface CardMoves {
   kind: WeaponKit;
   element: CardElement | null;
+  /** The main direction, whose skill and passive the card has; null for a card without one. */
+  direction: Direction | null;
+  /** The passive lines: they count whether or not the skill is open. */
+  passives: ResolvedPassive[];
   /** Null when the card's tier has no skill slot (Wood). */
   skill: ResolvedSkill | null;
   ult: ResolvedUlt;
@@ -76,6 +92,9 @@ const ADDS_UP: readonly MoveEffect['kind'][] = [
 
 /** Effects the heal power (moves.json `healPower`) strengthens. */
 const HEALING: readonly MoveEffect['kind'][] = ['heal', 'shield', 'regen', 'drain'];
+
+/** Effects the shield power (`move.shieldPower`) strengthens. */
+const SHIELDING: readonly MoveEffect['kind'][] = ['shield', 'ward'];
 
 /** One move's effects with each kind and target once (its kit, layers and twist merged). */
 export function mergeEffects(list: readonly MoveEffect[]): MoveEffect[] {
@@ -115,10 +134,15 @@ function scaled(
   value: number,
   seconds: number,
   healPower = 1,
+  shieldPower = 1,
 ): MoveEffect[] {
   return mergeEffects(list).map((e) => ({
     ...e,
-    value: e.value * value * (HEALING.includes(e.kind) ? healPower : 1),
+    value:
+      e.value *
+      value *
+      (HEALING.includes(e.kind) ? healPower : 1) *
+      (SHIELDING.includes(e.kind) ? shieldPower : 1),
     ...(e.seconds !== undefined && e.seconds > 0 ? { seconds: e.seconds * seconds } : {}),
   }));
 }
@@ -150,9 +174,17 @@ export function cardMoves(
   const lasts = Math.max(0, stat('move.effectSeconds', 1));
   const seconds = tier.seconds * lean.seconds * lasts;
   const heal = Math.max(0, stat('move.healPower', rules.healPower));
+  const shield = Math.max(0, stat('move.shieldPower', 1));
   // The ladder (the skill ladder, user 2026-11-28): Wood to Prismatic carry their own step; a
   // T6 or Heirloom card stands on Prismatic's, adds its trigger and, as an Heirloom, its chain.
-  const step = kit.ladder[top ? 'prismatic' : (card.tier as keyof typeof kit.ladder)];
+  const stepTier = top ? 'prismatic' : (card.tier as keyof typeof kit.ladder);
+  const step = kit.ladder[stepTier];
+  // The direction gives the skill (its name, timer, hit and effects by tier); a card without one
+  // keeps its kit's.
+  const direction = card.direction ?? null;
+  const dir = direction ? rules.directions[direction] : null;
+  const skillBase = dir ? dir.skill : kit.skill;
+  const skillStep = dir ? (stepTier === 'wood' ? [] : dir.ladder[stepTier]) : step.skill;
   const trigger = top ? kit.trigger : { skill: [], ult: [] };
   const chain = card.tier === 'heirloom' ? kit.chain : { skill: [], ult: [] };
 
@@ -160,14 +192,15 @@ export function cardMoves(
   if (tier.skill) {
     const layer = element ? rules.elements[element].skill : [];
     skill = {
-      name: own?.skill ?? kit.skill.name,
-      every: Math.max(1, stat('move.skillInterval', kit.skill.every * tier.every * lean.every)),
-      strike: Math.max(0, stat('move.skillPower', kit.skill.strike * tier.strike * lean.strike)),
+      name: own?.skill ?? skillBase.name,
+      every: Math.max(1, stat('move.skillInterval', skillBase.every * tier.every * lean.every)),
+      strike: Math.max(0, stat('move.skillPower', skillBase.strike * tier.strike * lean.strike)),
       effects: scaled(
-        [...step.skill, ...trigger.skill, ...chain.skill, ...layer, ...(own?.extra?.skill ?? [])],
+        [...skillStep, ...trigger.skill, ...chain.skill, ...layer, ...(own?.extra?.skill ?? [])],
         lean.skillEffect * power,
         seconds,
         heal,
+        shield,
       ),
       open: owned?.skillOpen === true,
     };
@@ -190,10 +223,33 @@ export function cardMoves(
     tier.ultEffect * power,
     seconds,
     heal,
+    shield,
   );
+  const passiveOf = (d: Direction, share: number, trait: boolean): ResolvedPassive => ({
+    direction: d,
+    trait,
+    effects: rules.directions[d].passive.map((e) => ({
+      ...e,
+      value:
+        e.value *
+        tier.passive *
+        share *
+        power *
+        (HEALING.includes(e.kind) ? heal : 1) *
+        (SHIELDING.includes(e.kind) ? shield : 1),
+    })),
+  });
+  const passives = direction
+    ? [
+        passiveOf(direction, 1, false),
+        ...(card.trait ? [passiveOf(card.trait, rules.traitShare, true)] : []),
+      ]
+    : [];
   return {
     kind,
     element,
+    direction,
+    passives,
     skill,
     ult: {
       name: own?.ult ?? kit.ult.name,
@@ -295,6 +351,11 @@ export function applyMoves(
   const execute = new Array<number>(n).fill(1);
   const ward = new Array<number>(n).fill(0);
   const sureCrit = new Array<boolean>(n).fill(false);
+  // Passives that count the whole fight stand beside the moves' effects: they add to them.
+  const passiveRally = new Array<number>(n).fill(0);
+  const passiveWard = new Array<number>(n).fill(0);
+  const passiveWeaken = new Array<number>(n).fill(0);
+  const critFill = new Array<number>(n).fill(0);
   const heals: HealShare[][] = cards.map(() => []);
   const mark = new Map<CardElement, number>();
   const markTime = new Map<CardElement, number>();
@@ -381,8 +442,10 @@ export function applyMoves(
         strike: c.hit.mul(m.skill.strike),
       });
     }
+    // A passive that rides the ultimate lands with it, beside the weapon's own effects.
+    const riding = m.passives.flatMap((p) => p.effects.filter((e) => e.per === 'ult'));
     events.push({
-      effects: m.ult.effects,
+      effects: [...m.ult.effects, ...riding],
       period: ultPeriod[i]!,
       ult: true,
       strike: c.signature.mul(m.ult.strike),
@@ -463,11 +526,51 @@ export function applyMoves(
     }
   });
 
+  // The passives that do not ride a move (a passive sets up no combo and is no debuff for a
+  // condition): the whole fight, or on each crit of the cards they land on.
+  cards.forEach((c, i) => {
+    for (const p of c.moves?.passives ?? []) {
+      for (const e of p.effects) {
+        if (e.per === 'ult') continue;
+        const value =
+          e.value * conditionShare(e.when, i) * (e.needs ? (setupUp.get(e.needs) ?? 0) : 1);
+        if (!(value > 0)) continue;
+        const to = receivers(i, e.on);
+        if (e.per === 'crit') {
+          // Gauge on a crit: each receiver gains it as often as it crits.
+          for (const r of to)
+            critFill[r] = critFill[r]! + value * Math.min(1, cards[r]!.critChance + focus[r]!);
+          continue;
+        }
+        switch (e.kind) {
+          case 'rally':
+            for (const r of to) passiveRally[r] = Math.max(passiveRally[r]!, value);
+            break;
+          case 'ward':
+            for (const r of to) passiveWard[r] = Math.max(passiveWard[r]!, value);
+            break;
+          case 'weaken':
+            passiveWeaken[i] = Math.max(passiveWeaken[i]!, value);
+            break;
+          case 'regen':
+            // So much a second, paid with the card's ultimates like every heal.
+            if (Number.isFinite(ultPeriod[i]!)) addHeal(i, e.on, value * ultPeriod[i]!);
+            break;
+        }
+      }
+    }
+  });
+
   return cards.map((c, i): MoveOutcome => {
     const m = c.moves;
     const markUp = c.element ? (mark.get(c.element) ?? 0) : 0;
     const marked = c.element ? (markTime.get(c.element) ?? 0) : 0;
-    const dmg = (1 + rally[i]!) * (1 + expose) * (1 + markUp) * (1 + c.resisted * marked);
+    const dmg =
+      (1 + rally[i]!) *
+      (1 + passiveRally[i]!) *
+      (1 + expose) *
+      (1 + markUp) *
+      (1 + c.resisted * marked);
     const old = critAverage(c.critChance, c.critDamage);
     const crit = critAverage(Math.min(1, c.critChance + focus[i]!), c.critDamage).div(old);
     const interval = c.interval / (1 + haste[i]!);
@@ -483,13 +586,16 @@ export function applyMoves(
     return {
       interval,
       fill:
-        c.fill + charge[i]! * interval + (c.takenFill ?? 0) * (c.takenPerSecond ?? 0) * interval,
+        c.fill +
+        charge[i]! * interval +
+        critFill[i]! +
+        (c.takenFill ?? 0) * (c.takenPerSecond ?? 0) * interval,
       hit,
       signature,
       heals: heals[i]!,
-      weaken: 1 - (1 - weaken[i]!) * (1 - stagger[i]!),
+      weaken: 1 - (1 - weaken[i]!) * (1 - stagger[i]!) * (1 - passiveWeaken[i]!),
       skillEvery: m?.skill?.open ? m.skill.every : 0,
-      ward: Math.min(0.9, ward[i]!),
+      ward: Math.min(0.9, 1 - (1 - ward[i]!) * (1 - passiveWard[i]!)),
     };
   });
 }

@@ -102,7 +102,8 @@ export function createCard(initial: CardProps): CardView {
       <div class="bi-info__line bi-info__line--meta"><span class="bi-info__stars"></span><span class="bi-info__rarity"></span></div>
       <div class="bi-info__bar" aria-hidden="true"><i></i></div>
     </footer>
-    <span class="bi-card__lv"><b></b><i></i></span>`;
+    <span class="bi-card__lv"><b></b><i></i></span>
+    <span class="bi-card__dir"></span>`;
 
   const q = <T extends Element>(sel: string) => el.querySelector(sel) as T;
   const name = q<HTMLElement>('.bi-card__name');
@@ -114,6 +115,7 @@ export function createCard(initial: CardProps): CardView {
   const lvChip = q<HTMLElement>('.bi-card__lv');
   const lvNow = q<HTMLElement>('.bi-card__lv b');
   const lvMax = q<HTMLElement>('.bi-card__lv i');
+  const dirChip = q<HTMLElement>('.bi-card__dir');
   const rarityWord = q<HTMLElement>('.bi-info__rarity');
   const stars = q<HTMLElement>('.bi-stars');
   const head = q<HTMLElement>('.bi-card__head');
@@ -161,7 +163,7 @@ export function createCard(initial: CardProps): CardView {
       'aria-label',
       p.boss
         ? `${p.name}, ${p.label}`
-        : `${p.name}, ${p.label}, ${TIER_NAMES[p.rank.tier]} ${p.rank.stars} of 6 stars`,
+        : `${p.name}, ${p.label}${p.face?.direction ? `, ${p.face.direction.name}` : ''}, ${TIER_NAMES[p.rank.tier]} ${p.rank.stars} of 6 stars`,
     );
     name.textContent = p.name;
     fitName();
@@ -183,6 +185,13 @@ export function createCard(initial: CardProps): CardView {
     lvChip.hidden = !face?.level || Boolean(p.boss);
     lvNow.textContent = face?.level ? String(face.level.value) : '';
     lvMax.textContent = face?.level ? `/${face.level.cap}` : '';
+    // the direction badge (DESIGN.md Every card has a direction): a word chip, no picture yet
+    const dir = p.boss ? null : (face?.direction ?? null);
+    dirChip.hidden = !dir;
+    dirChip.textContent = dir?.name ?? '';
+    dirChip.title = dir?.title ?? '';
+    if (dir) dirChip.dataset['dir'] = dir.id;
+    else delete dirChip.dataset['dir'];
     // the word is the card's tier (DESIGN.md §5 The tier is the rarity); `rarity` is its colour style
     rarityWord.textContent = p.rarity ? gradeLabel(styleGrade(p.rarity)) : '';
     if (p.rarity) el.dataset['rarity'] = p.rarity;

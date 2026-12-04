@@ -219,7 +219,8 @@ export function buildTeam(
       0,
     )
       .mul(skill.damage)
-      .mul(critFactor(crit));
+      .mul(critFactor(crit))
+      .mul(finisherFactor(content, mods, ctx));
     const hit = dps.mul(burst.interval);
     const position = placed[slot]!.position;
     // A tree skill that heals with the signature still does, with the ultimate.
@@ -251,6 +252,15 @@ export function buildTeam(
     };
   });
   return withMovesApplied ? withMoves(content, base, dungeonId, incomingInterval) : base;
+}
+
+/**
+ * More damage to an enemy under half health (`combat.finisher`, a percent), as the average over
+ * a fight: it counts for the share of the fight an enemy spends there (`conditions.belowHalf`).
+ */
+function finisherFactor(content: Content, mods: readonly Modifier[], ctx: StatContext): number {
+  const percent = Math.max(0, computeStat('combat.finisher', 0, mods, ctx).value.toNumber());
+  return 1 + (percent / 100) * content.moves.conditions.belowHalf;
 }
 
 /** A card's reduction as a share (0 to the cap), after the `combat.reduction` modifiers. */

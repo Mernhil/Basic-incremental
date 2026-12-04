@@ -26,6 +26,8 @@ const real = loadContent();
 const moves = (effects: MoveEffect[]): CardMoves => ({
   kind: 'sword',
   element: 'fire',
+  direction: null,
+  passives: [],
   skill: null,
   ult: { name: 'Test', strike: 1, effects },
 });
@@ -56,9 +58,10 @@ describe('setups and payoffs on a card', () => {
   it('a payoff names a setup that a combo lists', () => {
     const setups = new Set(real.moves.combos.map((c) => c.setup));
     const needs: string[] = [];
-    for (const kit of Object.values(real.moves.kits))
-      for (const step of [...Object.values(kit.ladder), kit.trigger, kit.chain])
-        for (const e of [...step.skill, ...step.ult]) if (e.needs) needs.push(e.needs);
+    // payoffs belong to directions, not weapon kits (card directions, 2026-12-04)
+    for (const dir of Object.values(real.moves.directions))
+      for (const step of Object.values(dir.ladder))
+        for (const e of step) if (e.needs) needs.push(e.needs);
     expect(needs.length).toBeGreaterThan(0);
     for (const n of needs) expect(setups.has(n as never), n).toBe(true);
   });
@@ -141,12 +144,16 @@ describe('team bonuses', () => {
 });
 
 describe('cards in the content', () => {
-  it('shipped Prismatic cards carry payoffs the kits name', () => {
+  it('shipped Prismatic cards carry the payoffs of their direction', () => {
     const open = { ...newOwnedCard('prismatic'), skillOpen: true };
-    const sword = cardMoves(real, 'prism_paladin', open)!;
-    expect(cardTags(real, sword).paysOff).toContain('mark');
-    const lance = real.cards.find((c) => c.tier === 'prismatic' && c.item.kind === 'lance')!;
-    expect(cardTags(real, cardMoves(real, lance.id, open)).paysOff).toContain('ward');
+    const of = (direction: string) =>
+      real.cards.find(
+        (c) => c.job === 'fighting' && c.tier === 'prismatic' && c.direction === direction,
+      )!;
+    const burst = cardTags(real, cardMoves(real, of('burst').id, open));
+    expect(burst.paysOff).toEqual(expect.arrayContaining(['mark', 'wound']));
+    expect(cardTags(real, cardMoves(real, of('buffer').id, open)).paysOff).toContain('ward');
+    expect(cardTags(real, cardMoves(real, of('healer').id, open)).paysOff).toContain('shield');
     const wood = cardMoves(content, 'hedge_acolyte', newOwnedCard('wood'))!;
     expect(cardTags(content, wood)).toEqual({ setsUp: [], paysOff: [] });
   });

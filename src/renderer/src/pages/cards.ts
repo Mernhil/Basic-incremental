@@ -1,4 +1,4 @@
-import { RANK_TIERS, RARITIES, styleGrade } from '../../../data';
+import { DIRECTIONS, RANK_TIERS, RARITIES, styleGrade, type Direction } from '../../../data';
 import { gradeLabel } from '../../../game';
 import {
   buyHeirloomNode,
@@ -127,7 +127,7 @@ export function createCardsPage(
   let clipboard: { mode: LoadoutMode; slots: (string | null)[] } | null = null;
   let jobFilter: Job | null = null;
   let readyOnly = false;
-  let roleFilter: 'tank' | 'dps' | 'support' | null = null;
+  let directionFilter: Direction | null = null;
   let sort: Sort = 'rarity';
   let selected: string | null = null;
   /** The Heirloom selected on the Heirlooms tab. */
@@ -314,15 +314,22 @@ export function createCardsPage(
     for (const job of JOB_ORDER) {
       chips.append(chip(JOB_NAMES[job], jobFilter === job, `job-${job}`, () => (jobFilter = job)));
     }
-    for (const role of ['tank', 'dps', 'support'] as const) {
-      chips.append(
-        chip(
-          COPY.cards.combatRoles[role],
-          roleFilter === role,
-          `role-${role}`,
-          () => (roleFilter = roleFilter === role ? null : role),
-        ),
+    // the directions, in place of Tank, DPS and Support (DESIGN.md Every card has a direction)
+    const dirChips = h('div', 'cp-chips cp-chips--dir');
+    dirChips.setAttribute('role', 'group');
+    dirChips.setAttribute('aria-label', COPY.cards.directionFilters);
+    for (const d of DIRECTIONS) {
+      const rule = content.moves.directions[d];
+      const b = chip(
+        rule.name,
+        directionFilter === d,
+        `dir-${d}`,
+        () => (directionFilter = directionFilter === d ? null : d),
       );
+      b.classList.add('cp-chip--dir');
+      b.dataset['dir'] = d;
+      b.title = COPY.cards.directionFilterTitle(rule.name, rule.text);
+      dirChips.append(b);
     }
     const readyCount = entries.filter(isReady).length;
     chips.append(
@@ -347,14 +354,16 @@ export function createCardsPage(
     const tools = h('div', 'cp-tools');
     tools.append(sortLabel, count);
     if (shards.classList.contains('cp-shards--tool')) tools.prepend(shards);
-    bar.append(chips, tools);
+    bar.append(chips, tools, dirChips);
 
     // grid
     const shown = sorted(
       entries.filter(
         (e) =>
           (!jobFilter || e.job === jobFilter) &&
-          (!roleFilter || e.combatRole === roleFilter) &&
+          (!directionFilter ||
+            e.direction?.id === directionFilter ||
+            e.trait?.id === directionFilter) &&
           (!readyOnly || isReady(e)),
       ),
     );
@@ -404,7 +413,9 @@ export function createCardsPage(
       b.dataset.key = `tile-${e.id}`;
       b.setAttribute('aria-pressed', String(e.id === selected));
       // the loadout role is a word for screen readers only: the full-art card carries no chips
-      const role = e.role ? `, ${COPY.cards.slotName(e.role.slot)}` : '';
+      const role =
+        (e.direction ? `, ${e.direction.name}` : '') +
+        (e.role ? `, ${COPY.cards.slotName(e.role.slot)}` : '');
       const detail = e.owned
         ? `${COPY.cards.rankText(TIER_NAMES[e.rank.tier]!, e.rank.stars)}, ${COPY.cards.level} ${e.level}${role}${isReady(e) ? `, ${COPY.cards.readyTag}` : ''}`
         : COPY.cards.notFound;
@@ -771,6 +782,13 @@ export function createCardsPage(
       facts.append(d);
     };
     if (e.job === 'fighting') {
+      if (e.direction)
+        fact(
+          COPY.cards.directionFact,
+          e.trait
+            ? COPY.cards.directionWithTrait(e.direction.name, e.trait.name)
+            : e.direction.name,
+        );
       if (e.combatRole) fact(COPY.cards.roleFact, COPY.cards.combatRoles[e.combatRole]);
       fact(COPY.cards.ability, e.ability);
       fact(COPY.cards.teamBonus, e.teamBonus);

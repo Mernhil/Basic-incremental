@@ -144,8 +144,19 @@ function pinNoFightRework(bundled: Content): Content {
   const tiers = Object.fromEntries(
     Object.entries(bundled.moves.tiers).map(([t, v]) => [t, { ...v, strike: 1 }]),
   ) as unknown as Content['moves']['tiers'];
+  // No directions (card directions, 2026-12-04): every card fights its weapon type's kit, so the
+  // rule tests keep their numbers. The direction tests use the real `loadContent()`.
+  const cards = bundled.cards.map((c) => {
+    if (c.job !== 'fighting') return c;
+    const rest = { ...c };
+    delete rest.direction;
+    delete rest.trait;
+    return rest;
+  });
   return {
     ...bundled,
+    cards,
+    cardById: new Map(cards.map((c) => [c.id, c])),
     combat: {
       ...bundled.combat,
       fight,

@@ -6,4 +6,7 @@ export interface CardFace {
   level: { value: number; cap: number } | null;
   /** Progress to the next level, 0..1. */
   progress: number;
+  /** The direction badge: the main direction's name and what it does (its tooltip); absent on a
+   *  card without a direction. */
+  direction?: { id: string; name: string; title: string } | null;
 }
