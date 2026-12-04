@@ -43,6 +43,7 @@ import { createDetailsPanel } from './shell/details';
 import {
   isCrystal,
   isHeaderResource,
+  isResourceShown,
   moneyCoinArt,
   resourceIconId,
   resourceIconMarkup,
@@ -142,20 +143,22 @@ export async function startGame(root: HTMLElement, version: string): Promise<voi
   installArtDefs();
   // The header shows only Money and the two crystals (DESIGN.md §11); every other resource lives
   // behind the Details button, where its coins fly. Icons are swappable ids (ui/resourceIcons).
-  const currencies: Currency[] = content.resources.map((r) => {
-    const iconId = resourceIconId(r);
-    const art = resourceIconMarkup(r);
-    return {
-      id: r.id,
-      name: r.name,
-      icon: KIND_ICON[r.kind],
-      iconId,
-      inDetails: !isHeaderResource(r),
-      crystal: isCrystal(r),
-      ...(art ? { art } : {}),
-      tip: () => `${r.name}: ${fmt(loop.state.resources[r.id] ?? new Decimal(0))}`,
-    };
-  });
+  const currencies: Currency[] = content.resources
+    .filter((r) => isResourceShown(content, r))
+    .map((r) => {
+      const iconId = resourceIconId(r);
+      const art = resourceIconMarkup(r);
+      return {
+        id: r.id,
+        name: r.name,
+        icon: KIND_ICON[r.kind],
+        iconId,
+        inDetails: !isHeaderResource(r),
+        crystal: isCrystal(r),
+        ...(art ? { art } : {}),
+        tip: () => `${r.name}: ${fmt(loop.state.resources[r.id] ?? new Decimal(0))}`,
+      };
+    });
   // the account level tooltip: XP, points to spend, and what the badge opens
   const levelTip = (): HTMLElement => {
     const v = levelBadge(accountInfo(loop.state, content));
@@ -299,7 +302,7 @@ export async function startGame(root: HTMLElement, version: string): Promise<voi
         rows: list.map(rowOf),
       })),
     });
-    shell.setGoals(claimableQuests(loop.state));
+    shell.setGoals(claimableQuests(loop.state, content));
   }
   // every opening starts on the short list, with the numbers of this moment
   shell.goalsButton.addEventListener('click', () => {
@@ -403,6 +406,7 @@ export async function startGame(root: HTMLElement, version: string): Promise<voi
     const s = loop.state;
     const mods = collectModifiers(s, content);
     for (const r of content.resources) {
+      if (!isResourceShown(content, r)) continue;
       const header = isHeaderResource(r);
       // only the header chips show a rate, worked out for Money and the crystals too
       shell.setCurrency(

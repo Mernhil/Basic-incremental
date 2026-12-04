@@ -20,7 +20,7 @@ const GATE = 'legacy_gate';
 
 /** The bundled content with the Legacy Gate switched on (it ships disabled until its screen). */
 function gateContent(): Content {
-  const raw = structuredClone(bundledRawContent());
+  const raw = structuredClone({ ...bundledRawContent(), features: { glamour: true } });
   const portals = raw.portals as { id: string; enabled?: boolean }[];
   portals.find((p) => p.id === GATE)!.enabled = true;
   return validateContent(raw);
@@ -119,13 +119,13 @@ describe('legacy skins content', () => {
   });
 
   it('rejects a weapon without base art whose skins are not all legacy', () => {
-    const raw = structuredClone(bundledRawContent());
+    const raw = structuredClone({ ...bundledRawContent(), features: { glamour: true } });
     (raw.weaponSkins as { skins: { legacy: boolean }[] }[])[1]!.skins[0]!.legacy = false;
     expect(() => validateContent(raw)).toThrow(ContentValidationError);
   });
 
   it('rejects a skin set for an item type that does not exist', () => {
-    const raw = structuredClone(bundledRawContent());
+    const raw = structuredClone({ ...bundledRawContent(), features: { glamour: true } });
     (raw.weaponSkins as { weapon: string }[])[0]!.weapon = 'soul_reaper';
     expect(() => validateContent(raw)).toThrow(/weaponSkins/);
   });

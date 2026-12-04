@@ -682,6 +682,7 @@ export const COPY = {
       medals: (n: number) => (n === 1 ? '1 medal tier' : `${n} medal tiers`),
       portal_pity: 'Pulls counted toward each pity',
       crystals: (summon: string, glamour: string) => `${summon} Summon, ${glamour} Glamour`,
+      crystalsPaused: (summon: string) => `${summon} Summon`,
       starlight: (n: string) => `${n} in hand`,
       camp: (n: number) =>
         n === 1 ? 'Its level and slots, 1 card farming' : `Its level and slots, ${n} cards farming`,
@@ -888,6 +889,8 @@ export const COPY = {
     dailyLabel: (summon: string, glamour: string) =>
       `Claim the daily scrolls: ${summon} Summon, ${glamour} Glamour`,
     dailyGives: (summon: string, glamour: string) => `+${summon} Summon, +${glamour} Glamour`,
+    dailyLabelPaused: (summon: string) => `Claim the daily scrolls: ${summon} Summon`,
+    dailyGivesPaused: (summon: string) => `+${summon} Summon`,
     gate: 'Wardrobe Gate',
     gateLocked: 'Opens with the Wardrobe',
     gateAbout: 'Pulls cosmetic sets and items. Duplicates feed their upgrade levels.',
@@ -979,6 +982,7 @@ export const COPY = {
     skinsGroup: 'Weapon skins',
     ownToUnlock: (card: string) => `Own ${card} to unlock`,
     legacyLocked: 'Pull it from the Legacy Gate',
+    legacyPaused: 'Not available for now',
     artOnly: 'A skin changes the weapon picture only.',
     worn: 'Worn',
     tileLabel: (name: string, worn: boolean, locked: string | null) =>
@@ -1067,6 +1071,7 @@ export const COPY = {
       dungeon: (d: string) => `Rare drop in ${d}`,
       prestige: 'Ascension reward',
       gate: 'Wardrobe Gate',
+      paused: 'Not available for now',
       achievement: 'Achievement reward',
       track: (level: number) => `Account level ${level} reward`,
       shop: 'Card shard shop',

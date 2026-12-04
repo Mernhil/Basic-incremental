@@ -504,7 +504,9 @@ export function itemDetail(
 
 /** Where an item comes from, in words. */
 export function sourceText(content: Content, id: string, source: WardrobeItem['source']): string {
-  const inGate = content.allPortals.some((p) => p.enabled && p.pool.some((e) => e.itemId === id));
+  const inGate =
+    content.features.glamour &&
+    content.allPortals.some((p) => p.enabled && p.pool.some((e) => e.itemId === id));
   switch (source) {
     case 'starter':
       return t.source.starter;
@@ -516,7 +518,7 @@ export function sourceText(content: Content, id: string, source: WardrobeItem['s
     case 'prestige':
       return t.source.prestige;
     case 'portal':
-      return t.source.gate;
+      return content.features.glamour ? t.source.gate : t.source.paused;
     case 'achievement':
       return t.source.achievement;
     case 'track': {

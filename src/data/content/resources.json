@@ -85,7 +85,8 @@
     "name": "Glamour Scroll",
     "kind": "scroll",
     "tier": 2,
-    "keptOnAscend": true
+    "keptOnAscend": true,
+    "feature": "glamour"
   },
   {
     "id": "heirloom_scroll",

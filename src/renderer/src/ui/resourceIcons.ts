@@ -31,7 +31,16 @@ const ICON_BY_KIND: Readonly<Record<Resource['kind'], ResourceIconId>> = {
 export const resourceIconId = (r: Pick<Resource, 'id' | 'kind'>): ResourceIconId =>
   ICON_BY_RESOURCE[r.id] ?? ICON_BY_KIND[r.kind];
 
-/** True for the three resources the header shows: Money and the two scrolls. */
+/**
+ * False for a resource whose feature switch (`features.json`) is off: no header chip, no details
+ * line, no sprite. Its code and the amount in the save stay.
+ */
+export const isResourceShown = (
+  content: { features: Record<string, boolean> },
+  r: { feature?: string | undefined },
+): boolean => !r.feature || content.features[r.feature] === true;
+
+/** True for the resources the header shows: Money and the two scrolls. */
 export const isHeaderResource = (r: Pick<Resource, 'kind'>): boolean =>
   r.kind === 'currency' || r.kind === 'scroll';
 

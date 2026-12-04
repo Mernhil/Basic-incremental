@@ -113,9 +113,12 @@ export function questList(state: GameState, content: Content): QuestEntry[] {
 }
 
 /** How many quests wait to be claimed (the number on the Goals button). */
-export function claimableQuests(state: GameState): number {
+export function claimableQuests(state: GameState, content?: Content): number {
   let n = 0;
-  for (const q of Object.values(state.quests)) if (!q.claimed) n++;
+  // a quest of a paused feature is not listed, so it is not counted either
+  const listed = content ? new Set(content.quests.map((q) => q.id)) : null;
+  for (const [id, q] of Object.entries(state.quests))
+    if (!q.claimed && (!listed || listed.has(id))) n++;
   return n;
 }
 

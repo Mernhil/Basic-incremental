@@ -947,7 +947,13 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
 
   // the Wardrobe Gate opens with the Wardrobe (DESIGN.md §7); until then it shows as locked
   const gateOpen = content.portals.some((p) => p.kind === 'cosmetics');
-  const byKind = (kind: string) => content.portals.filter((p) => p.kind === kind);
+  // Glamour paused (`features.json`): the Wardrobe Gate and the Legacy Gate leave the page, locked
+  // gate included; their data stays
+  const glamourOn = content.features.glamour;
+  const byKind = (kind: string) =>
+    content.portals.filter(
+      (p) => p.kind === kind && (glamourOn || (kind !== 'cosmetics' && kind !== 'skins')),
+    );
   const doorNames: Record<string, string> = {
     card_portal: content.portals.find((p) => p.id === 'card_portal')?.name ?? 'Card Portal',
     [FOCUS_PORTAL_ID]: 'Focus Portal',
@@ -962,7 +968,7 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
     if (p.id !== 'card_portal') order.push([p.id, p.name, portalDeck(p.id)]);
   }
   for (const p of byKind('cosmetics')) order.push([p.id, p.name, portalDeck(p.id)]);
-  if (!gateOpen) order.push(['wardrobe_locked', COPY.summon.gate, lockedDeck()]);
+  if (glamourOn && !gateOpen) order.push(['wardrobe_locked', COPY.summon.gate, lockedDeck()]);
   for (const p of byKind('skins')) order.push([p.id, p.name, portalDeck(p.id)]);
   for (const [id, name, deck] of order) colDecks.append(gate(id, name, deck));
 
@@ -981,6 +987,9 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
     fmt(content.scrolls.daily.summon),
     fmt(content.scrolls.daily.glamour),
   ];
+  // paused: the daily Glamour pays as Summon, so the claim shows one total
+  const dailyPaused = (): string =>
+    fmt(content.scrolls.daily.summon.add(content.scrolls.daily.glamour));
   dailyBtn.addEventListener('click', () => {
     const result = claimDaily(ctx.state(), content, localDay(new Date()));
     if (result.ok) ctx.apply(result.state);
@@ -1132,12 +1141,21 @@ export function createSummonPage(page: HTMLElement, ctx: SummonContext): { rende
   function renderDaily(s: GameState): void {
     const [summon, glamour] = dailyAmounts();
     const ready = dailyAvailable(s, localDay(new Date()));
-    set(dailyGives, COPY.summon.dailyGives(summon, glamour));
+    set(
+      dailyGives,
+      glamourOn
+        ? COPY.summon.dailyGives(summon, glamour)
+        : COPY.summon.dailyGivesPaused(dailyPaused()),
+    );
     set(dailyBtn, ready ? COPY.summon.dailyClaim : COPY.summon.dailyClaimed);
     dailyBtn.disabled = !ready || busy;
     dailyBtn.setAttribute(
       'aria-label',
-      ready ? COPY.summon.dailyLabel(summon, glamour) : COPY.summon.dailyClaimed,
+      !ready
+        ? COPY.summon.dailyClaimed
+        : glamourOn
+          ? COPY.summon.dailyLabel(summon, glamour)
+          : COPY.summon.dailyLabelPaused(dailyPaused()),
     );
   }
 

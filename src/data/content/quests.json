@@ -1101,7 +1101,8 @@
           "resource": "glamour_scroll",
           "amount": "2"
         }
-      ]
+      ],
+      "feature": "glamour"
     },
     {
       "id": "cosmetics_5",
@@ -1117,7 +1118,8 @@
           "resource": "glamour_scroll",
           "amount": "3"
         }
-      ]
+      ],
+      "feature": "glamour"
     },
     {
       "id": "cosmetics_10",
@@ -1133,7 +1135,8 @@
           "resource": "glamour_scroll",
           "amount": "5"
         }
-      ]
+      ],
+      "feature": "glamour"
     },
     {
       "id": "full_set",
@@ -1148,7 +1151,8 @@
           "resource": "glamour_scroll",
           "amount": "4"
         }
-      ]
+      ],
+      "feature": "glamour"
     },
     {
       "id": "logging_1k",

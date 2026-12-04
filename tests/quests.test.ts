@@ -164,13 +164,16 @@ describe('settling, claiming and no double claim', () => {
     expect(claimableQuests(all.state)).toBe(0);
   });
 
-  it('pays materials and Glamour Scrolls where the quest does', () => {
+  it('pays materials and Summon Scrolls where the quest does (Glamour is paused)', () => {
     const state = newGame();
     state.quests['trial_clear'] = { doneAt: 1, claimed: false };
     const r = claimQuest(state, content, 'trial_clear');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect((r.state.resources['glamour_scroll'] ?? new Decimal(0)).toNumber()).toBeGreaterThan(0);
+    expect((r.state.resources['glamour_scroll'] ?? new Decimal(0)).toNumber()).toBe(0);
+    expect((r.state.resources['summon_scroll'] ?? new Decimal(0)).toNumber()).toBeGreaterThan(
+      (state.resources['summon_scroll'] ?? new Decimal(0)).toNumber(),
+    );
   });
 
   it('the tick marks a quest done while play goes on', () => {

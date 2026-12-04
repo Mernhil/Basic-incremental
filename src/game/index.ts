@@ -237,6 +237,7 @@ export {
   localDay,
   dailyAvailable,
   claimDaily,
+  pausedGlamour,
   focusKinds,
   setFocusKind,
   revealPlan,
