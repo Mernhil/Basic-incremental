@@ -87,6 +87,7 @@ _Built (overview, Summon and pulls): the portal level, the T6 pity, the first 10
 
 ### Cosmetics
 
+- [To build] **Glamour paused** (user, 2026-12-04: "in tutto cio mi sa che possiamo togliere per adesso la parte glamour non l'ho ancora mai usata", then "si procedi così" on the controller's plan). The Wardrobe Gate, the Legacy Gate (skins) and Glamour Scrolls leave the screens for now: no gates, no Glamour Scroll in the header, no glamour tabs. It is hidden, not deleted: the code and the saved data stay, so it can come back. Owned cosmetics stay worn and keep their small buffs; nothing is refunded. Every reward that paid Glamour Scrolls pays Summon Scrolls of the same worth instead; Glamour Scrolls already owned stay in the save, unused. Today: the glamour gates and scrolls are in the game.
 - [To build] **Frames made by the user** (user, 2026-11-12: "sure we'll customize frames as well since you mentioned it but chat does that not you"). The user has ChatGPT design more card frames; Claude does not design them. Today: no frame cosmetics made by the user beyond the existing borders and card kits.
 - [To build] **New finish, tick and number items** (user, 2026-11-12: "throw all away and redo a new batch"). A new batch of items for each of the three empty slots: finishes done well, and damage-number styles made for the redone number display. Today: the three slots exist with no items.
 
