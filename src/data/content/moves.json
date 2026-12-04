@@ -1,54 +1,61 @@
 {
-  "$comment": "Three attacks per card (DESIGN.md section 2): the kits of Wood to Prismatic, the element and side layers of T6 and Heirloom cards, and each T6 and Heirloom card's named moves. Every number is a placeholder tuned with the sim. Source: design/moveset-2026-11-22.json, approved by the user 2026-11-22. Fight rework 2026-11-28: each kit carries its ladder (the effects of the skill and the ultimate at each tier), the T6 trigger and the Heirloom chain; healPower, conditions and stackAverage are placeholders tuned with the sim.",
+  "$comment": "Three attacks per card (DESIGN.md section 2): the kits of Wood to Prismatic, the element and side layers of T6 and Heirloom cards, and each T6 and Heirloom card's named moves. Every number is a placeholder tuned with the sim. Source: design/moveset-2026-11-22.json, approved by the user 2026-11-22. Fight rework 2026-11-28: each kit carries its ladder (the effects of the skill and the ultimate at each tier), the T6 trigger and the Heirloom chain; healPower, conditions and stackAverage are placeholders tuned with the sim. Card directions 2026-12-04: a Wood to Prismatic card's skill and passive come from its direction (`directions`: the skill, its ladder by tier, the passive; `tiers.passive` scales the passive, `traitShare` the second trait's); the kits keep the ultimate at every tier and the Prismatic skill T6 and Heirloom cards stand on. Placeholders tuned with the sim.",
   "tiers": {
     "wood": {
       "skill": false,
       "every": 1,
       "seconds": 1,
       "ultEffect": 1,
-      "strike": 1
+      "strike": 1,
+      "passive": 0.5
     },
     "bronze": {
       "skill": true,
       "every": 1,
       "seconds": 1,
       "ultEffect": 1,
-      "strike": 1.05
+      "strike": 1.05,
+      "passive": 0.6
     },
     "silver": {
       "skill": true,
       "every": 1,
       "seconds": 1,
       "ultEffect": 1,
-      "strike": 1.1
+      "strike": 1.1,
+      "passive": 0.8
     },
     "gold": {
       "skill": true,
       "every": 0.8,
       "seconds": 1.5,
       "ultEffect": 1,
-      "strike": 1.25
+      "strike": 1.25,
+      "passive": 1
     },
     "prismatic": {
       "skill": true,
       "every": 0.8,
       "seconds": 1.5,
       "ultEffect": 1.5,
-      "strike": 1.45
+      "strike": 1.45,
+      "passive": 1.25
     },
     "mythic": {
       "skill": true,
       "every": 0.8,
       "seconds": 1.5,
       "ultEffect": 1.5,
-      "strike": 1.7
+      "strike": 1.7,
+      "passive": 1.5
     },
     "heirloom": {
       "skill": true,
       "every": 0.8,
       "seconds": 1.5,
       "ultEffect": 1.5,
-      "strike": 2
+      "strike": 2,
+      "passive": 1.5
     }
   },
   "unlock": {
@@ -120,7 +127,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "haste",
@@ -131,14 +137,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "rally",
-              "on": "self",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "haste",
@@ -149,14 +147,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "rally",
-              "on": "team",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "haste",
@@ -167,14 +157,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "rally",
-              "on": "team",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "haste",
@@ -212,13 +194,6 @@
               "value": 0.12,
               "seconds": 6,
               "when": "debuffed"
-            },
-            {
-              "kind": "rally",
-              "on": "self",
-              "value": 0.25,
-              "seconds": 6,
-              "needs": "mark"
             }
           ]
         }
@@ -231,7 +206,15 @@
             "value": 2
           }
         ],
-        "ult": []
+        "ult": [
+          {
+            "kind": "rally",
+            "on": "self",
+            "value": 0.25,
+            "seconds": 6,
+            "needs": "mark"
+          }
+        ]
       },
       "chain": {
         "skill": [
@@ -265,7 +248,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "expose",
@@ -276,13 +258,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "shield",
-              "on": "self",
-              "value": 0.15
-            }
-          ],
           "ult": [
             {
               "kind": "expose",
@@ -293,14 +268,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "ward",
-              "on": "row",
-              "value": 0.08,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "expose",
@@ -311,19 +278,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "shield",
-              "on": "self",
-              "value": 0.15
-            },
-            {
-              "kind": "ward",
-              "on": "self",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "expose",
@@ -405,7 +359,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "stagger",
@@ -415,14 +368,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "weaken",
-              "on": "enemy",
-              "value": 0.15,
-              "seconds": 6
-            }
-          ],
           "ult": [
             {
               "kind": "stagger",
@@ -432,14 +377,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "weaken",
-              "on": "enemy",
-              "value": 0.15,
-              "seconds": 6
-            }
-          ],
           "ult": [
             {
               "kind": "stagger",
@@ -449,20 +386,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "weaken",
-              "on": "enemy",
-              "value": 0.15,
-              "seconds": 6
-            },
-            {
-              "kind": "ward",
-              "on": "self",
-              "value": 0.1,
-              "seconds": 6
-            }
-          ],
           "ult": [
             {
               "kind": "stagger",
@@ -548,7 +471,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "shield",
@@ -558,13 +480,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "shield",
-              "on": "self",
-              "value": 0.12
-            }
-          ],
           "ult": [
             {
               "kind": "shield",
@@ -574,13 +489,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "shield",
-              "on": "front",
-              "value": 0.12
-            }
-          ],
           "ult": [
             {
               "kind": "shield",
@@ -590,19 +498,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "shield",
-              "on": "front",
-              "value": 0.12
-            },
-            {
-              "kind": "ward",
-              "on": "front",
-              "value": 0.08,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "shield",
@@ -637,13 +532,6 @@
               "kind": "charge",
               "on": "emptiest",
               "value": 3
-            },
-            {
-              "kind": "rally",
-              "on": "team",
-              "value": 0.1,
-              "seconds": 6,
-              "needs": "ward"
             }
           ]
         }
@@ -656,7 +544,15 @@
             "value": 0.1
           }
         ],
-        "ult": []
+        "ult": [
+          {
+            "kind": "rally",
+            "on": "team",
+            "value": 0.1,
+            "seconds": 6,
+            "needs": "ward"
+          }
+        ]
       },
       "chain": {
         "skill": [
@@ -694,7 +590,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "expose",
@@ -705,13 +600,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "stagger",
-              "on": "enemy",
-              "value": 1.5
-            }
-          ],
           "ult": [
             {
               "kind": "expose",
@@ -722,13 +610,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "stagger",
-              "on": "enemy",
-              "value": 1.5
-            }
-          ],
           "ult": [
             {
               "kind": "expose",
@@ -739,13 +620,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "stagger",
-              "on": "enemy",
-              "value": 1.5
-            }
-          ],
           "ult": [
             {
               "kind": "expose",
@@ -821,7 +695,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "wound",
@@ -832,13 +705,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "charge",
-              "on": "self",
-              "value": 3
-            }
-          ],
           "ult": [
             {
               "kind": "wound",
@@ -849,13 +715,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "charge",
-              "on": "emptiest",
-              "value": 3
-            }
-          ],
           "ult": [
             {
               "kind": "wound",
@@ -866,13 +725,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "charge",
-              "on": "emptiest",
-              "value": 3
-            }
-          ],
           "ult": [
             {
               "kind": "wound",
@@ -961,7 +813,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "execute",
@@ -972,13 +823,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "drain",
-              "on": "self",
-              "value": 0.3
-            }
-          ],
           "ult": [
             {
               "kind": "execute",
@@ -989,13 +833,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "drain",
-              "on": "self",
-              "value": 0.3
-            }
-          ],
           "ult": [
             {
               "kind": "execute",
@@ -1006,13 +843,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "drain",
-              "on": "self",
-              "value": 0.3
-            }
-          ],
           "ult": [
             {
               "kind": "execute",
@@ -1101,7 +931,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "focus",
@@ -1112,14 +941,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "focus",
-              "on": "self",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "focus",
@@ -1130,14 +951,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "focus",
-              "on": "team",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "focus",
@@ -1148,20 +961,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "focus",
-              "on": "team",
-              "value": 0.1,
-              "seconds": 5
-            },
-            {
-              "kind": "haste",
-              "on": "self",
-              "value": 0.1,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "focus",
@@ -1239,7 +1038,6 @@
       },
       "ladder": {
         "wood": {
-          "skill": [],
           "ult": [
             {
               "kind": "heal",
@@ -1249,14 +1047,6 @@
           ]
         },
         "bronze": {
-          "skill": [
-            {
-              "kind": "regen",
-              "on": "self",
-              "value": 0.02,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "heal",
@@ -1266,14 +1056,6 @@
           ]
         },
         "silver": {
-          "skill": [
-            {
-              "kind": "regen",
-              "on": "team",
-              "value": 0.02,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "heal",
@@ -1283,14 +1065,6 @@
           ]
         },
         "gold": {
-          "skill": [
-            {
-              "kind": "regen",
-              "on": "team",
-              "value": 0.02,
-              "seconds": 5
-            }
-          ],
           "ult": [
             {
               "kind": "heal",
@@ -1332,12 +1106,6 @@
               "on": "team",
               "value": 0.08,
               "seconds": 5
-            },
-            {
-              "kind": "heal",
-              "on": "team",
-              "value": 0.15,
-              "needs": "shield"
             }
           ]
         }
@@ -1350,7 +1118,14 @@
             "value": 1
           }
         ],
-        "ult": []
+        "ult": [
+          {
+            "kind": "heal",
+            "on": "team",
+            "value": 0.15,
+            "needs": "shield"
+          }
+        ]
       },
       "chain": {
         "skill": [
@@ -1376,6 +1151,530 @@
       }
     }
   },
+  "directions": {
+    "healer": {
+      "name": "Healer",
+      "text": "brings health back",
+      "skill": {
+        "name": "Renew",
+        "every": 10,
+        "strike": 1
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "regen",
+            "on": "lowest",
+            "value": 0.02,
+            "seconds": 5
+          }
+        ],
+        "silver": [
+          {
+            "kind": "regen",
+            "on": "team",
+            "value": 0.02,
+            "seconds": 5
+          }
+        ],
+        "gold": [
+          {
+            "kind": "regen",
+            "on": "team",
+            "value": 0.02,
+            "seconds": 5
+          },
+          {
+            "kind": "heal",
+            "on": "team",
+            "value": 0.08,
+            "needs": "shield"
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "regen",
+            "on": "team",
+            "value": 0.02,
+            "seconds": 5,
+            "stacks": 1
+          },
+          {
+            "kind": "heal",
+            "on": "lowest",
+            "value": 0.06
+          },
+          {
+            "kind": "heal",
+            "on": "team",
+            "value": 0.1,
+            "needs": "shield"
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "heal",
+          "on": "lowest",
+          "value": 0.06,
+          "per": "ult"
+        }
+      ]
+    },
+    "shielder": {
+      "name": "Shielder",
+      "text": "stops damage before it lands",
+      "skill": {
+        "name": "Guard",
+        "every": 12,
+        "strike": 1.5
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "shield",
+            "on": "self",
+            "value": 0.12
+          }
+        ],
+        "silver": [
+          {
+            "kind": "shield",
+            "on": "front",
+            "value": 0.12
+          }
+        ],
+        "gold": [
+          {
+            "kind": "shield",
+            "on": "front",
+            "value": 0.12
+          },
+          {
+            "kind": "ward",
+            "on": "front",
+            "value": 0.08,
+            "seconds": 5
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "shield",
+            "on": "front",
+            "value": 0.12,
+            "stacks": 1
+          },
+          {
+            "kind": "ward",
+            "on": "front",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "ward",
+          "on": "row",
+          "value": 0.04,
+          "per": "always"
+        }
+      ]
+    },
+    "buffer": {
+      "name": "Buffer",
+      "text": "makes allies hit harder or faster",
+      "skill": {
+        "name": "Rally",
+        "every": 12.5,
+        "strike": 1
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "rally",
+            "on": "row",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ],
+        "silver": [
+          {
+            "kind": "rally",
+            "on": "team",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ],
+        "gold": [
+          {
+            "kind": "rally",
+            "on": "team",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "rally",
+            "on": "team",
+            "value": 0.1,
+            "seconds": 5,
+            "stacks": 1
+          },
+          {
+            "kind": "haste",
+            "on": "team",
+            "value": 0.1,
+            "seconds": 5,
+            "needs": "ward"
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "charge",
+          "on": "team",
+          "value": 1,
+          "per": "crit",
+          "needs": "rally"
+        }
+      ]
+    },
+    "battery": {
+      "name": "Battery",
+      "text": "fills allies' gauges",
+      "skill": {
+        "name": "Kindle",
+        "every": 10,
+        "strike": 1.5
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 2
+          }
+        ],
+        "silver": [
+          {
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 3
+          }
+        ],
+        "gold": [
+          {
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 3
+          },
+          {
+            "kind": "charge",
+            "on": "team",
+            "value": 1
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "charge",
+            "on": "emptiest",
+            "value": 3
+          },
+          {
+            "kind": "charge",
+            "on": "team",
+            "value": 1
+          },
+          {
+            "kind": "haste",
+            "on": "team",
+            "value": 0.08,
+            "seconds": 5,
+            "when": "debuffed"
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "charge",
+          "on": "team",
+          "value": 1.5,
+          "per": "ult"
+        }
+      ]
+    },
+    "debuffer": {
+      "name": "Debuffer",
+      "text": "weakens the enemy",
+      "skill": {
+        "name": "Undermine",
+        "every": 10,
+        "strike": 1.5
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.08,
+            "seconds": 5
+          }
+        ],
+        "silver": [
+          {
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ],
+        "gold": [
+          {
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5
+          },
+          {
+            "kind": "weaken",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "expose",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5,
+            "stacks": 1
+          },
+          {
+            "kind": "weaken",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "rally",
+          "on": "self",
+          "value": 0.08,
+          "per": "always",
+          "when": "debuffed"
+        }
+      ]
+    },
+    "controller": {
+      "name": "Controller",
+      "text": "slows the enemy's hits",
+      "skill": {
+        "name": "Pin",
+        "every": 10,
+        "strike": 2
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "stagger",
+            "on": "enemy",
+            "value": 1
+          }
+        ],
+        "silver": [
+          {
+            "kind": "stagger",
+            "on": "enemy",
+            "value": 1.5
+          }
+        ],
+        "gold": [
+          {
+            "kind": "stagger",
+            "on": "enemy",
+            "value": 1.5
+          },
+          {
+            "kind": "weaken",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5,
+            "when": "debuffed"
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "stagger",
+            "on": "enemy",
+            "value": 2
+          },
+          {
+            "kind": "weaken",
+            "on": "enemy",
+            "value": 0.1,
+            "seconds": 5,
+            "stacks": 1
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "weaken",
+          "on": "enemy",
+          "value": 0.04,
+          "per": "always"
+        }
+      ]
+    },
+    "burst": {
+      "name": "Burst",
+      "text": "one huge hit at the right moment",
+      "skill": {
+        "name": "Heavy Blow",
+        "every": 12,
+        "strike": 2.5
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "focus",
+            "on": "self",
+            "value": 0.1,
+            "seconds": 5
+          }
+        ],
+        "silver": [
+          {
+            "kind": "focus",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 5
+          }
+        ],
+        "gold": [
+          {
+            "kind": "focus",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 5
+          },
+          {
+            "kind": "rally",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 6,
+            "needs": "wound"
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "focus",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 5,
+            "stacks": 1
+          },
+          {
+            "kind": "rally",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 6,
+            "needs": "wound"
+          },
+          {
+            "kind": "haste",
+            "on": "self",
+            "value": 0.15,
+            "seconds": 6,
+            "needs": "mark"
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "execute",
+          "on": "enemy",
+          "value": 0.5,
+          "below": 0.3,
+          "per": "ult"
+        }
+      ]
+    },
+    "sustain": {
+      "name": "Sustain",
+      "text": "keeps itself alive while it fights",
+      "skill": {
+        "name": "Siphon",
+        "every": 12,
+        "strike": 2
+      },
+      "ladder": {
+        "bronze": [
+          {
+            "kind": "drain",
+            "on": "self",
+            "value": 0.3
+          }
+        ],
+        "silver": [
+          {
+            "kind": "drain",
+            "on": "self",
+            "value": 0.3
+          },
+          {
+            "kind": "shield",
+            "on": "self",
+            "value": 0.06
+          }
+        ],
+        "gold": [
+          {
+            "kind": "drain",
+            "on": "self",
+            "value": 0.3
+          },
+          {
+            "kind": "shield",
+            "on": "self",
+            "value": 0.1
+          }
+        ],
+        "prismatic": [
+          {
+            "kind": "drain",
+            "on": "self",
+            "value": 0.3,
+            "stacks": 1
+          },
+          {
+            "kind": "shield",
+            "on": "self",
+            "value": 0.1
+          },
+          {
+            "kind": "drain",
+            "on": "lowest",
+            "value": 0.15
+          }
+        ]
+      },
+      "passive": [
+        {
+          "kind": "regen",
+          "on": "self",
+          "value": 0.004,
+          "per": "always"
+        }
+      ]
+    }
+  },
+  "traitShare": 0.5,
   "elements": {
     "fire": {
       "skill": [
@@ -2791,6 +3090,96 @@
         "two": 2,
         "three": 5,
         "four": 9
+      }
+    },
+    "direction": {
+      "healer": {
+        "name": "Healers",
+        "text": "healing",
+        "stat": "move.healPower",
+        "kind": "percent",
+        "steps": {
+          "two": 4,
+          "three": 7,
+          "four": 10
+        }
+      },
+      "shielder": {
+        "name": "Shielders",
+        "text": "bigger Shields and Wards",
+        "stat": "move.shieldPower",
+        "kind": "percent",
+        "steps": {
+          "two": 10,
+          "three": 15,
+          "four": 20
+        }
+      },
+      "buffer": {
+        "name": "Buffers",
+        "text": "effect duration",
+        "stat": "move.effectSeconds",
+        "kind": "percent",
+        "steps": {
+          "two": 5,
+          "three": 8,
+          "four": 12
+        }
+      },
+      "battery": {
+        "name": "Batteries",
+        "text": "gauge fill",
+        "stat": "burst.fill",
+        "kind": "percent",
+        "steps": {
+          "two": 3,
+          "three": 5,
+          "four": 8
+        }
+      },
+      "debuffer": {
+        "name": "Debuffers",
+        "text": "effect strength",
+        "stat": "move.effectPower",
+        "kind": "percent",
+        "steps": {
+          "two": 3,
+          "three": 5,
+          "four": 8
+        }
+      },
+      "controller": {
+        "name": "Controllers",
+        "text": "damage blocked",
+        "stat": "combat.defence",
+        "kind": "flat",
+        "steps": {
+          "two": 1,
+          "three": 2,
+          "four": 3
+        }
+      },
+      "burst": {
+        "name": "Burst cards",
+        "text": "damage to an enemy under half health",
+        "stat": "combat.finisher",
+        "kind": "flat",
+        "steps": {
+          "two": 8,
+          "three": 12,
+          "four": 16
+        }
+      },
+      "sustain": {
+        "name": "Sustain cards",
+        "text": "health",
+        "stat": "combat.health",
+        "kind": "percent",
+        "steps": {
+          "two": 3,
+          "three": 5,
+          "four": 8
+        }
       }
     }
   }

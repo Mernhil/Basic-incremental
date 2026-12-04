@@ -1131,3 +1131,8 @@ html .vh-tools .cp-tabs .cp-tab:not(#_px) {
 .cp-slot .fx-tags {
   margin-top: 3px;
 }
+
+/* the direction filter (DESIGN.md Every card has a direction): its own row under the job chips */
+.cp-chips--dir {
+  flex-basis: 100%;
+}

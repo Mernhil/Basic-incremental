@@ -1,4 +1,4 @@
-import type { JOBS, Rank, Rarity, CardElement, MoveEffectKind } from '../../../data';
+import type { JOBS, Rank, Rarity, CardElement, Direction, MoveEffectKind } from '../../../data';
 import type { SkinPickerView } from './cardSkinsModel';
 import {
   MAX_LOADOUT_HEIRLOOMS,
@@ -115,6 +115,15 @@ export type DetailStatKey =
   | 'output'
   | 'works';
 
+/** A direction as the screens show it: its name and what it does. */
+export interface DirectionView {
+  id: Direction;
+  /** "Buffer". */
+  name: string;
+  /** "makes allies hit harder or faster". */
+  text: string;
+}
+
 export interface DetailStat {
   /** Which stat it is (the panel picks its icon chip and colour by it). */
   key: DetailStatKey;
@@ -130,7 +139,7 @@ export interface DetailStat {
  * ultimate), an ability, the team bonus, a bond.
  */
 export interface DetailEntry {
-  kind: 'hit' | 'skill' | 'ult' | 'ability' | 'team' | 'bond';
+  kind: 'hit' | 'skill' | 'ult' | 'passive' | 'ability' | 'team' | 'bond';
   /** The kind's label ("Ultimate"). */
   kindLabel: string;
   /** The entry's own name ("Cleave", "Oath of Dawn"); empty when the kind says it all. */
@@ -235,6 +244,9 @@ export interface CardEntry {
   /** A fighting card's main ability, or a worker's ability. */
   /** A fighting card's role: Tank, DPS or Support (DESIGN.md §5 Roles); null for a worker. */
   combatRole: 'tank' | 'dps' | 'support' | null;
+  /** A fighting card's main direction and second trait, with their shown names; null without. */
+  direction: DirectionView | null;
+  trait: DirectionView | null;
   /** A fighting card's Ability (a worker's one ability). */
   ability: string;
   /** A fighting card's support effect; empty for a worker (it has one ability). */

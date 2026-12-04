@@ -1,4 +1,4 @@
-import type { Content, MoveEffect, MoveEffectKind } from '../../../data';
+import type { Content, Direction, MoveEffect, MoveEffectKind, PassiveEffect } from '../../../data';
 import {
   cardMoves,
   cardTags,
@@ -13,6 +13,7 @@ import {
 } from '../../../game';
 import { COPY } from '../copy';
 import type { CostPart } from '../settings/cost';
+import type { DirectionView } from './cardsModel';
 import { fmt } from '../settings/numberFormat';
 
 /**
@@ -23,8 +24,8 @@ import { fmt } from '../settings/numberFormat';
  */
 
 export interface AttackRow {
-  kind: 'hit' | 'skill' | 'ult';
-  /** "Hit", "Skill", "Ultimate". */
+  kind: 'hit' | 'skill' | 'ult' | 'passive';
+  /** "Hit", "Skill", "Ultimate", "Passive" (a second trait's: "Trait"). */
   label: string;
   /** The move's name ('' for the hit). */
   name: string;
@@ -53,9 +54,43 @@ export interface MovesView {
   unlock: SkillUnlockView | null;
   /** What the card sets up and pays off, as words ("Mark"), for its tags. */
   tags: CardTags;
+  /** The main direction and the second trait, for the badge; null on a card without one. */
+  direction: DirectionView | null;
+  trait: DirectionView | null;
 }
 
-const pct = (v: number): string => `${Math.round(v * 100)}%`;
+/** A direction as the screens show it. */
+export function directionView(
+  content: Content,
+  id: Direction | null | undefined,
+): DirectionView | null {
+  if (!id) return null;
+  const rule = content.moves.directions[id];
+  return { id, name: rule.name, text: rule.text };
+}
+
+/** What one line of a passive does ("Allies under Rally gain 1 gauge when they crit"). */
+export function passiveText(e: PassiveEffect, element: string | null): string {
+  const c = COPY.moves;
+  if (e.per === 'crit') {
+    const n = String(Math.round(e.value * 10) / 10);
+    const needs = e.needs ? COPY.synergy.effect[e.needs] : '';
+    if (e.on === 'team') return c.passiveCrit(n, needs);
+    const who = c.who[e.on];
+    return c.passiveCritOn(who.charAt(0).toUpperCase() + who.slice(1), n, needs);
+  }
+  const effect: MoveEffect = { ...e };
+  delete (effect as Partial<PassiveEffect>).per;
+  if (e.per === 'always') return effectText({ ...effect, seconds: 0 }, element);
+  const text = effectText(effect, element);
+  const at = text.indexOf(': ');
+  const clause = at >= 0 ? text.slice(at + 2) : text;
+  return c.passiveUlt(clause.charAt(0).toLowerCase() + clause.slice(1));
+}
+
+/** A share as a percent: whole, or with one decimal below 2% so a small passive does not read 0%. */
+const pct = (v: number): string =>
+  `${Math.abs(v) < 0.02 ? Math.round(v * 1000) / 10 : Math.round(v * 100)}%`;
 const secs = (v: number): string => `${Math.round(v * 10) / 10} s`;
 
 /** What one effect does, in a line. */
@@ -178,7 +213,10 @@ export function movesView(
       state: s.open ? 'open' : 'locked',
     });
   } else {
-    const kit = content.moves.kits[moves.kind].skill;
+    // no slot at this tier: the name is the skill its direction (or, without one, its kit) gives later
+    const kit = moves.direction
+      ? content.moves.directions[moves.direction].skill
+      : content.moves.kits[moves.kind].skill;
     rows.push({
       kind: 'skill',
       label: c.skill,
@@ -214,6 +252,23 @@ export function movesView(
     state: 'open',
   });
 
+  // the passive lines: the main direction's, then the second trait's (they count without a skill)
+  for (const p of moves.passives) {
+    const lines = p.effects.map((e) => passiveText(e, moves.element));
+    const name = content.moves.directions[p.direction].name;
+    rows.push({
+      kind: 'passive',
+      label: p.trait ? c.trait : c.passive,
+      name,
+      text: '',
+      effects: lines,
+      effectKinds: p.effects.map((e) => e.kind),
+      line: `${name}: ${lines.join('; ')}`,
+      note: null,
+      state: 'open',
+    });
+  }
+
   let unlock: SkillUnlockView | null = null;
   const cost = skillUnlockCost(content, cardId, collectModifiers(state, content));
   if (owned && moves.skill && !moves.skill.open && cost) {
@@ -223,5 +278,11 @@ export function movesView(
       affordable: have.gte(cost.amount),
     };
   }
-  return { rows, unlock, tags: cardTags(content, moves) };
+  return {
+    rows,
+    unlock,
+    tags: cardTags(content, moves),
+    direction: directionView(content, moves.direction),
+    trait: directionView(content, card.trait),
+  };
 }

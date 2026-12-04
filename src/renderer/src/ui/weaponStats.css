@@ -506,3 +506,14 @@
     font-size: calc(12.5px * var(--wzoom));
   }
 }
+
+/* the direction badge and the second trait: words, until badge pictures exist */
+.wst-chip--direction {
+  color: #1c1a17;
+  background: #f3dc9a;
+  box-shadow: 0 0 0 2px #b8923a;
+}
+.wst-chip--trait {
+  color: #f3dc9a;
+  box-shadow: 0 0 0 2px #b8923a;
+}

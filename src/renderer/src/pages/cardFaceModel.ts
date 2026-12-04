@@ -1,5 +1,6 @@
 import type { Content } from '../../../data';
 import { cardInfo, type CardInfo, type GameState } from '../../../game';
+import { COPY } from '../copy';
 import type { CardFace } from '../ui/cardFace';
 
 /**
@@ -8,8 +9,10 @@ import type { CardFace } from '../ui/cardFace';
  */
 
 /** The face of one card. */
-export function cardFaceOf(info: CardInfo): CardFace {
-  const { owned } = info;
+export function cardFaceOf(info: CardInfo, content: Content): CardFace {
+  const { owned, card } = info;
+  const id = card.job === 'fighting' ? (card.direction ?? null) : null;
+  const rule = id ? content.moves.directions[id] : null;
   const cap = info.levelCap;
   let progress = 0;
   if (owned && cap !== null) {
@@ -20,11 +23,15 @@ export function cardFaceOf(info: CardInfo): CardFace {
   return {
     level: owned && cap !== null ? { value: owned.level, cap } : null,
     progress,
+    direction:
+      id && rule
+        ? { id, name: rule.name, title: COPY.moves.directionTitle(rule.name, rule.text) }
+        : null,
   };
 }
 
 /** The face of a card by id, or null when the id is unknown. */
 export function cardFaceFor(content: Content, state: GameState, cardId: string): CardFace | null {
   const info = cardInfo(state, content, cardId);
-  return info ? cardFaceOf(info) : null;
+  return info ? cardFaceOf(info, content) : null;
 }

@@ -167,6 +167,9 @@ export function powerPlaque(d: WeaponDetail, nextStar: number, subline: string):
 export interface ChipInfo {
   tierName: string;
   xpText: string;
+  /** The direction badge and the second trait's: the name and its tooltip. */
+  direction?: { id: string; name: string; title: string } | null;
+  trait?: { id: string; name: string; title: string } | null;
 }
 export function chipRow(stats: readonly DetailStat[], info: ChipInfo): HTMLElement {
   const row = h('div', 'wst-chips');
@@ -175,6 +178,19 @@ export function chipRow(stats: readonly DetailStat[], info: ChipInfo): HTMLEleme
     if (title) c.title = title;
     row.append(c);
   };
+  // the direction badge leads the row; a second trait follows it, smaller ("+ HEALER")
+  if (info.direction)
+    chip(
+      `wst-chip--direction wst-chip--dir-${info.direction.id}`,
+      info.direction.name.toUpperCase(),
+      info.direction.title,
+    );
+  if (info.trait)
+    chip(
+      `wst-chip--trait wst-chip--dir-${info.trait.id}`,
+      `+ ${info.trait.name.toUpperCase()}`,
+      info.trait.title,
+    );
   for (const s of stats) {
     if (!CHIP_KEYS.has(s.key)) continue;
     const v = s.value.toUpperCase();

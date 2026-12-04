@@ -148,34 +148,61 @@ describe('the skill ladder (DESIGN.md §2 Skills scale with tier)', () => {
     }
   });
 
-  it('Bronze: a skill with one plain effect on one target', () => {
+  // The skill is the card's direction's (card directions, 2026-12-04); the kit keeps the ultimate.
+  const DIRS = Object.keys(live.moves.directions) as (keyof Content['moves']['directions'])[];
+
+  it('Bronze: a skill with one plain effect on one target; the ultimate is as on Wood', () => {
     for (const k of KITS) {
       const { skill, ult } = live.moves.kits[k].ladder.bronze;
-      expect(skill, k).toHaveLength(1);
-      expect(['self', 'enemy', 'emptiest', 'lowest'], k).toContain(skill[0]!.on);
-      expect(skill[0]!.when).toBeUndefined();
+      expect(skill, k).toHaveLength(0);
       expect(ult, k).toEqual(live.moves.kits[k].ladder.wood.ult);
     }
-  });
-
-  it('Silver: one effect each on the skill and the ultimate', () => {
-    for (const k of KITS) {
-      const { skill, ult } = live.moves.kits[k].ladder.silver;
-      expect([k, skill.length]).toEqual([k, 1]);
-      expect([k, ult.length]).toEqual([k, 1]);
+    for (const d of DIRS) {
+      const skill = live.moves.directions[d].ladder.bronze;
+      expect(skill, d).toHaveLength(1);
+      expect(['self', 'enemy', 'emptiest', 'lowest', 'row'], d).toContain(skill[0]!.on);
+      expect(skill[0]!.when).toBeUndefined();
     }
   });
 
-  it('Gold: two effects on one move, or one effect with a condition', () => {
-    for (const k of KITS) {
-      const { skill, ult } = live.moves.kits[k].ladder.gold;
-      const two = skill.length === 2 || ult.length === 2;
-      const cond = [...skill, ...ult].some((e) => e.when);
-      expect(two || cond, k).toBe(true);
+  it('Silver: one effect on the ultimate, one or two plain ones on the skill', () => {
+    for (const k of KITS) expect([k, live.moves.kits[k].ladder.silver.ult.length]).toEqual([k, 1]);
+    for (const d of DIRS) {
+      const skill = live.moves.directions[d].ladder.silver;
+      expect(skill.length, d).toBeGreaterThanOrEqual(1);
+      expect(skill.length, d).toBeLessThanOrEqual(2);
+      expect(
+        skill.some((e) => e.when || e.stacks || e.needs),
+        d,
+      ).toBe(false);
     }
   });
 
-  it('Prismatic: two effects with a condition, or a stacking effect', () => {
+  it('Gold: every card has more on it than its Bronze', () => {
+    const count = (kind: string, tier: 'bronze' | 'gold') => {
+      const c = live.cards.find(
+        (x) => x.job === 'fighting' && x.tier === tier && x.item.kind === kind,
+      )!;
+      const m = cardMoves(live, c.id, { skillOpen: true })!;
+      const seconds = [...m.skill!.effects, ...m.ult.effects].reduce(
+        (a, e) => a + (e.seconds ?? 0),
+        0,
+      );
+      return {
+        effects: m.skill!.effects.length + m.ult.effects.length,
+        seconds,
+        every: m.skill!.every,
+      };
+    };
+    for (const k of KITS) {
+      const [b, g] = [count(k, 'bronze'), count(k, 'gold')];
+      expect(g.effects, k).toBeGreaterThanOrEqual(2);
+      // more effects, or the same ones lasting longer on a faster skill
+      expect(g.effects > b.effects || g.seconds > b.seconds || g.every < b.every, k).toBe(true);
+    }
+  });
+
+  it('Prismatic: a condition, a stacking effect or a payoff, and at least two effects', () => {
     for (const k of KITS) {
       const { skill, ult } = live.moves.kits[k].ladder.prismatic;
       const all = [...skill, ...ult];
@@ -184,6 +211,14 @@ describe('the skill ladder (DESIGN.md §2 Skills scale with tier)', () => {
         k,
       ).toBe(true);
       expect(all.length, k).toBeGreaterThanOrEqual(2);
+    }
+    for (const d of DIRS) {
+      const skill = live.moves.directions[d].ladder.prismatic;
+      expect(
+        skill.some((e) => e.when || e.stacks || e.needs),
+        d,
+      ).toBe(true);
+      expect(skill.length, d).toBeGreaterThanOrEqual(2);
     }
   });
 

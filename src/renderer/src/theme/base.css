@@ -702,3 +702,35 @@ body {
   paint-order: stroke fill;
   -webkit-text-stroke: 2.5px #14100a;
 }
+
+/* the direction badge (DESIGN.md Every card has a direction): a word chip in the level chip's look, stacked on top of it
+   off the card's bottom-right corner. The weapon pictures run from the bottom left to the top right, so that corner of the
+   art window is empty and the chip never lies over a weapon. A word, not a picture: the badge pictures are not drawn yet. */
+.bi-card__dir {
+  position: absolute;
+  z-index: 6;
+  right: -47px;
+  bottom: 36px;
+  box-sizing: border-box;
+  min-width: 61px;
+  height: 21px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #f3dc9a;
+  border-radius: 4px;
+  background: #1c1a17;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  font-family: var(--bi-font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f3dc9a;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.bi-card__dir[hidden],
+.bi-card:not(.bi-card--face) .bi-card__dir {
+  display: none;
+}

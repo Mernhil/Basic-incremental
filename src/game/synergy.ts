@@ -1,4 +1,10 @@
-import type { CardElement, Content, MoveEffectKind } from '../data';
+import {
+  DIRECTIONS,
+  type CardElement,
+  type Content,
+  type Direction,
+  type MoveEffectKind,
+} from '../data';
 import { loadoutCards } from './cards';
 import { cardMoves, type CardMoves } from './moves';
 import type { Modifier } from './modifiers';
@@ -8,7 +14,7 @@ import type { GameState } from './state';
 /**
  * Abilities read at a glance and combine (DESIGN.md): each card names what it sets up and what it
  * pays off, the loadout shows which setup and payoff pairs its four cards make, and cards that
- * belong together (one element, one weapon family) give a team bonus. The pairs and bonus numbers
+ * belong together (one element, one weapon family, one direction) give a team bonus. The pairs and bonus numbers
  * are data (moves.json `combos`, `teamBonuses`); the bonus enters the game as modifiers like a bond.
  */
 
@@ -27,7 +33,7 @@ export function cardTags(content: Content, moves: CardMoves | null): CardTags {
   const effects = [...(moves.skill?.open ? moves.skill.effects : []), ...moves.ult.effects];
   for (const e of effects) {
     if (e.needs) {
-      if (!out.paysOff.includes(e.needs)) out.paysOff.push(e.needs);
+      if (setups.has(e.needs) && !out.paysOff.includes(e.needs)) out.paysOff.push(e.needs);
     } else if (setups.has(e.kind) && !out.setsUp.includes(e.kind)) out.setsUp.push(e.kind);
   }
   return out;
@@ -64,10 +70,12 @@ export interface BonusCard {
   element: CardElement | null;
   /** The weapon type (`item.kind`). */
   kind: string;
+  /** The main direction (a second trait does not count); none on a card without one. */
+  direction?: Direction | null;
 }
 
 export interface TeamBonusState {
-  /** `element:fire` or `family:sword`. */
+  /** `element:fire`, `family:sword` or `direction:shielder`. */
   id: string;
   name: string;
   /** Cards of the kind in the team. */
@@ -104,7 +112,7 @@ function bonusState(
   };
 }
 
-/** The team bonuses of a team: one per element and per weapon type that has a card in it. */
+/** The team bonuses of a team: one per element, weapon type and direction that has a card in it. */
 export function teamBonusesFor(content: Content, cards: readonly BonusCard[]): TeamBonusState[] {
   const rules = content.moves.teamBonuses;
   const out: TeamBonusState[] = [];
@@ -125,6 +133,11 @@ export function teamBonusesFor(content: Content, cards: readonly BonusCard[]): T
     const count = cards.filter((c) => c.kind === kind).length;
     out.push(bonusState(`family:${kind}`, rules.family.name, count, rules.family));
   }
+  for (const direction of DIRECTIONS) {
+    const count = cards.filter((c) => c.direction === direction).length;
+    const rule = rules.direction[direction];
+    if (count > 0) out.push(bonusState(`direction:${direction}`, rule.name, count, rule));
+  }
   return out;
 }
 
@@ -142,7 +155,11 @@ export function loadoutSynergy(state: GameState, content: Content): LoadoutSyner
   const moves = ids.map((id) => cardMoves(content, id, state.cards.owned[id]));
   const bonusCards = ids.map((id) => {
     const card = content.cardById.get(id)!;
-    return { element: card.element ?? null, kind: String(card.item.kind) };
+    return {
+      element: card.element ?? null,
+      kind: String(card.item.kind),
+      direction: card.job === 'fighting' ? (card.direction ?? null) : null,
+    };
   });
   return {
     cards: ids.map((id, i) => ({ id, tags: cardTags(content, moves[i] ?? null) })),

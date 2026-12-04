@@ -373,7 +373,12 @@ export const COPY = {
     /** The three roles (DESIGN.md §5 Roles): a label and a guide, never a lock. */
     combatRoles: { tank: 'Tank', dps: 'DPS', support: 'Support' } as const,
     roleFact: 'Role',
-    roleFilters: 'Roles',
+    /** Card directions (DESIGN.md Every card has a direction): the names come from moves.json. */
+    directionFact: 'Direction',
+    directionWithTrait: (main: string, trait: string) => `${main} + ${trait}`,
+    directionFilters: 'Directions',
+    directionFilterTitle: (name: string, what: string) =>
+      `${name}: ${what}. Shows cards with this main direction or second trait.`,
     inLoadout: (slot: string, job: string) => `${slot} of ${job}`,
     addToLoadout: 'Add to loadout',
     remove: 'Remove from loadout',
@@ -1372,7 +1377,8 @@ export const COPY = {
     setsUp: 'Sets up',
     paysOff: 'Pays off',
     none: 'No combos yet: put a card that sets something up next to one that pays it off.',
-    noBonus: 'No team bonus yet: two cards of one element or one weapon type give one.',
+    noBonus:
+      'No team bonus yet: two cards of one element, one weapon type or one direction give one.',
     active: (name: string) => `${name}: active`,
     needsSetup: (name: string, effect: string) => `${name}: missing a card that sets up ${effect}`,
     needsPayoff: (name: string, effect: string) =>
@@ -1934,6 +1940,21 @@ export const COPY = {
       back: 'in the back row',
     },
     stacks: (p: string) => `grows up to ${p} more over the fight`,
+    /** The passive line a card's direction gives, and its second trait's. */
+    passive: 'Passive',
+    trait: 'Trait',
+    passiveUlt: (clause: string) => `With its ultimate: ${clause}`,
+    passiveCrit: (n: string, effect: string) =>
+      effect
+        ? `Allies under ${effect} gain ${n} gauge when they crit`
+        : `Allies gain ${n} gauge when they crit`,
+    passiveCritOn: (who: string, n: string, effect: string) =>
+      effect
+        ? `While under ${effect}, ${who} gains ${n} gauge on a crit`
+        : `${who} gains ${n} gauge on a crit`,
+    /** The direction badge's tooltip: "Buffer: makes allies hit harder or faster". */
+    directionTitle: (name: string, what: string) => `${name}: ${what}`,
+    traitTitle: (name: string, what: string) => `Second trait, ${name}: ${what}`,
     /** A payoff waits for its setup ("pays off Mark"). */
     needs: (effect: string) => `pays off ${effect}`,
   },

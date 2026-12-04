@@ -553,6 +553,22 @@ function checkMoves(
     if (!c.resources.some((r) => r.id === cost.resource))
       issues.push(`moves.json › unlock › ${tier}: unknown resource "${cost.resource}"`);
   }
+  // Directions (DESIGN.md Every card has a direction): every Wood to Prismatic fighting card has a
+  // main direction, no two cards of a weapon type share it, and a second trait is another one.
+  const mains = new Set<string>();
+  for (const card of c.cards) {
+    if (card.job !== 'fighting') continue;
+    const where = `cards.json › ${card.id}`;
+    if (!top(card) && !card.direction) issues.push(`${where} › direction: needs a main direction`);
+    if (card.trait && !card.direction) issues.push(`${where} › trait: a trait needs a direction`);
+    if (card.trait && card.trait === card.direction)
+      issues.push(`${where} › trait: the second trait is not the main direction`);
+    if (!card.direction || top(card)) continue;
+    const key = `${String(card.item.kind)}:${card.direction}`;
+    if (mains.has(key))
+      issues.push(`${where} › direction: another ${String(card.item.kind)} is a ${card.direction}`);
+    mains.add(key);
+  }
 }
 
 /**

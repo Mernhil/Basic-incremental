@@ -5,6 +5,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "dps",
+    "direction": "burst",
     "item": {
       "kind": "sword"
     },
@@ -38,6 +39,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "dps",
+    "direction": "burst",
     "item": {
       "kind": "dagger"
     },
@@ -79,6 +81,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "shielder",
     "item": {
       "kind": "greatsword"
     },
@@ -351,6 +355,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "dps",
+    "direction": "battery",
     "item": {
       "kind": "scythe"
     },
@@ -402,6 +407,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "dps",
+    "direction": "controller",
     "item": {
       "kind": "spear"
     },
@@ -708,6 +714,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "dps",
+    "direction": "buffer",
     "item": {
       "kind": "sword"
     },
@@ -741,6 +748,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "dps",
+    "direction": "debuffer",
     "item": {
       "kind": "sword"
     },
@@ -774,6 +782,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "dps",
+    "direction": "battery",
     "item": {
       "kind": "sword"
     },
@@ -807,6 +816,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "dps",
+    "direction": "controller",
+    "trait": "buffer",
     "item": {
       "kind": "sword"
     },
@@ -925,6 +936,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "tank",
+    "direction": "shielder",
     "item": {
       "kind": "greatsword"
     },
@@ -966,6 +978,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "tank",
+    "direction": "burst",
     "item": {
       "kind": "greatsword"
     },
@@ -1007,6 +1020,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "tank",
+    "direction": "controller",
     "item": {
       "kind": "greatsword"
     },
@@ -1048,6 +1062,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "tank",
+    "direction": "debuffer",
     "item": {
       "kind": "greatsword"
     },
@@ -1185,6 +1200,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "dps",
+    "direction": "debuffer",
     "item": {
       "kind": "spear"
     },
@@ -1227,6 +1243,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "dps",
+    "direction": "burst",
     "item": {
       "kind": "spear"
     },
@@ -1269,6 +1286,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "dps",
+    "direction": "sustain",
     "item": {
       "kind": "spear"
     },
@@ -1311,6 +1329,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "debuffer",
     "item": {
       "kind": "spear"
     },
@@ -1456,6 +1476,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "tank",
+    "direction": "sustain",
     "item": {
       "kind": "lance"
     },
@@ -1497,6 +1518,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "tank",
+    "direction": "healer",
     "item": {
       "kind": "lance"
     },
@@ -1538,6 +1560,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "tank",
+    "direction": "buffer",
     "item": {
       "kind": "lance"
     },
@@ -1579,6 +1602,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "tank",
+    "direction": "shielder",
     "item": {
       "kind": "lance"
     },
@@ -1620,6 +1644,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "tank",
+    "direction": "burst",
+    "trait": "shielder",
     "item": {
       "kind": "lance"
     },
@@ -1714,6 +1740,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "dps",
+    "direction": "battery",
     "item": {
       "kind": "dagger"
     },
@@ -1755,6 +1782,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "dps",
+    "direction": "debuffer",
     "item": {
       "kind": "dagger"
     },
@@ -1796,6 +1824,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "dps",
+    "direction": "healer",
     "item": {
       "kind": "dagger"
     },
@@ -1837,6 +1866,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "dps",
+    "direction": "shielder",
+    "trait": "battery",
     "item": {
       "kind": "dagger"
     },
@@ -1979,6 +2010,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "tank",
+    "direction": "controller",
     "item": {
       "kind": "hammer"
     },
@@ -2020,6 +2052,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "tank",
+    "direction": "shielder",
     "item": {
       "kind": "hammer"
     },
@@ -2061,6 +2094,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "tank",
+    "direction": "sustain",
     "item": {
       "kind": "hammer"
     },
@@ -2102,6 +2136,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "tank",
+    "direction": "healer",
     "item": {
       "kind": "hammer"
     },
@@ -2143,6 +2178,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "tank",
+    "direction": "debuffer",
+    "trait": "controller",
     "item": {
       "kind": "hammer"
     },
@@ -2237,6 +2274,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "dps",
+    "direction": "buffer",
     "item": {
       "kind": "bow"
     },
@@ -2288,6 +2326,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "dps",
+    "direction": "battery",
     "item": {
       "kind": "bow"
     },
@@ -2339,6 +2378,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "dps",
+    "direction": "burst",
     "item": {
       "kind": "bow"
     },
@@ -2390,6 +2430,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "dps",
+    "direction": "controller",
     "item": {
       "kind": "bow"
     },
@@ -2441,6 +2482,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "burst",
     "item": {
       "kind": "bow"
     },
@@ -2613,6 +2656,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "support",
+    "direction": "healer",
     "item": {
       "kind": "staff"
     },
@@ -2654,6 +2698,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "dps",
+    "direction": "sustain",
     "item": {
       "kind": "staff"
     },
@@ -2695,6 +2740,7 @@
     "job": "fighting",
     "tier": "silver",
     "role": "dps",
+    "direction": "shielder",
     "item": {
       "kind": "staff"
     },
@@ -2736,6 +2782,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "support",
+    "direction": "buffer",
     "item": {
       "kind": "staff"
     },
@@ -2777,6 +2824,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "support",
+    "direction": "battery",
+    "trait": "healer",
     "item": {
       "kind": "staff"
     },
@@ -2919,6 +2968,7 @@
     "job": "fighting",
     "tier": "wood",
     "role": "dps",
+    "direction": "burst",
     "item": {
       "kind": "scythe"
     },
@@ -2970,6 +3020,7 @@
     "job": "fighting",
     "tier": "bronze",
     "role": "dps",
+    "direction": "sustain",
     "item": {
       "kind": "scythe"
     },
@@ -3021,6 +3072,7 @@
     "job": "fighting",
     "tier": "gold",
     "role": "dps",
+    "direction": "controller",
     "item": {
       "kind": "scythe"
     },
@@ -3072,6 +3124,8 @@
     "job": "fighting",
     "tier": "prismatic",
     "role": "dps",
+    "direction": "healer",
+    "trait": "sustain",
     "item": {
       "kind": "scythe"
     },
