@@ -1,5 +1,5 @@
 {
-  "$comment": "Three attacks per card (DESIGN.md section 2): the kits of Wood to Prismatic, the element and side layers of T6 and Heirloom cards, and each T6 and Heirloom card's named moves. Every number is a placeholder tuned with the sim. Source: design/moveset-2026-11-22.json, approved by the user 2026-11-22. Fight rework 2026-11-28: each kit carries its ladder (the effects of the skill and the ultimate at each tier), the T6 trigger and the Heirloom chain; healPower, conditions and stackAverage are placeholders tuned with the sim. Card directions 2026-12-04: a Wood to Prismatic card's skill and passive come from its direction (`directions`: the skill, its ladder by tier, the passive; `tiers.passive` scales the passive, `traitShare` the second trait's); the kits keep the ultimate at every tier and the Prismatic skill T6 and Heirloom cards stand on. Placeholders tuned with the sim.",
+  "$comment": "Three attacks per card (DESIGN.md section 2): the kits of Wood to Prismatic, the element and side layers of T6 and Heirloom cards, and each T6 and Heirloom card's named moves. Every number is a placeholder tuned with the sim. Source: design/moveset-2026-11-22.json, approved by the user 2026-11-22. Fight rework 2026-11-28: each kit carries its ladder (the effects of the skill and the ultimate at each tier), the T6 trigger and the Heirloom chain; healPower, conditions and stackAverage are placeholders tuned with the sim. Card directions 2026-12-04: a Wood to Prismatic card's skill and passive come from its direction (`directions`: the skill, its ladder by tier, the passive; `tiers.passive` scales the passive, `traitShare` the second trait's); the kits keep the ultimate at every tier and the Prismatic skill T6 and Heirloom cards stand on. Placeholders tuned with the sim. T6 factions 2026-12-04: a T6 card's faction is its batch (`factions`: the theme and the three directions its cards lean to; `sides`: the main directions the hero and the villain side lead with); its direction and trait are in cards.json and its passive stands where the kit's `trigger` was (an Heirloom keeps the trigger); `teamBonuses.faction` is the small bonus of two to four cards of a faction.",
   "tiers": {
     "wood": {
       "skill": false,
@@ -1675,6 +1675,27 @@
     }
   },
   "traitShare": 0.5,
+  "factions": {
+    "dragon": {
+      "name": "Dragon",
+      "theme": "tempo and attack",
+      "directions": ["buffer", "burst", "battery"]
+    },
+    "leviathan": {
+      "name": "Leviathan",
+      "theme": "attrition",
+      "directions": ["debuffer", "healer", "sustain"]
+    },
+    "wildwood": {
+      "name": "Wildwood",
+      "theme": "protection and control",
+      "directions": ["shielder", "controller", "healer"]
+    }
+  },
+  "sides": {
+    "mythic": ["healer", "shielder", "buffer", "battery", "sustain"],
+    "void": ["debuffer", "controller", "burst", "sustain"]
+  },
   "elements": {
     "fire": {
       "skill": [
@@ -3179,6 +3200,41 @@
           "two": 3,
           "three": 5,
           "four": 8
+        }
+      }
+    },
+    "faction": {
+      "dragon": {
+        "name": "Dragon faction",
+        "text": "gauge fill",
+        "stat": "burst.fill",
+        "kind": "percent",
+        "steps": {
+          "two": 2,
+          "three": 4,
+          "four": 6
+        }
+      },
+      "leviathan": {
+        "name": "Leviathan faction",
+        "text": "longer debuffs on the enemy",
+        "stat": "move.debuffSeconds",
+        "kind": "percent",
+        "steps": {
+          "two": 10,
+          "three": 15,
+          "four": 20
+        }
+      },
+      "wildwood": {
+        "name": "Wildwood faction",
+        "text": "bigger Shields and Wards",
+        "stat": "move.shieldPower",
+        "kind": "percent",
+        "steps": {
+          "two": 8,
+          "three": 12,
+          "four": 16
         }
       }
     }

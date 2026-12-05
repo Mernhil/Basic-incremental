@@ -103,7 +103,8 @@ export function createCard(initial: CardProps): CardView {
       <div class="bi-info__bar" aria-hidden="true"><i></i></div>
     </footer>
     <span class="bi-card__lv"><b></b><i></i></span>
-    <span class="bi-card__dir"></span>`;
+    <span class="bi-card__dir"></span>
+    <span class="bi-card__faction"></span>`;
 
   const q = <T extends Element>(sel: string) => el.querySelector(sel) as T;
   const name = q<HTMLElement>('.bi-card__name');
@@ -116,6 +117,7 @@ export function createCard(initial: CardProps): CardView {
   const lvNow = q<HTMLElement>('.bi-card__lv b');
   const lvMax = q<HTMLElement>('.bi-card__lv i');
   const dirChip = q<HTMLElement>('.bi-card__dir');
+  const factionChip = q<HTMLElement>('.bi-card__faction');
   const rarityWord = q<HTMLElement>('.bi-info__rarity');
   const stars = q<HTMLElement>('.bi-stars');
   const head = q<HTMLElement>('.bi-card__head');
@@ -163,7 +165,7 @@ export function createCard(initial: CardProps): CardView {
       'aria-label',
       p.boss
         ? `${p.name}, ${p.label}`
-        : `${p.name}, ${p.label}${p.face?.direction ? `, ${p.face.direction.name}` : ''}, ${TIER_NAMES[p.rank.tier]} ${p.rank.stars} of 6 stars`,
+        : `${p.name}, ${p.label}${p.face?.direction ? `, ${p.face.direction.name}` : ''}${p.face?.faction ? `, ${p.face.faction.name} faction` : ''}, ${TIER_NAMES[p.rank.tier]} ${p.rank.stars} of 6 stars`,
     );
     name.textContent = p.name;
     fitName();
@@ -192,6 +194,13 @@ export function createCard(initial: CardProps): CardView {
     dirChip.title = dir?.title ?? '';
     if (dir) dirChip.dataset['dir'] = dir.id;
     else delete dirChip.dataset['dir'];
+    // the faction line of a T6 card (DESIGN.md T6 cards belong to factions): a word chip on top of the direction's
+    const faction = p.boss ? null : (face?.faction ?? null);
+    factionChip.hidden = !faction;
+    factionChip.textContent = faction?.name ?? '';
+    factionChip.title = faction?.title ?? '';
+    if (faction) factionChip.dataset['faction'] = faction.id;
+    else delete factionChip.dataset['faction'];
     // the word is the card's tier (DESIGN.md §5 The tier is the rarity); `rarity` is its colour style
     rarityWord.textContent = p.rarity ? gradeLabel(styleGrade(p.rarity)) : '';
     if (p.rarity) el.dataset['rarity'] = p.rarity;

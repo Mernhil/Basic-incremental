@@ -1,5 +1,5 @@
 import type { Content } from '../../../data';
-import { cardInfo, type CardInfo, type GameState } from '../../../game';
+import { cardFaction, cardInfo, type CardInfo, type GameState } from '../../../game';
 import { COPY } from '../copy';
 import type { CardFace } from '../ui/cardFace';
 
@@ -13,6 +13,8 @@ export function cardFaceOf(info: CardInfo, content: Content): CardFace {
   const { owned, card } = info;
   const id = card.job === 'fighting' ? (card.direction ?? null) : null;
   const rule = id ? content.moves.directions[id] : null;
+  const factionId = cardFaction(content, card.id);
+  const faction = factionId ? content.moves.factions[factionId] : null;
   const cap = info.levelCap;
   let progress = 0;
   if (owned && cap !== null) {
@@ -26,6 +28,14 @@ export function cardFaceOf(info: CardInfo, content: Content): CardFace {
     direction:
       id && rule
         ? { id, name: rule.name, title: COPY.moves.directionTitle(rule.name, rule.text) }
+        : null,
+    faction:
+      factionId && faction
+        ? {
+            id: factionId,
+            name: faction.name,
+            title: COPY.moves.factionTitle(faction.name, faction.theme),
+          }
         : null,
   };
 }

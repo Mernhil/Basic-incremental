@@ -154,8 +154,8 @@ describe('a card is its weapon plus its direction', () => {
     );
   });
 
-  it('a T6 card has no direction yet and keeps its kit', () => {
-    const t6 = live.cards.find((c) => c.job === 'fighting' && c.tier === 'mythic')!;
+  it('an Heirloom has no direction yet and keeps its kit', () => {
+    const t6 = live.cards.find((c) => c.job === 'fighting' && c.tier === 'heirloom')!;
     const m = cardMoves(live, t6.id, { skillOpen: true })!;
     expect(m.direction).toBeNull();
     expect(m.passives).toEqual([]);
@@ -348,7 +348,7 @@ describe('passive: always on', () => {
 });
 
 describe('payoffs belong to directions', () => {
-  it('no kit carries a payoff below T6; a T6 card keeps its kit\x27s until it has a direction', () => {
+  it('no kit carries a payoff below T6; an Heirloom keeps its kit\x27s until it has a direction', () => {
     for (const [k, kit] of Object.entries(live.moves.kits)) {
       for (const step of [...Object.values(kit.ladder), kit.chain])
         for (const e of [...step.skill, ...step.ult]) expect(e.needs, k).toBeUndefined();
@@ -360,7 +360,7 @@ describe('payoffs belong to directions', () => {
     const prism = cardMoves(live, cardOf('sword', 'prismatic').id, open('prismatic'))!;
     expect(prism.ult.effects.some((e) => e.needs)).toBe(false);
     const t6 = live.cards.find(
-      (c) => c.job === 'fighting' && c.tier === 'mythic' && c.item.kind === 'sword',
+      (c) => c.job === 'fighting' && c.tier === 'heirloom' && c.item.kind === 'sword',
     )!;
     const m = cardMoves(live, t6.id, { skillOpen: true })!;
     expect(m.ult.effects.some((e) => e.needs === 'mark')).toBe(true);

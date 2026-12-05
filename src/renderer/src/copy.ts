@@ -375,6 +375,7 @@ export const COPY = {
     roleFact: 'Role',
     /** Card directions (DESIGN.md Every card has a direction): the names come from moves.json. */
     directionFact: 'Direction',
+    factionFact: 'Faction',
     directionWithTrait: (main: string, trait: string) => `${main} + ${trait}`,
     directionFilters: 'Directions',
     directionFilterTitle: (name: string, what: string) =>
@@ -1378,7 +1379,7 @@ export const COPY = {
     paysOff: 'Pays off',
     none: 'No combos yet: put a card that sets something up next to one that pays it off.',
     noBonus:
-      'No team bonus yet: two cards of one element, one weapon type or one direction give one.',
+      'No team bonus yet: two cards of one element, one weapon type, one direction or one faction give one.',
     active: (name: string) => `${name}: active`,
     needsSetup: (name: string, effect: string) => `${name}: missing a card that sets up ${effect}`,
     needsPayoff: (name: string, effect: string) =>
@@ -1954,6 +1955,8 @@ export const COPY = {
         : `${who} gains ${n} gauge on a crit`,
     /** The direction badge's tooltip: "Buffer: makes allies hit harder or faster". */
     directionTitle: (name: string, what: string) => `${name}: ${what}`,
+    /** The faction line's tooltip: "Dragon faction: tempo and attack". */
+    factionTitle: (name: string, theme: string) => `${name} faction: ${theme}`,
     traitTitle: (name: string, what: string) => `Second trait, ${name}: ${what}`,
     /** A payoff waits for its setup ("pays off Mark"). */
     needs: (effect: string) => `pays off ${effect}`,

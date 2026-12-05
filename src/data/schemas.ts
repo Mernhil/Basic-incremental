@@ -334,6 +334,9 @@ export const STATS = [
   'move.effectPower',
   /** How long the effects of skills and ultimates last, base 1. Scope: job. */
   'move.effectSeconds',
+  /** How long the debuffs skills and ultimates put on the enemy last (Wound, Expose, Weaken, Mark),
+   *  base 1, on top of `move.effectSeconds` (the Leviathan faction bonus). Scope: job. */
+  'move.debuffSeconds',
   /** Fighting loadout health pool (DESIGN.md §6): the sum of the cards' health. Scope: dungeon. */
   'combat.health',
   /** Percent of boss damage blocked (0 by default, clamped to 0..90). Scope: dungeon. */
@@ -601,7 +604,8 @@ export const fightingCardSchema = z.strictObject({
   /** Tank, DPS or Support: a label and a guide for placement, never a lock (DESIGN.md §5 Roles). */
   role: z.enum(CARD_ROLES),
   /** The main direction: its skill and passive (every Wood to Prismatic card has one, and no two
-   *  cards of a weapon type share it; `checkMoves`). */
+   *  cards of a weapon type share it; `checkMoves`). A T6 card has a main direction and a second
+   *  trait, by its faction and side (moves.json `factions`, `sides`); an Heirloom has none yet. */
   direction: z.enum(DIRECTIONS).optional(),
   /** The second trait (the mix): that direction's passive at `moves.json` `traitShare`. */
   trait: z.enum(DIRECTIONS).optional(),
@@ -3067,6 +3071,28 @@ export const movesFileSchema = z.strictObject({
     family: teamBonusSchema,
     /** Two, three or four cards of one main direction: small, so a mixed team is as good. */
     direction: z.record(z.enum(DIRECTIONS), teamBonusSchema),
+    /** Two, three or four T6 cards of one faction (a batch id): a small buff of its theme, on top
+     *  of the element bonus. */
+    faction: z.record(id, teamBonusSchema),
+  }),
+  /** Factions (DESIGN.md T6 cards belong to factions): one per batch, by batch id. A T6 card's
+   *  faction is its batch; its theme names the directions its cards lean to (each T6 card has one
+   *  of them as its main direction or its second trait). */
+  factions: z.record(
+    id,
+    z.strictObject({
+      /** "Dragon". */
+      name,
+      /** The theme in words, for the screen: "tempo and attack". */
+      theme: z.string().min(1),
+      directions: z.array(z.enum(DIRECTIONS)).length(3),
+    }),
+  ),
+  /** The main directions a T6 card's side leans to: the hero side (`mythic`) to its allies, the
+   *  villain side (`void`) to the enemy. */
+  sides: z.strictObject({
+    mythic: z.array(z.enum(DIRECTIONS)).min(1),
+    void: z.array(z.enum(DIRECTIONS)).min(1),
   }),
   /** The average growth of a stacking effect over the fight, as a share of its `stacks`. */
   stackAverage: z.number().min(0).max(1),

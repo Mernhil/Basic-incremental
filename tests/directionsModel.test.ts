@@ -54,8 +54,8 @@ describe('the weapon panel shows the direction', () => {
     expect(v.rows.at(-1)!.kind).toBe('passive');
   });
 
-  it('a T6 card has no badge and no passive line', () => {
-    const t6 = live.cards.find((c) => c.job === 'fighting' && c.tier === 'mythic')!;
+  it('an Heirloom has no badge and no passive line yet', () => {
+    const t6 = live.cards.find((c) => c.job === 'fighting' && c.tier === 'heirloom')!;
     const v = movesView(stateWith(t6.id), live, t6.id)!;
     expect(v.direction).toBeNull();
     expect(v.rows.some((r) => r.kind === 'passive')).toBe(false);

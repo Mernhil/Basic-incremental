@@ -767,6 +767,7 @@ export function createCardsPage(
             ? COPY.cards.directionWithTrait(e.direction.name, e.trait.name)
             : e.direction.name,
         );
+      if (e.faction) fact(COPY.cards.factionFact, e.faction.name);
       if (e.combatRole) fact(COPY.cards.roleFact, COPY.cards.combatRoles[e.combatRole]);
       fact(COPY.cards.ability, e.ability);
       fact(COPY.cards.teamBonus, e.teamBonus);

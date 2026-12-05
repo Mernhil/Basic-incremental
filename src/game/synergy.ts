@@ -14,7 +14,7 @@ import type { GameState } from './state';
 /**
  * Abilities read at a glance and combine (DESIGN.md): each card names what it sets up and what it
  * pays off, the loadout shows which setup and payoff pairs its four cards make, and cards that
- * belong together (one element, one weapon family, one direction) give a team bonus. The pairs and bonus numbers
+ * belong together (one element, one weapon family, one direction, one faction) give a team bonus. The pairs and bonus numbers
  * are data (moves.json `combos`, `teamBonuses`); the bonus enters the game as modifiers like a bond.
  */
 
@@ -66,16 +66,28 @@ export function teamCombos(content: Content, team: readonly (CardMoves | null)[]
   return out;
 }
 
+/**
+ * A card's faction (DESIGN.md T6 cards belong to factions): the batch of a fighting T6 card, the
+ * first batch (Dragon) for one with no `batch`; null for every other card.
+ */
+export function cardFaction(content: Content, cardId: string): string | null {
+  const card = content.cardById.get(cardId);
+  if (!card || card.job !== 'fighting' || card.tier !== 'mythic') return null;
+  return card.batch ?? content.batches[0]?.id ?? null;
+}
+
 export interface BonusCard {
   element: CardElement | null;
   /** The weapon type (`item.kind`). */
   kind: string;
   /** The main direction (a second trait does not count); none on a card without one. */
   direction?: Direction | null;
+  /** The faction (a batch id) of a T6 card; none on any other card. */
+  faction?: string | null;
 }
 
 export interface TeamBonusState {
-  /** `element:fire`, `family:sword` or `direction:shielder`. */
+  /** `element:fire`, `family:sword`, `direction:shielder` or `faction:dragon`. */
   id: string;
   name: string;
   /** Cards of the kind in the team. */
@@ -112,7 +124,7 @@ function bonusState(
   };
 }
 
-/** The team bonuses of a team: one per element, weapon type and direction that has a card in it. */
+/** The team bonuses of a team: one per element, weapon type, direction and faction that has a card in it. */
 export function teamBonusesFor(content: Content, cards: readonly BonusCard[]): TeamBonusState[] {
   const rules = content.moves.teamBonuses;
   const out: TeamBonusState[] = [];
@@ -138,6 +150,10 @@ export function teamBonusesFor(content: Content, cards: readonly BonusCard[]): T
     const rule = rules.direction[direction];
     if (count > 0) out.push(bonusState(`direction:${direction}`, rule.name, count, rule));
   }
+  for (const [faction, rule] of Object.entries(rules.faction)) {
+    const count = cards.filter((c) => c.faction === faction).length;
+    if (count > 0) out.push(bonusState(`faction:${faction}`, rule.name, count, rule));
+  }
   return out;
 }
 
@@ -159,6 +175,7 @@ export function loadoutSynergy(state: GameState, content: Content): LoadoutSyner
       element: card.element ?? null,
       kind: String(card.item.kind),
       direction: card.job === 'fighting' ? (card.direction ?? null) : null,
+      faction: cardFaction(content, id),
     };
   });
   return {

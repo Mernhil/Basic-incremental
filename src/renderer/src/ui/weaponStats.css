@@ -517,3 +517,9 @@
   color: #f3dc9a;
   box-shadow: 0 0 0 2px #b8923a;
 }
+/* the faction line of a T6 card: a word, in the tier chip's cream so it reads apart from the direction */
+.wst-chip--faction {
+  color: #1c1a17;
+  background: #efe3c8;
+  box-shadow: 0 0 0 2px #6b5133;
+}
