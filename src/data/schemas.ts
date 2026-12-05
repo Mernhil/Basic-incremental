@@ -3323,6 +3323,8 @@ export const scrollsSchema = z.strictObject({
   /** The reveal show (DESIGN.md §7 Reveal): from which rarity a face-down card glows, and from
    *  which the best card of a pull gets the full-screen entrance. */
   reveal: z.strictObject({ glowFrom: z.enum(RARITIES), entranceFrom: z.enum(RARITIES) }),
+  /** Summon Scrolls one Glamour Scroll of a reward pays while Glamour is paused (`features.json`): a Summon is worth more than a Glamour pull. */
+  glamourAsSummon: z.number().min(0).max(1).default(1),
 });
 export type ScrollsConfig = z.output<typeof scrollsSchema>;
 

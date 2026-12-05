@@ -279,9 +279,12 @@ function grantLegacySkin(
     state.legacySkins.push(skinId);
     return { kind: 'new' };
   }
-  // while Glamour is paused the payback is paid in Summon Scrolls of the same amount
-  const resource = content.features.glamour ? portal.cost.resource : 'summon_scroll';
-  const amount = new Decimal(portal.cost.single).mul(portal.duplicatePayback);
+  // while Glamour is paused the payback is paid in Summon Scrolls (`scrolls.json` `glamourAsSummon`)
+  const paused = !content.features.glamour;
+  const resource = paused ? 'summon_scroll' : portal.cost.resource;
+  const amount = new Decimal(portal.cost.single)
+    .mul(portal.duplicatePayback)
+    .mul(paused ? content.scrolls.glamourAsSummon : 1);
   state.resources[resource] = (state.resources[resource] ?? new Decimal(0)).add(amount);
   return { kind: 'payback', resource, amount };
 }

@@ -411,10 +411,10 @@
       "name": "Abyssal Anchor Leviathan",
       "sprite": "abyssal_anchor_leviathan",
       "element": "water",
-      "hp": "124000000000",
+      "hp": "302000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "690000000",
+        "damage": "1670000000",
         "intervalSeconds": 2
       }
     },
@@ -511,10 +511,10 @@
       "name": "Sanctuary Archangel",
       "sprite": "sanctuary_archangel",
       "element": "light",
-      "hp": "441000000000",
+      "hp": "1350000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "1790000000",
+        "damage": "5490000000",
         "intervalSeconds": 2
       }
     },
@@ -562,7 +562,7 @@
     "tier": 6,
     "unlockedBy": "sunken_sanctum",
     "floors": 60,
-    "floorGrowth": 1.0169,
+    "floorGrowth": 1.0145,
     "enemies": [
       {
         "id": "shade_mote",
@@ -616,10 +616,10 @@
       "name": "Faceless Void Reaper",
       "sprite": "faceless_void_reaper",
       "element": "dark",
-      "hp": "1510000000000",
+      "hp": "3320000000000",
       "hpBars": 12,
       "attack": {
-        "damage": "4880000000",
+        "damage": "10700000000",
         "intervalSeconds": 2
       }
     },

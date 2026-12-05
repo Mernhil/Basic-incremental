@@ -12,5 +12,6 @@
     "glamour": "0.625",
     "difficulty": { "normal": 1, "hard": 1.25, "nightmare": 1.5, "endless": 1.5 }
   },
-  "reveal": { "glowFrom": "rare", "entranceFrom": "rare" }
+  "reveal": { "glowFrom": "rare", "entranceFrom": "rare" },
+  "glamourAsSummon": 0.25
 }

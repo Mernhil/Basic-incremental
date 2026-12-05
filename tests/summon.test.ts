@@ -118,10 +118,10 @@ describe('scroll sources', () => {
     // Glamour is paused: its share is paid as Summon Scrolls, on the one line
     expect(wave.map((l) => l.resource)).toEqual(['summon_scroll']);
     expect(wave[0]!.amount.toNumber()).toBeCloseTo(
-      cfg.wave.summon.add(cfg.wave.glamour).toNumber(),
+      cfg.wave.summon.add(cfg.wave.glamour.mul(real.scrolls.glamourAsSummon)).toNumber(),
     );
     expect(floorFirstWinScrolls(real, dungeon.id, 'normal', 10)[0]!.amount.toNumber()).toBeCloseTo(
-      cfg.boss.summon.add(cfg.boss.glamour).toNumber(),
+      cfg.boss.summon.add(cfg.boss.glamour.mul(real.scrolls.glamourAsSummon)).toNumber(),
     );
     const hard = floorFirstWinScrolls(real, dungeon.id, 'hard', 1);
     expect(hard[0]!.amount.toNumber()).toBeCloseTo(
@@ -142,7 +142,7 @@ describe('scroll sources', () => {
     ];
     const lumps = payFloorFirstWin(s, real, 'mossy_cellar', 'normal', 1, mods);
     const base = real.scrolls.floorFirstWin.wave.summon
-      .add(real.scrolls.floorFirstWin.wave.glamour)
+      .add(real.scrolls.floorFirstWin.wave.glamour.mul(real.scrolls.glamourAsSummon))
       .toNumber();
     expect(lumps[0]!.amount.toNumber()).toBeCloseTo(base * 2);
     expect(s.resources['summon_scroll']!.sub(before).toNumber()).toBeCloseTo(base * 2);
@@ -157,7 +157,10 @@ describe('scroll sources', () => {
     if (!got.ok) throw new Error('not claimed');
     expect(got.state.summon.dailyClaimedDay).toBe(today);
     expect(got.state.resources['summon_scroll']!.toNumber()).toBe(
-      1 + content.scrolls.daily.summon.add(content.scrolls.daily.glamour).toNumber(),
+      1 +
+        content.scrolls.daily.summon
+          .add(content.scrolls.daily.glamour.mul(content.scrolls.glamourAsSummon))
+          .toNumber(),
     );
     expect(s.summon.dailyClaimedDay).toBeNull();
     expect(dailyAvailable(got.state, today)).toBe(false);
@@ -232,14 +235,16 @@ describe('the field cache (DESIGN.md §3 Scrolls)', () => {
     const state = fighting();
     expect(summonOf(fieldCacheScrolls(state, real, 0, periodMs - 1))).toBe(0);
     expect(summonOf(fieldCacheScrolls(state, real, 0, periodMs))).toBe(
-      cache.summon.add(cache.glamour).toNumber(),
+      cache.summon.add(cache.glamour.mul(real.scrolls.glamourAsSummon)).toNumber(),
     );
     const whole = summonOf(fieldCacheScrolls(state, real, 0, 3.5 * periodMs));
     let split = 0;
     for (let t = 0; t < 3.5 * periodMs; t += 7_000) {
       split += summonOf(fieldCacheScrolls(state, real, t, Math.min(t + 7_000, 3.5 * periodMs)));
     }
-    expect(whole).toBe(3 * cache.summon.add(cache.glamour).toNumber());
+    expect(whole).toBe(
+      3 * cache.summon.add(cache.glamour.mul(real.scrolls.glamourAsSummon)).toNumber(),
+    );
     expect(split).toBeCloseTo(whole);
   });
 

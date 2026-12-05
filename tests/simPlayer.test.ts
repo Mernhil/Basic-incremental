@@ -9,6 +9,8 @@ import {
   createSeededRng,
   floorPosition,
   forgeWorker,
+  initialProgress,
+  newOwnedCard,
   stageKey,
   type GameState,
 } from '../src/game';
@@ -21,6 +23,7 @@ import {
   challengeMargin,
   chooseAutoChallenge,
   chooseFight,
+  climbSpire,
   focusChoice,
   nextChallengeKey,
   runExpeditions,
@@ -474,5 +477,53 @@ describe('sim player: Ascension challenges', () => {
     state.ascensionChallenges.active = real.challenges[0]!.id;
     const target = real.challenges[0]!.targets[0]!;
     expect(chooseFight(state, real)).toEqual({ id: target.dungeon, difficulty: target.difficulty });
+  });
+});
+
+describe('the sim player climbs the Spire', () => {
+  const SWORDS = ['prism_paladin', 'gilded_knight', 'mirror_cavalier', 'rainbow_sniper'];
+  const withSpire = (change: Partial<Content['spire']>): Content => ({
+    ...content,
+    spire: { ...content.spire, ...change },
+  });
+  const soft = withSpire({
+    floors: 12,
+    base: { hp: new Decimal(1000), attack: new Decimal(1), intervalSeconds: 2.5 },
+    growth: { hp: 1, attack: 1 },
+  });
+  const team = (open: boolean): GameState => {
+    const state = freshState();
+    for (const id of SWORDS) {
+      state.cards.owned[id] = { ...newOwnedCard(content.cardById.get(id)!.tier), skillOpen: true };
+    }
+    state.cards.loadouts.fighting = { slots: [...SWORDS] };
+    if (open) {
+      const d = content.dungeons[0]!;
+      const progress = (state.combat.floors[d.id] ??= initialProgress());
+      for (const difficulty of ['normal', 'hard', 'nightmare'] as const) {
+        progress.tiers[difficulty] = { floor: d.floors, best: d.floors, record: d.floors };
+      }
+    }
+    return state;
+  };
+
+  it('does nothing while the Spire is shut', () => {
+    const state = team(false);
+    expect(climbSpire(state, soft)).toBe(state);
+  });
+
+  it('sends the fighting team up every floor it beats and banks the Heirloom Scrolls', () => {
+    const after = climbSpire(team(true), soft);
+    expect(after.spire.best).toBe(12);
+    expect(after.cards.modes.spire?.slots).toEqual(SWORDS);
+    // 11 floors at 1 and one guardian at 5
+    expect(after.resources['heirloom_scroll']?.toNumber()).toBe(16);
+  });
+
+  it('stops at the first floor it loses', () => {
+    const wall = withSpire({
+      base: { hp: new Decimal('1e30'), attack: new Decimal('1e20'), intervalSeconds: 1 },
+    });
+    expect(climbSpire(team(true), wall).spire.best).toBe(0);
   });
 });
