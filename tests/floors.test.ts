@@ -564,7 +564,7 @@ describe('clearing', () => {
     const purse = cellar.drops.firstClear.find((p) => p.resource === 'summon_scroll')!.amount;
     // winning the boss's Challenge is also the first win of that floor: its lump comes with the purse
     const lump = content.scrolls.floorFirstWin.boss.summon.add(
-      content.scrolls.floorFirstWin.boss.glamour,
+      content.scrolls.floorFirstWin.boss.glamour.mul(content.scrolls.glamourAsSummon),
     );
     const first = run(start, content, 1.5);
     expect(first.report.cleared).toEqual(['mossy_cellar']);

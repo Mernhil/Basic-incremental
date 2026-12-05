@@ -258,7 +258,7 @@ describe('drops', () => {
     const purse = dungeon.drops.firstClear.find((p) => p.resource === 'summon_scroll')!.amount;
     // winning the last floor for the first time also pays its scroll lump (DESIGN.md §3)
     const lump = content.scrolls.floorFirstWin.boss.summon.add(
-      content.scrolls.floorFirstWin.boss.glamour,
+      content.scrolls.floorFirstWin.boss.glamour.mul(content.scrolls.glamourAsSummon),
     );
     const state = bareState();
     // The first floor's Challenge is under way, its boss nearly dead.

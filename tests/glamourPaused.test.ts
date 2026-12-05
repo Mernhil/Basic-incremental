@@ -10,10 +10,18 @@ import {
 } from '../src/game';
 
 /** The raw bundled content with the glamour switch set as asked. */
-const rawWith = (glamour: boolean): RawContent => ({
-  ...bundledRawContent(),
-  features: { glamour },
-});
+const rawWith = (glamour: boolean, rate?: number): RawContent => {
+  const raw = bundledRawContent();
+  return {
+    ...raw,
+    features: { glamour },
+    ...(rate === undefined
+      ? {}
+      : { scrolls: { ...(raw.scrolls as object), glamourAsSummon: rate } }),
+  } as RawContent;
+};
+/** Summon Scrolls a Glamour Scroll pays while paused, as shipped (`scrolls.json`). */
+const RATE = loadContent().scrolls.glamourAsSummon;
 
 /** Every `resource` named anywhere in a JSON value, as the list of ids. */
 function resourcesIn(value: unknown, out: string[] = []): string[] {
@@ -56,7 +64,7 @@ describe('Glamour paused: rewards pay Summon Scrolls instead', () => {
     expect(resourcesIn(rest)).not.toContain('glamour_scroll');
   });
 
-  it('a quest that gave Glamour Scrolls gives the same amount of Summon Scrolls', () => {
+  it('a quest that gave Glamour Scrolls gives Summon Scrolls at the data rate', () => {
     const on = validateContent(rawWith(true));
     const off = validateContent(rawWith(false));
     const before = on.questById.get('trial_clear')!;
@@ -66,16 +74,19 @@ describe('Glamour paused: rewards pay Summon Scrolls instead', () => {
         .filter((r) => ids.includes(r.resource))
         .reduce((a, r) => a + new Decimal(r.amount).toNumber(), 0);
     expect(sum(before.reward, ['glamour_scroll'])).toBeGreaterThan(0);
-    expect(sum(after.reward, ['summon_scroll'])).toBeCloseTo(
-      sum(before.reward, ['summon_scroll', 'glamour_scroll']),
-      6,
+    expect(RATE).toBeGreaterThan(0);
+    expect(RATE).toBeLessThanOrEqual(1);
+    // a whole reward stays whole, and at least one scroll
+    expect(sum(after.reward, ['summon_scroll'])).toBe(
+      sum(before.reward, ['summon_scroll']) +
+        Math.max(1, Math.round(RATE * sum(before.reward, ['glamour_scroll']))),
     );
     expect(sum(after.reward, ['glamour_scroll'])).toBe(0);
   });
 
   it('merges into the Summon line when a reward paid both', () => {
     const raw = pauseGlamour({
-      ...rawWith(false),
+      ...rawWith(false, 1),
       dummy: [
         { resource: 'summon_scroll', amount: '15' },
         { resource: 'glamour_scroll', amount: '5' },
@@ -90,7 +101,7 @@ describe('Glamour paused: rewards pay Summon Scrolls instead', () => {
 
   it('renames the line when only Glamour was paid, and sums per-level amounts', () => {
     const raw = pauseGlamour({
-      ...rawWith(false),
+      ...rawWith(false, 1),
       dummy: [
         { resource: 'summon_scroll', amounts: ['0.1', '0.2'] },
         { resource: 'glamour_scroll', amounts: ['0.05', '0.1'] },
@@ -100,6 +111,24 @@ describe('Glamour paused: rewards pay Summon Scrolls instead', () => {
     expect(raw.dummy).toEqual([
       { resource: 'summon_scroll', amounts: ['0.15', '0.3'] },
       [{ resource: 'summon_scroll', amount: '3' }],
+    ]);
+  });
+
+  it('pays a Glamour Scroll as the rate of `scrolls.json` in Summon Scrolls', () => {
+    const raw = pauseGlamour({
+      ...rawWith(false, 0.5),
+      dummy: [
+        { resource: 'summon_scroll', amount: '15' },
+        { resource: 'glamour_scroll', amount: '5' },
+        [{ resource: 'glamour_scroll', amounts: ['3', '1', '0.5'] }],
+        [{ resource: 'glamour_scroll', amount: '12' }],
+      ],
+    } as unknown as RawContent) as unknown as { dummy: unknown[] };
+    expect(raw.dummy).toEqual([
+      { resource: 'summon_scroll', amount: '18' },
+      // whole amounts stay whole (rounded, at least 1); a fraction is kept exact
+      [{ resource: 'summon_scroll', amounts: ['2', '1', '0.25'] }],
+      [{ resource: 'summon_scroll', amount: '6' }],
     ]);
   });
 
@@ -135,7 +164,10 @@ describe('Glamour paused: rewards pay Summon Scrolls instead', () => {
     const lumpsOff = payLumps(off, dungeon.id);
     expect(lumpsOff.map((l) => l.resource)).toEqual(['summon_scroll']);
     expect(lumpsOff[0]!.amount.toNumber()).toBeCloseTo(
-      lumpsOn.reduce((a, l) => a + l.amount.toNumber(), 0),
+      lumpsOn.reduce(
+        (a, l) => a + l.amount.toNumber() * (l.resource === 'glamour_scroll' ? RATE : 1),
+        0,
+      ),
       6,
     );
   });
@@ -148,7 +180,7 @@ describe('Glamour paused: rewards pay Summon Scrolls instead', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.lumps.map((l) => l.resource)).toEqual(['summon_scroll']);
-    expect(r.lumps[0]!.amount.toNumber()).toBe(4.5);
+    expect(r.lumps[0]!.amount.toNumber()).toBeCloseTo(3 + 1.5 * RATE, 6);
     expect(r.state.resources['glamour_scroll']!.toNumber()).toBe(7);
   });
 });

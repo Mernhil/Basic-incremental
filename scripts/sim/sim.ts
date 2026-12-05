@@ -178,6 +178,7 @@ import {
   challengeMargin,
   challengeOrder,
   challengeWall,
+  climbSpire,
   focusChoice,
   gemWeight,
   runExpeditions,
@@ -189,6 +190,7 @@ export {
   CHALLENGE_TRY_MARGIN,
   CHALLENGE_WIN,
   challengeMargin,
+  climbSpire,
   focusChoice,
   pullValue,
   runExpeditions,
@@ -2622,6 +2624,8 @@ function whereFighting(state: GameState, content: Content): string {
 const RECHOOSE_SECONDS = 300;
 /** How often the ascension rule is checked, in seconds. */
 const ASCEND_CHECK_SECONDS = 60;
+/** Seconds of play between two tries of the Spire's next floor (the team has to change to win). */
+export const SPIRE_RETRY_SECONDS = 300;
 /** The opening, played in short steps: its milestones are minutes apart. */
 export const LATE_FROM_HOURS = 2;
 /** Seconds per step after the opening: the player acts every 15 s (a cheap 2-3x speed-up). */
@@ -2678,6 +2682,7 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
     if (picked.ok) state = picked.state;
   }
   let sinceChoose = Infinity;
+  let sinceSpire = Infinity;
   let sinceAscendCheck = 0;
   let runStart = 0;
   let tracker: AscendTracker = { peakRate: 0 };
@@ -2890,6 +2895,11 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
         }
       }
       state = optimizeLoadouts(state, content);
+      // The Spire: the fighting team climbs as far as it wins, at most every few minutes of play.
+      if (sinceSpire >= SPIRE_RETRY_SECONDS) {
+        state = climbSpire(state, content);
+        sinceSpire = 0;
+      }
       const challenge = chooseAutoChallenge(state, content, t, lastTry, lost);
       state = challenge.state;
       if (challenge.tried) {
@@ -2934,6 +2944,7 @@ export function runSim(bundled: Content, options: SimOptions): SimResult {
     }
     t += dt;
     sinceChoose += dt;
+    sinceSpire += dt;
     sinceAscendCheck += dt;
     sinceCheckin += dt;
     // A kill that moves the player (a floor pushed) is a new place to choose from; a boss farmed

@@ -4,7 +4,7 @@
   "ruleEvery": 5,
   "guardianEvery": 10,
   "durationSeconds": 90,
-  "base": { "hp": "2900000000000", "attack": "390000000", "intervalSeconds": 2.5 },
+  "base": { "hp": "1570000000000", "attack": "211000000", "intervalSeconds": 2.5 },
   "growth": { "hp": 1.1, "attack": 1.08 },
   "guardian": { "hp": 1.35, "attack": 1.15 },
   "scrolls": { "floor": "1", "guardian": "5" },

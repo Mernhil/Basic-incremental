@@ -27,6 +27,9 @@ import {
   isTripDone,
   slotWorkers,
   loadoutCards,
+  cloneState,
+  spireOpen,
+  trySpire,
   openPlaces,
   resolvePortal,
   secondsPerKill,
@@ -471,4 +474,23 @@ export function leadOf(state: GameState, content: Content): string | null {
     }
   }
   return best;
+}
+
+// ---- the Spire ---------------------------------------------------------------------------------
+
+/**
+ * Climbs the Spire with the fighting team as the Spire team: floor after floor until one is lost
+ * or the top is reached. A try is free and its result is fixed for a team, so the player tries
+ * once per team. The Heirloom Scrolls the floors pay are spent by the buyer at the Heirloom Gate.
+ */
+export function climbSpire(state: GameState, content: Content): GameState {
+  if (!spireOpen(state, content) || state.spire.best >= content.spire.floors) return state;
+  let current = cloneState(state);
+  current.cards.modes.spire = { slots: [...state.cards.loadouts.fighting.slots] };
+  while (current.spire.best < content.spire.floors) {
+    const tried = trySpire(current, content, current.spire.best + 1);
+    if (!tried.ok || !tried.result.fight.killed) break;
+    current = tried.state;
+  }
+  return current;
 }

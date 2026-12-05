@@ -22,15 +22,19 @@ export interface ScrollLump {
 }
 
 /**
- * Folds the Glamour lump into the Summon one while Glamour is paused (`features.json`): 1 Glamour
- * Scroll pays as 1 Summon Scroll, on one line. With the switch on the lumps are returned as they are.
+ * Folds the Glamour lump into the Summon one while Glamour is paused (`features.json`): a Glamour
+ * Scroll pays as `scrolls.json` `glamourAsSummon` Summon Scrolls, on one line. With the switch on the lumps are returned as they are.
  */
 export function pausedGlamour(content: Content, lumps: ScrollLump[]): ScrollLump[] {
   if (content.features.glamour) return lumps;
   const summon = lumps.find((l) => l.resource === SUMMON_SCROLL);
   const glamour = lumps.filter((l) => l.resource === GLAMOUR_SCROLL);
   if (glamour.length === 0) return lumps;
-  const total = glamour.reduce((a, l) => a.add(l.amount), summon?.amount ?? new Decimal(0));
+  const rate = content.scrolls.glamourAsSummon;
+  const total = glamour.reduce(
+    (a, l) => a.add(l.amount.mul(rate)),
+    summon?.amount ?? new Decimal(0),
+  );
   return [
     { resource: SUMMON_SCROLL, amount: total },
     ...lumps.filter((l) => l.resource !== SUMMON_SCROLL && l.resource !== GLAMOUR_SCROLL),
