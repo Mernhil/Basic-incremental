@@ -30,8 +30,16 @@ export function heirloomCards(content: Content): Card[] {
   return out;
 }
 
-/** The Heirlooms a Gate door can show: today every Heirloom card of the Gate. */
-export const gateHeirlooms = heirloomCards;
+/**
+ * The Heirlooms a Gate door can show: the fighting ones. The worker Heirlooms are paid by gem
+ * mastery (mastery.ts), the shop ones by their shops.
+ */
+export function gateHeirlooms(content: Content): Card[] {
+  const earnedByMastery = new Set(
+    Object.values(content.progression.gemMastery.gems).map((g) => g.heirloom),
+  );
+  return heirloomCards(content).filter((c) => !earnedByMastery.has(c.id));
+}
 
 /** The Heirloom becomes owned at its tier, ★1 Lv 1 (mutates `state`). */
 function unlockHeirloom(state: GameState, cardId: string): void {

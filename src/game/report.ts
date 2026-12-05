@@ -8,7 +8,13 @@ import type { Difficulty } from './state';
  * Heirloom.
  */
 export type TierUpKind =
-  'gem_mastery' | 'boss_mastery' | 'mine_milestone' | 'tree_milestone' | 'tile_stage' | 'heirloom';
+  | 'gem_mastery'
+  | 'boss_mastery'
+  | 'mine_milestone'
+  | 'tree_milestone'
+  | 'tile_stage'
+  | 'heirloom'
+  | 'worker_heirloom';
 
 /**
  * One tier-up moment, the same shape for everything with tiers so the UI plays one kind of
@@ -24,6 +30,8 @@ export interface TierUp {
   to: number;
   /** The metal to flash: METALS[to] capped at prismatic (a card's own tier for `heirloom`). */
   metal: Metal;
+  /** For `worker_heirloom`: the gem whose top tier paid the Heirloom (`id` is the card). */
+  gem?: string;
 }
 
 /**

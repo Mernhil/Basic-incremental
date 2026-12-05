@@ -83,7 +83,6 @@ _Built (overview, Arena and the raid shops): the arena opens with the Ascension 
 ### Base camp
 
 - [To build] **The Stats panel is redone** (user, 2026-11-22: "Yes, mock-ups first"). It is redone from a layout the user picks on the picker page (`design/options/hub-screens/`, local) before it is built. The look is still open. Today: a plain working panel. (The Mine, Forest, Training and Forge screens of the same rule are built: overview, Base camp and the gathering views.)
-- [To build] **Worker Heirlooms are earned by gem mastery** (user, 2026-12-04: "ok che si ottengono nel campo ma come?"; picked "W2: maestria"). The six logging and mining Heirlooms leave the Heirloom Gate. Each belongs to a wood or an ore of its element, and reaching the top mastery tier of that material gives the Heirloom; the mastery panel shows it as the reward. The three worker Heirlooms in the raid shops stay there. Today: the six are in the Gate's pool with the fighting Heirlooms.
 
 ### Summoning
 

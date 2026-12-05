@@ -1,8 +1,9 @@
+import { MAX_STARS } from '../data/schemas';
 import { METALS, type Content, type MasteryBonus, type Metal, type ModifierScope } from '../data';
 import type { Modifier } from './modifiers';
 import { Decimal } from './num';
 import type { TickReport, TierUp } from './report';
-import type { GameState } from './state';
+import { newOwnedCard, type GameState } from './state';
 
 /**
  * Mastery (DESIGN.md §4, §6). Gem mastery (E2): each production gem's lifetime total harvested gives
@@ -66,16 +67,52 @@ export function isProductionGem(content: Content, resourceId: string): boolean {
   return kind === 'tree_gem' || kind === 'mine_gem';
 }
 
+/** A gem's ladder: its own in `gemMastery.gems`, else the shared one. The last is the top tier. */
+export function gemThresholds(content: Content, gemId: string): readonly Decimal[] {
+  const m = content.progression.gemMastery;
+  return m.gems[gemId]?.thresholds ?? m.thresholds;
+}
+
+/** The worker Heirloom the top tier of a gem pays (a card id), or null. */
+export function gemHeirloom(content: Content, gemId: string): string | null {
+  return content.progression.gemMastery.gems[gemId]?.heirloom ?? null;
+}
+
+/** The worker Heirloom a gem's mastery pays, as the mastery panel shows it. */
+export interface GemReward {
+  cardId: string;
+  /** The top tier paid it. */
+  earned: boolean;
+  /** How far the lifetime total is to the top tier, 0..1 (1 once earned). Linear from 0. */
+  progress: number;
+  /** The total at the top tier. */
+  threshold: Decimal;
+}
+
 export interface GemMasteryInfo extends MasteryInfo<Decimal> {
   /** Lifetime total harvested. */
   total: Decimal;
+  /** The worker Heirloom the top tier pays, or null for a gem that pays none. */
+  reward: GemReward | null;
 }
 
 /** A production gem's mastery (coin metal and bar). Unknown ids read as stone with nothing. */
 export function gemMastery(state: GameState, content: Content, gemId: string): GemMasteryInfo {
   const total = state.mastery.harvested[gemId] ?? new Decimal(0);
   const tier = state.mastery.gemTiers[gemId] ?? 0;
-  return { ...info(content.progression.gemMastery.thresholds, tier, total), total };
+  const thresholds = gemThresholds(content, gemId);
+  const cardId = gemHeirloom(content, gemId);
+  const top = thresholds[thresholds.length - 1]!;
+  const earned = state.mastery.heirloomsPaid.includes(gemId);
+  const reward: GemReward | null = cardId
+    ? {
+        cardId,
+        earned,
+        progress: earned ? 1 : Math.min(1, Math.max(0, total.div(top).toNumber())),
+        threshold: top,
+      }
+    : null;
+  return { ...info(thresholds, tier, total), total, reward };
 }
 
 export interface BossMasteryInfo extends MasteryInfo<number> {
@@ -159,7 +196,7 @@ function reachedTiers(
   const p = content.progression;
   const gems: Record<string, number> = {};
   for (const [id, total] of Object.entries(state.mastery.harvested)) {
-    const tier = isProductionGem(content, id) ? tierFor(p.gemMastery.thresholds, total) : 0;
+    const tier = isProductionGem(content, id) ? tierFor(gemThresholds(content, id), total) : 0;
     if (tier > 0) gems[id] = tier;
   }
   const bosses: Record<string, number> = {};
@@ -205,4 +242,35 @@ export function settleMastery(state: GameState, content: Content, report?: TickR
   push('boss_mastery', state.mastery.bossTiers, reached.bosses);
   state.mastery.gemTiers = reached.gems;
   state.mastery.bossTiers = reached.bosses;
+  payGemHeirlooms(state, content, reached.gems, report);
+}
+
+/**
+ * The top tier of a gem pays its worker Heirloom once (DESIGN.md: worker Heirlooms are earned by
+ * gem mastery): a new card at ★1, or a star if the player already has it (as a repeat from the
+ * Gate gave), nothing at the top star. `heirloomsPaid` remembers the gem, so a later change of the
+ * ladders or a reload never pays it twice.
+ */
+function payGemHeirlooms(
+  state: GameState,
+  content: Content,
+  tiers: Record<string, number>,
+  report?: TickReport,
+): void {
+  for (const [gem, entry] of Object.entries(content.progression.gemMastery.gems)) {
+    if (state.mastery.heirloomsPaid.includes(gem)) continue;
+    if ((tiers[gem] ?? 0) < entry.thresholds.length) continue;
+    state.mastery.heirloomsPaid.push(gem);
+    const owned = state.cards.owned[entry.heirloom];
+    if (!owned) state.cards.owned[entry.heirloom] = newOwnedCard('heirloom');
+    else if (owned.stars < MAX_STARS) owned.stars += 1;
+    report?.tierUps.push({
+      kind: 'worker_heirloom',
+      id: entry.heirloom,
+      gem,
+      from: 0,
+      to: 1,
+      metal: 'prismatic',
+    });
+  }
 }

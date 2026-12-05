@@ -37,6 +37,13 @@ export interface DetailsEntry {
   mastery: string;
   /** Mastery tier 0..4 for gems, else -1. */
   masteryTier: number;
+  /** "Top tier pays the Heirloom Elderwarden: 3.1B to go", or "Heirloom earned: ...", for a gem
+   *  that pays a worker Heirloom; else empty. */
+  reward: string;
+  /** How far the gem is to its Heirloom, 0..1 (1 once earned); -1 for no reward. */
+  rewardProgress: number;
+  /** The Heirloom of the reward was paid. */
+  rewardEarned: boolean;
   /** "Used for card star-ups, unlocking Ironbark". */
   usedFor: string;
 }
@@ -101,6 +108,8 @@ export function detailsView(
     const rate = incomePerSecond(state, content, r.id, mods);
     const mastery = r.gem ? gemMastery(state, content, r.id) : null;
     const uses = usedFor(content, r);
+    const reward = mastery?.reward ?? null;
+    const heirloom = reward ? (content.cardById.get(reward.cardId)?.name ?? reward.cardId) : '';
     const entry: DetailsEntry = {
       id: r.id,
       name: r.name,
@@ -109,6 +118,13 @@ export function detailsView(
       rate: rate.gt(0) ? COPY.details.rate(fmt(rate)) : '',
       mastery: mastery ? COPY.details.mastery(metalName(mastery.metal)) : '',
       masteryTier: mastery ? mastery.tier : -1,
+      reward: reward
+        ? reward.earned
+          ? COPY.details.rewardEarned(heirloom)
+          : COPY.details.rewardOpen(heirloom, fmt(reward.threshold.sub(mastery!.total).max(0)))
+        : '',
+      rewardProgress: reward ? reward.progress : -1,
+      rewardEarned: reward?.earned ?? false,
       usedFor: uses.length > 0 ? COPY.details.usedFor(uses.join(', ')) : COPY.details.usedNowhere,
     };
     groups.set(group, [...(groups.get(group) ?? []), entry]);

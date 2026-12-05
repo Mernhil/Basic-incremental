@@ -54,6 +54,8 @@ export function createDetailsPanel(opts: {
     amount: HTMLElement;
     rate: HTMLElement;
     mastery: HTMLElement;
+    reward: HTMLElement;
+    fill: HTMLElement;
     art: HTMLElement;
     tier: number;
     entry: DetailsEntry;
@@ -90,10 +92,15 @@ export function createDetailsPanel(opts: {
           const rate = h('span', 'details-row__rate bi-num');
           top.append(h('span', 'details-row__name', entry.name), amount, rate);
           const mastery = h('span', 'details-row__mastery');
-          text.append(top, mastery, h('span', 'details-row__use', entry.usedFor));
+          const reward = h('span', 'details-row__reward');
+          const bar = h('span', 'details-row__bar');
+          const fill = h('span', 'details-row__fill');
+          bar.append(fill);
+          reward.append(h('span', 'details-row__reward-text'), bar);
+          text.append(top, mastery, reward, h('span', 'details-row__use', entry.usedFor));
           li.append(art, text);
           list.append(li);
-          rows.set(entry.id, { amount, rate, mastery, art, tier, entry });
+          rows.set(entry.id, { amount, rate, mastery, reward, fill, art, tier, entry });
         }
         section.append(list);
         return section;
@@ -118,6 +125,10 @@ export function createDetailsPanel(opts: {
         row.rate.classList.toggle('is-idle', !entry.rate);
         set(row.mastery, entry.mastery);
         row.mastery.hidden = !entry.mastery;
+        row.reward.hidden = entry.rewardProgress < 0;
+        row.reward.classList.toggle('is-earned', entry.rewardEarned);
+        set(row.reward.firstElementChild as HTMLElement, entry.reward);
+        row.fill.style.width = `${Math.round(Math.max(0, entry.rewardProgress) * 100)}%`;
         // the icon is the same at every mastery tier; only the tier text changes
         if (entry.masteryTier >= 0) row.tier = entry.masteryTier;
       }
