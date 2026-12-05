@@ -534,7 +534,8 @@ export const HIT_SHEETS = {
 /**
  * The drawn slash of each element (PixelLab, 2026-11-21), coloured and shown as drawn: a crescent
  * rising 16 degrees to the right, bowed upward. It plays on mythic and heirloom cards for a weapon
- * whose cut it fits (`elementSheet`). The pictures are `art/fx/slash-<element>.png`.
+ * whose cut it fits (`elementSheet`); every other weapon plays its own hit sheet in the element's
+ * colours. The pictures are `art/fx/slash-<element>.png`.
  */
 const ELEMENT_SLASH = { frame: { w: 256, h: 96 }, centre: { x: 128, y: 60 }, scale: 3, still: 0 };
 export const ELEMENT_SHEETS: Record<string, HitSheet> = {
@@ -544,25 +545,31 @@ export const ELEMENT_SHEETS: Record<string, HitSheet> = {
     hold: { frames: [1, 2, 3, 4], step: 0.04, loop: true },
     out: { frames: [5, 6, 7, 8, 9], step: 0.06 },
   },
-  // dissolves into dots. Its frames 2 and 3 (an outlined blob) are skipped: frame 1 and frame 4
-  // each stay 40 ms longer instead, so it takes as long as before
+  // The other four (redrawn 2026-12-04): one crest joined to the blade that flows along it in a
+  // four-frame loop while the cut holds, then six frames of breaking up.
+  // rays that run along the edge, bursting into a flare and stars
   light: {
     ...ELEMENT_SLASH,
-    hold: { frames: [0, 1], step: 0.08, loop: true },
-    out: { frames: [1, 4, 4, 5, 6, 7, 8, 9], step: 0.04 },
+    hold: { frames: [0, 1, 2, 3], step: 0.04, loop: true },
+    out: { frames: [4, 5, 6, 7, 8, 9], step: 0.06 },
   },
-  // crumbles into rock chunks
+  // a rocky ridge, crumbling into rock chunks
   earth: {
     ...ELEMENT_SLASH,
-    hold: { frames: [0, 1], step: 0.08, loop: true },
-    out: { frames: [2, 3, 4, 5, 6, 7, 8, 9], step: 0.04 },
+    hold: { frames: [0, 1, 2, 3], step: 0.04, loop: true },
+    out: { frames: [4, 5, 6, 7, 8, 9], step: 0.06 },
   },
-  // a dark core in a bright rim that tears into dark wisps (the void slash). Water has no drawn slash yet:
-  // it plays the code-drawn hit below.
+  // a dark core in a bright rim with rolling spikes, tearing into dark wisps (`slash-void.png`)
   dark: {
     ...ELEMENT_SLASH,
-    hold: { frames: [1, 2], step: 0.08, loop: true },
-    out: { frames: [3, 4, 5], step: 0.08 },
+    hold: { frames: [0, 1, 2, 3], step: 0.04, loop: true },
+    out: { frames: [4, 5, 6, 7, 8, 9], step: 0.06 },
+  },
+  // rolling waves, breaking into drops and bubbles
+  water: {
+    ...ELEMENT_SLASH,
+    hold: { frames: [0, 1, 2, 3], step: 0.04, loop: true },
+    out: { frames: [4, 5, 6, 7, 8, 9], step: 0.06 },
   },
 };
 

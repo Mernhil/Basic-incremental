@@ -13,8 +13,8 @@ describe('the special attack and the five elements', () => {
     expect(Object.keys(ELEMENT_EFFECTS).sort()).toEqual([...ELEMENTS].sort());
   });
 
-  it('has a drawn slash for fire, light, earth and dark; water has none yet', () => {
-    expect(Object.keys(ELEMENT_SHEETS).sort()).toEqual(['dark', 'earth', 'fire', 'light']);
+  it('has a drawn slash for each of the five', () => {
+    expect(Object.keys(ELEMENT_SHEETS).sort()).toEqual([...ELEMENTS].sort());
   });
 
   it('a card with no element still plays its material hit (Wood to Prismatic)', () => {
