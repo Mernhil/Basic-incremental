@@ -44,6 +44,11 @@ export function tierUpText(u: TierUp, content: Content): { title: string; detail
       return { title: t.mine(name, metal), detail: t.milestone(u.to) };
     case 'tile_stage':
       return { title: t.tile(name, metal), detail: t.tileDetail };
+    case 'worker_heirloom':
+      return {
+        title: t.workerHeirloom(name),
+        detail: t.workerHeirloomDetail(u.gem ? nameOf(content, u.gem) : ''),
+      };
     case 'heirloom': {
       const card = content.cardById.get(u.id);
       const heirloom = card

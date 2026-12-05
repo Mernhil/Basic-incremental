@@ -1171,6 +1171,9 @@ export const COPY = {
     tileDetail: 'The tile grows a stage.',
     heirloom: (card: string) => `${card} claimed its Heirloom!`,
     heirloomDetail: (item: string) => `It now wields ${item}.`,
+    workerHeirloom: (heirloom: string) => `Heirloom earned: ${heirloom}`,
+    workerHeirloomDetail: (gem: string) =>
+      `The top mastery of ${gem} paid it. It works in the camp.`,
     goals: 'Goals',
     goalsButton: (n: number) => (n > 0 ? `Goals, ${n} to claim` : 'Goals'),
     quests: {
@@ -1613,6 +1616,9 @@ export const COPY = {
     rate: (n: string) => `+${n}/s`,
     noRate: 'Not produced right now',
     mastery: (metal: string) => `${metal} mastery`,
+    rewardOpen: (heirloom: string, toGo: string) =>
+      `Top tier pays the Heirloom ${heirloom}: ${toGo} to go`,
+    rewardEarned: (heirloom: string) => `Heirloom earned: ${heirloom}`,
     usedFor: (list: string) => `Used for ${list}`,
     usedNowhere: 'Not spent on anything yet',
     uses: {

@@ -1382,6 +1382,20 @@ export const progressionSchema = z.strictObject({
       .min(MASTERY_TIERS)
       .refine(increasing, { message: 'thresholds must increase' }),
     perTier: z.array(masteryBonusSchema),
+    /** Worker Heirlooms by mastery (DESIGN.md: worker Heirlooms are earned by gem mastery): per
+     *  gem, its own ladder (the same number of tiers as `thresholds`; the last is the top tier)
+     *  and the worker Heirloom reaching the top tier pays once. A gem without an entry uses
+     *  `thresholds` and pays nothing. */
+    gems: z.record(
+      z.string(),
+      z.strictObject({
+        thresholds: z
+          .array(positiveDecimal)
+          .min(MASTERY_TIERS)
+          .refine(increasing, { message: 'thresholds must increase' }),
+        heirloom: z.string(),
+      }),
+    ),
   }),
   /** E3: a special dungeon's medal tier comes from its best score (0..1), kept through prestige.
    *  Dungeons have stage stars instead (`combat.json` `stageStars`, DESIGN.md §6). */

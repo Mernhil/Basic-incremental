@@ -34,12 +34,12 @@ import { postXpNeed } from './farming';
 import { settleTierRewards } from './tierRewards';
 import { pruneCardSkins } from './cardSkins';
 import { fitSkillsToPoints, fitWebToPoints } from './account';
-import { isProductionGem, MAX_MASTERY_TIER, settleMastery } from './mastery';
+import { gemHeirloom, isProductionGem, MAX_MASTERY_TIER, settleMastery } from './mastery';
 
 export { SaveError } from './saveError';
 
 /** Bump this (and add a migration) whenever the saved format changes. */
-export const CURRENT_SAVE_VERSION = 55;
+export const CURRENT_SAVE_VERSION = 56;
 
 const decimalText = z.string().refine(isDecimalString, { message: 'not a valid number' });
 const counts = z.record(z.string(), z.number().int().min(0));
@@ -328,6 +328,8 @@ export const serializedStateSchema = z.object({
     harvested: z.record(z.string(), decimalText),
     gemTiers: counts.optional(),
     bossTiers: counts.optional(),
+    /** v56: gems whose top tier paid their worker Heirloom. */
+    heirloomsPaid: z.array(z.string()).default([]),
   }),
   /** v9: pull counters per portal (DESIGN.md §7). */
   portals: z.record(
@@ -457,6 +459,7 @@ export function serializeState(state: GameState): SerializedState {
       ),
       gemTiers: { ...state.mastery.gemTiers },
       bossTiers: { ...state.mastery.bossTiers },
+      heirloomsPaid: [...state.mastery.heirloomsPaid],
     },
     portals: Object.fromEntries(Object.entries(state.portals).map(([id, p]) => [id, { ...p }])),
     prestige: {
@@ -785,6 +788,7 @@ function deserializeMastery(
     // Dungeons have stage stars instead of medals (DESIGN.md §6): only the special dungeons'
     // medals are kept.
     bossTiers: keep(saved.bossTiers ?? {}, (id) => content.trialById.has(id), MAX_MASTERY_TIER),
+    heirloomsPaid: saved.heirloomsPaid.filter((id) => gemHeirloom(content, id) !== null),
   };
   if (!saved.gemTiers || !saved.bossTiers) settleMastery(state, content);
 }

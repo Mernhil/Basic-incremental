@@ -405,10 +405,13 @@ export interface MasteryState {
   gemTiers: Record<string, number>;
   /** Dungeon or special dungeon id -> settled medal tier 1..4 (missing = 0). */
   bossTiers: Record<string, number>;
+  /** Gems whose top tier already paid their worker Heirloom (once each, DESIGN.md: worker
+   *  Heirlooms are earned by gem mastery). */
+  heirloomsPaid: string[];
 }
 
 export function initialMastery(): MasteryState {
-  return { harvested: {}, gemTiers: {}, bossTiers: {} };
+  return { harvested: {}, gemTiers: {}, bossTiers: {}, heirloomsPaid: [] };
 }
 
 export function cloneMastery(m: MasteryState): MasteryState {
@@ -416,6 +419,7 @@ export function cloneMastery(m: MasteryState): MasteryState {
     harvested: { ...m.harvested },
     gemTiers: { ...m.gemTiers },
     bossTiers: { ...m.bossTiers },
+    heirloomsPaid: [...m.heirloomsPaid],
   };
 }
 
