@@ -211,6 +211,13 @@ export function createWeaponPanel(opts: WeaponPanelOptions): WeaponPanel {
               title: COPY.moves.traitTitle(movesData.trait.name, movesData.trait.text),
             }
           : null,
+        faction: movesData?.faction
+          ? {
+              id: movesData.faction.id,
+              name: movesData.faction.name,
+              title: COPY.moves.factionTitle(movesData.faction.name, movesData.faction.text),
+            }
+          : null,
       }),
       statPlaques(d.stats),
       nextLevelPlaque(d, w.level, w.xp, w.atCap),

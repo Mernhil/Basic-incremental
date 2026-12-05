@@ -36,7 +36,7 @@ import { statTiles } from './statsModel';
 import { cardTierArt } from '../art/items';
 import { skinPickerView } from './cardSkinsModel';
 import { cardFaceOf } from './cardFaceModel';
-import { directionView } from './movesModel';
+import { directionView, factionView } from './movesModel';
 import { starChartView } from './skillsModel';
 import { weaponView } from './weaponModel';
 import { weaponDetail } from './weaponDetailModel';
@@ -156,6 +156,7 @@ export function createCardsModel(
       combatRole: card.job === 'fighting' ? card.role : null,
       direction: directionView(content, card.job === 'fighting' ? card.direction : undefined),
       trait: directionView(content, card.job === 'fighting' ? card.trait : undefined),
+      faction: factionView(content, card.id),
       ability: card.job === 'fighting' ? card.ability.description : card.worker.description,
       teamBonus: card.job === 'fighting' ? card.teamBonus.description : '',
       workplace: info.workplace ? placeName(info.workplace) : null,

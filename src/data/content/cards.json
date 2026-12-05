@@ -452,6 +452,8 @@
     "side": "mythic",
     "element": "light",
     "role": "support",
+    "direction": "buffer",
+    "trait": "shielder",
     "item": {
       "kind": "lance"
     },
@@ -500,6 +502,8 @@
     "side": "void",
     "element": "fire",
     "role": "tank",
+    "direction": "controller",
+    "trait": "burst",
     "item": {
       "kind": "hammer"
     },
@@ -858,6 +862,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "burst",
     "item": {
       "kind": "sword"
     },
@@ -898,6 +904,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "debuffer",
     "item": {
       "kind": "sword"
     },
@@ -1106,6 +1114,8 @@
     "side": "mythic",
     "element": "light",
     "role": "tank",
+    "direction": "shielder",
+    "trait": "buffer",
     "item": {
       "kind": "greatsword"
     },
@@ -1154,6 +1164,8 @@
     "side": "void",
     "element": "fire",
     "role": "tank",
+    "direction": "controller",
+    "trait": "buffer",
     "item": {
       "kind": "greatsword"
     },
@@ -1380,6 +1392,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "battery",
+    "trait": "burst",
     "item": {
       "kind": "spear"
     },
@@ -1429,6 +1443,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "debuffer",
     "item": {
       "kind": "spear"
     },
@@ -1694,6 +1710,8 @@
     "side": "void",
     "element": "fire",
     "role": "tank",
+    "direction": "controller",
+    "trait": "battery",
     "item": {
       "kind": "lance"
     },
@@ -1916,6 +1934,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "battery",
+    "trait": "burst",
     "item": {
       "kind": "dagger"
     },
@@ -1964,6 +1984,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "sustain",
     "item": {
       "kind": "dagger"
     },
@@ -2228,6 +2250,8 @@
     "side": "mythic",
     "element": "light",
     "role": "tank",
+    "direction": "shielder",
+    "trait": "battery",
     "item": {
       "kind": "hammer"
     },
@@ -2542,6 +2566,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "burst",
     "item": {
       "kind": "bow"
     },
@@ -2600,6 +2626,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "debuffer",
     "item": {
       "kind": "bow"
     },
@@ -2874,6 +2902,8 @@
     "side": "mythic",
     "element": "light",
     "role": "support",
+    "direction": "buffer",
+    "trait": "healer",
     "item": {
       "kind": "staff"
     },
@@ -2922,6 +2952,8 @@
     "side": "void",
     "element": "fire",
     "role": "support",
+    "direction": "debuffer",
+    "trait": "buffer",
     "item": {
       "kind": "staff"
     },
@@ -3184,6 +3216,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "battery",
+    "trait": "burst",
     "item": {
       "kind": "scythe"
     },
@@ -3242,6 +3276,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "sustain",
     "item": {
       "kind": "scythe"
     },
@@ -3300,6 +3336,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "battery",
+    "trait": "controller",
     "item": {
       "kind": "sword"
     },
@@ -3342,6 +3380,8 @@
     "side": "mythic",
     "element": "dark",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "buffer",
     "item": {
       "kind": "sword"
     },
@@ -3384,6 +3424,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "sustain",
     "item": {
       "kind": "sword"
     },
@@ -3426,6 +3468,8 @@
     "side": "mythic",
     "element": "dark",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "battery",
     "item": {
       "kind": "greatsword"
     },
@@ -3476,6 +3520,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "tank",
+    "direction": "buffer",
+    "trait": "shielder",
     "item": {
       "kind": "greatsword"
     },
@@ -3526,6 +3572,8 @@
     "side": "void",
     "element": "water",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "burst",
     "item": {
       "kind": "greatsword"
     },
@@ -3576,6 +3624,8 @@
     "side": "void",
     "element": "earth",
     "role": "tank",
+    "direction": "burst",
+    "trait": "shielder",
     "item": {
       "kind": "greatsword"
     },
@@ -3626,6 +3676,8 @@
     "side": "void",
     "element": "dark",
     "role": "tank",
+    "direction": "controller",
+    "trait": "battery",
     "item": {
       "kind": "greatsword"
     },
@@ -3676,6 +3728,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "controller",
     "item": {
       "kind": "spear"
     },
@@ -3727,6 +3781,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "battery",
+    "trait": "debuffer",
     "item": {
       "kind": "spear"
     },
@@ -3778,6 +3834,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "burst",
+    "trait": "controller",
     "item": {
       "kind": "spear"
     },
@@ -3829,6 +3887,8 @@
     "side": "void",
     "element": "earth",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "burst",
     "item": {
       "kind": "spear"
     },
@@ -3880,6 +3940,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "controller",
+    "trait": "burst",
     "item": {
       "kind": "spear"
     },
@@ -3931,6 +3993,8 @@
     "side": "mythic",
     "element": "water",
     "role": "tank",
+    "direction": "shielder",
+    "trait": "battery",
     "item": {
       "kind": "lance"
     },
@@ -3981,6 +4045,8 @@
     "side": "void",
     "element": "dark",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "buffer",
     "item": {
       "kind": "lance"
     },
@@ -4031,6 +4097,8 @@
     "side": "void",
     "element": "earth",
     "role": "tank",
+    "direction": "burst",
+    "trait": "controller",
     "item": {
       "kind": "lance"
     },
@@ -4081,6 +4149,8 @@
     "side": "mythic",
     "element": "fire",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "debuffer",
     "item": {
       "kind": "dagger"
     },
@@ -4131,6 +4201,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "battery",
     "item": {
       "kind": "dagger"
     },
@@ -4181,6 +4253,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "battery",
+    "trait": "controller",
     "item": {
       "kind": "dagger"
     },
@@ -4231,6 +4305,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "battery",
     "item": {
       "kind": "dagger"
     },
@@ -4281,6 +4357,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "burst",
+    "trait": "debuffer",
     "item": {
       "kind": "dagger"
     },
@@ -4331,6 +4409,8 @@
     "side": "void",
     "element": "water",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "burst",
     "item": {
       "kind": "dagger"
     },
@@ -4381,6 +4461,8 @@
     "side": "mythic",
     "element": "light",
     "role": "tank",
+    "direction": "buffer",
+    "trait": "controller",
     "item": {
       "kind": "hammer"
     },
@@ -4431,6 +4513,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "buffer",
     "item": {
       "kind": "hammer"
     },
@@ -4481,6 +4565,8 @@
     "side": "mythic",
     "element": "dark",
     "role": "tank",
+    "direction": "battery",
+    "trait": "shielder",
     "item": {
       "kind": "hammer"
     },
@@ -4531,6 +4617,8 @@
     "side": "void",
     "element": "earth",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "battery",
     "item": {
       "kind": "hammer"
     },
@@ -4581,6 +4669,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "battery",
+    "trait": "debuffer",
     "item": {
       "kind": "bow"
     },
@@ -4641,6 +4731,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "burst",
     "item": {
       "kind": "bow"
     },
@@ -4701,6 +4793,8 @@
     "side": "void",
     "element": "water",
     "role": "dps",
+    "direction": "burst",
+    "trait": "battery",
     "item": {
       "kind": "bow"
     },
@@ -4761,6 +4855,8 @@
     "side": "void",
     "element": "earth",
     "role": "dps",
+    "direction": "controller",
+    "trait": "burst",
     "item": {
       "kind": "bow"
     },
@@ -4821,6 +4917,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "support",
+    "direction": "battery",
+    "trait": "healer",
     "item": {
       "kind": "staff"
     },
@@ -4871,6 +4969,8 @@
     "side": "void",
     "element": "dark",
     "role": "support",
+    "direction": "controller",
+    "trait": "battery",
     "item": {
       "kind": "staff"
     },
@@ -4921,6 +5021,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "buffer",
+    "trait": "debuffer",
     "item": {
       "kind": "scythe"
     },
@@ -4981,6 +5083,8 @@
     "side": "void",
     "element": "earth",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "burst",
     "item": {
       "kind": "scythe"
     },
@@ -5041,6 +5145,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "burst",
+    "trait": "debuffer",
     "item": {
       "kind": "scythe"
     },
@@ -5101,6 +5207,8 @@
     "side": "void",
     "element": "earth",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "burst",
     "item": {
       "kind": "scythe"
     },
@@ -5976,6 +6084,8 @@
     "side": "mythic",
     "element": "water",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "debuffer",
     "item": {
       "kind": "sword"
     },
@@ -6018,6 +6128,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "sustain",
     "item": {
       "kind": "sword"
     },
@@ -6060,6 +6172,8 @@
     "side": "mythic",
     "element": "water",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "healer",
     "item": {
       "kind": "greatsword"
     },
@@ -6110,6 +6224,8 @@
     "side": "void",
     "element": "dark",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "debuffer",
     "item": {
       "kind": "greatsword"
     },
@@ -6160,6 +6276,8 @@
     "side": "mythic",
     "element": "water",
     "role": "dps",
+    "direction": "healer",
+    "trait": "battery",
     "item": {
       "kind": "dagger"
     },
@@ -6210,6 +6328,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "controller",
     "item": {
       "kind": "dagger"
     },
@@ -6260,6 +6380,8 @@
     "side": "mythic",
     "element": "water",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "controller",
     "item": {
       "kind": "spear"
     },
@@ -6311,6 +6433,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "sustain",
     "item": {
       "kind": "spear"
     },
@@ -6362,6 +6486,8 @@
     "side": "mythic",
     "element": "water",
     "role": "tank",
+    "direction": "healer",
+    "trait": "sustain",
     "item": {
       "kind": "lance"
     },
@@ -6412,6 +6538,8 @@
     "side": "void",
     "element": "dark",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "controller",
     "item": {
       "kind": "lance"
     },
@@ -6462,6 +6590,8 @@
     "side": "mythic",
     "element": "water",
     "role": "tank",
+    "direction": "healer",
+    "trait": "shielder",
     "item": {
       "kind": "hammer"
     },
@@ -6512,6 +6642,8 @@
     "side": "void",
     "element": "dark",
     "role": "tank",
+    "direction": "debuffer",
+    "trait": "controller",
     "item": {
       "kind": "hammer"
     },
@@ -6562,6 +6694,8 @@
     "side": "mythic",
     "element": "water",
     "role": "dps",
+    "direction": "healer",
+    "trait": "buffer",
     "item": {
       "kind": "bow"
     },
@@ -6622,6 +6756,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "sustain",
     "item": {
       "kind": "bow"
     },
@@ -6682,6 +6818,8 @@
     "side": "mythic",
     "element": "water",
     "role": "support",
+    "direction": "healer",
+    "trait": "debuffer",
     "item": {
       "kind": "staff"
     },
@@ -6732,6 +6870,8 @@
     "side": "void",
     "element": "dark",
     "role": "support",
+    "direction": "debuffer",
+    "trait": "healer",
     "item": {
       "kind": "staff"
     },
@@ -6782,6 +6922,8 @@
     "side": "mythic",
     "element": "water",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "healer",
     "item": {
       "kind": "scythe"
     },
@@ -6842,6 +6984,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "sustain",
+    "trait": "debuffer",
     "item": {
       "kind": "scythe"
     },
@@ -7574,6 +7718,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "shielder",
+    "trait": "buffer",
     "item": {
       "kind": "sword"
     },
@@ -7616,6 +7762,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "controller",
+    "trait": "burst",
     "item": {
       "kind": "sword"
     },
@@ -7658,6 +7806,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "tank",
+    "direction": "shielder",
+    "trait": "controller",
     "item": {
       "kind": "greatsword"
     },
@@ -7708,6 +7858,8 @@
     "side": "void",
     "element": "fire",
     "role": "tank",
+    "direction": "controller",
+    "trait": "shielder",
     "item": {
       "kind": "greatsword"
     },
@@ -7758,6 +7910,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "healer",
+    "trait": "burst",
     "item": {
       "kind": "dagger"
     },
@@ -7808,6 +7962,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "burst",
+    "trait": "controller",
     "item": {
       "kind": "dagger"
     },
@@ -7858,6 +8014,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "healer",
+    "trait": "controller",
     "item": {
       "kind": "spear"
     },
@@ -7909,6 +8067,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "controller",
+    "trait": "debuffer",
     "item": {
       "kind": "spear"
     },
@@ -7960,6 +8120,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "support",
+    "direction": "healer",
+    "trait": "shielder",
     "item": {
       "kind": "lance"
     },
@@ -8010,6 +8172,8 @@
     "side": "void",
     "element": "fire",
     "role": "tank",
+    "direction": "sustain",
+    "trait": "shielder",
     "item": {
       "kind": "lance"
     },
@@ -8060,6 +8224,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "tank",
+    "direction": "shielder",
+    "trait": "healer",
     "item": {
       "kind": "hammer"
     },
@@ -8110,6 +8276,8 @@
     "side": "void",
     "element": "fire",
     "role": "tank",
+    "direction": "controller",
+    "trait": "sustain",
     "item": {
       "kind": "hammer"
     },
@@ -8160,6 +8328,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "healer",
+    "trait": "shielder",
     "item": {
       "kind": "bow"
     },
@@ -8220,6 +8390,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "controller",
     "item": {
       "kind": "bow"
     },
@@ -8280,6 +8452,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "support",
+    "direction": "healer",
+    "trait": "shielder",
     "item": {
       "kind": "staff"
     },
@@ -8330,6 +8504,8 @@
     "side": "void",
     "element": "fire",
     "role": "support",
+    "direction": "controller",
+    "trait": "healer",
     "item": {
       "kind": "staff"
     },
@@ -8380,6 +8556,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "dps",
+    "direction": "shielder",
+    "trait": "sustain",
     "item": {
       "kind": "scythe"
     },
@@ -8440,6 +8618,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "controller",
+    "trait": "healer",
     "item": {
       "kind": "scythe"
     },
@@ -9224,6 +9404,8 @@
     "side": "mythic",
     "element": "earth",
     "role": "tank",
+    "direction": "shielder",
+    "trait": "burst",
     "item": {
       "kind": "hammer"
     },
@@ -9273,6 +9455,8 @@
     "side": "void",
     "element": "fire",
     "role": "dps",
+    "direction": "debuffer",
+    "trait": "burst",
     "item": {
       "kind": "sword"
     },
@@ -9314,6 +9498,8 @@
     "side": "mythic",
     "element": "water",
     "role": "support",
+    "direction": "healer",
+    "trait": "buffer",
     "item": {
       "kind": "staff"
     },
@@ -9363,6 +9549,8 @@
     "side": "mythic",
     "element": "light",
     "role": "dps",
+    "direction": "battery",
+    "trait": "burst",
     "item": {
       "kind": "lance"
     },
@@ -9412,6 +9600,8 @@
     "side": "void",
     "element": "dark",
     "role": "dps",
+    "direction": "burst",
+    "trait": "battery",
     "item": {
       "kind": "spear"
     },

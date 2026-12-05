@@ -1,5 +1,6 @@
 import type { Content, Direction, MoveEffect, MoveEffectKind, PassiveEffect } from '../../../data';
 import {
+  cardFaction,
   cardMoves,
   cardTags,
   type CardTags,
@@ -13,7 +14,7 @@ import {
 } from '../../../game';
 import { COPY } from '../copy';
 import type { CostPart } from '../settings/cost';
-import type { DirectionView } from './cardsModel';
+import type { DirectionView, FactionView } from './cardsModel';
 import { fmt } from '../settings/numberFormat';
 
 /**
@@ -57,6 +58,15 @@ export interface MovesView {
   /** The main direction and the second trait, for the badge; null on a card without one. */
   direction: DirectionView | null;
   trait: DirectionView | null;
+  /** The faction of a T6 card, for its line; null on every other card. */
+  faction: FactionView | null;
+}
+
+/** A card's faction as the screens show it (a T6 card's batch), or null. */
+export function factionView(content: Content, cardId: string): FactionView | null {
+  const id = cardFaction(content, cardId);
+  const rule = id ? content.moves.factions[id] : undefined;
+  return id && rule ? { id, name: rule.name, text: rule.theme } : null;
 }
 
 /** A direction as the screens show it. */
@@ -284,5 +294,6 @@ export function movesView(
     tags: cardTags(content, moves),
     direction: directionView(content, moves.direction),
     trait: directionView(content, card.trait),
+    faction: factionView(content, cardId),
   };
 }

@@ -170,6 +170,8 @@ export interface ChipInfo {
   /** The direction badge and the second trait's: the name and its tooltip. */
   direction?: { id: string; name: string; title: string } | null;
   trait?: { id: string; name: string; title: string } | null;
+  /** The faction of a T6 card: its name and its theme (the tooltip). */
+  faction?: { id: string; name: string; title: string } | null;
 }
 export function chipRow(stats: readonly DetailStat[], info: ChipInfo): HTMLElement {
   const row = h('div', 'wst-chips');
@@ -190,6 +192,13 @@ export function chipRow(stats: readonly DetailStat[], info: ChipInfo): HTMLEleme
       `wst-chip--trait wst-chip--dir-${info.trait.id}`,
       `+ ${info.trait.name.toUpperCase()}`,
       info.trait.title,
+    );
+  // the faction line of a T6 card, after its direction
+  if (info.faction)
+    chip(
+      `wst-chip--faction wst-chip--faction-${info.faction.id}`,
+      info.faction.name.toUpperCase(),
+      info.faction.title,
     );
   for (const s of stats) {
     if (!CHIP_KEYS.has(s.key)) continue;

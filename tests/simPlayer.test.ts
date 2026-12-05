@@ -428,6 +428,26 @@ describe('sim player: expeditions', () => {
     expect(back.income.materials).toBeGreaterThan(0);
     expect(back.state.expeditions.completed).toBe(1);
   });
+
+  it('keeps home a card of a higher tier than the whole team: it is fielded once the cost cap allows', () => {
+    // the phase 1 short sim, seed 1: a T6 card pulled while the cost cap was too low for it went
+    // from trip to trip and was never home to be fielded or levelled
+    const state = freshState();
+    state.clearedDungeons = ['mossy_cellar', 'ember_crypt'];
+    own(state, 'rusty_brute'); // Wood, like the team: it travels
+    own(state, 'dawn_champion'); // T6, above every card of the team: it stays
+    const sent = runExpeditions(state, content, 1);
+    const away = sent.state.expeditions.trips.map((t) => t.cardId);
+    expect(away).toContain('rusty_brute');
+    expect(away).not.toContain('dawn_champion');
+    // once it is in the team, the next rarest spare card travels as before
+    const fielded = cloneState(state);
+    fielded.cards.loadouts.fighting.slots[0] = 'dawn_champion';
+    own(fielded, 'prism_paladin');
+    const next = runExpeditions(fielded, content, 1).state.expeditions.trips.map((t) => t.cardId);
+    expect(next).not.toContain('dawn_champion');
+    expect(next.length).toBeGreaterThan(0);
+  });
 });
 
 describe('sim player: Ascension challenges', () => {

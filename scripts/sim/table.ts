@@ -334,7 +334,8 @@ const BENCH_ROLES = new Set(['tank', 'healer', 'debuffer']);
 /**
  * Collects every finished trip, then sends idle cards on trips while a slot is free: cards in no
  * loadout, at no work and not away, except the guards, healers and debuffers it may need for a
- * Challenge (`teamForChallenge`). Each goes to an open place of its own element when there is one
+ * Challenge (`teamForChallenge`) and a fighting card of a higher tier than the whole team (it
+ * waits at home for the cost cap). Each goes to an open place of its own element when there is one
  * (double rewards), else to the place of the furthest dungeon (its Core is the rarest); the rarest
  * cards go first. Trips last `hours`.
  */
@@ -367,13 +368,24 @@ export function runExpeditions(
   ]);
   const forge = forgeWorker(current, content);
   if (forge) busy.add(forge);
+  // A fighting card of a higher tier than every card of the team stays home: the player fields it
+  // as soon as the cost cap lets it (sent away it would go from trip to trip and never fight).
+  const rarityOf = (id: string): number => {
+    const card = content.cardById.get(id);
+    return card ? RARITIES.indexOf(cardStyle(card)) : -1;
+  };
+  const teamBest = Math.max(
+    -1,
+    ...loadoutCards(current.cards.loadouts.fighting).map((id) => rarityOf(id)),
+  );
   const idle = content.cards
     .filter(
       (c) =>
         current.cards.owned[c.id] &&
         !busy.has(c.id) &&
         !isOnTrip(current, c.id) &&
-        !(c.job === 'fighting' && BENCH_ROLES.has(cardSkill(content, c.id).role)),
+        !(c.job === 'fighting' && BENCH_ROLES.has(cardSkill(content, c.id).role)) &&
+        !(c.job === 'fighting' && rarityOf(c.id) > teamBest),
     )
     .sort((a, b) => RARITIES.indexOf(cardStyle(b)) - RARITIES.indexOf(cardStyle(a)));
   const furthest = places[places.length - 1]!;

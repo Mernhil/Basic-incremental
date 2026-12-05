@@ -1,6 +1,6 @@
 /**
  * `npx tsx scripts/sim/teamBonus.ts [--tier mythic] [--stars 3]`: what the team bonuses are worth. A four-card team of one
- * element (or of one weapon type) fights the very same cards with the team bonuses stripped (`team:*` modifiers) through
+ * element (or of one weapon type, one direction or one faction) fights the very same cards with the team bonuses stripped (`team:*` modifiers) through
  * `duelTeams`: the power gain, the win rate and the fight length. A bonus should make the team win more, not turn a close
  * fight into a rout (DESIGN.md Open questions, team bonuses).
  */
@@ -8,6 +8,7 @@ import { loadContent } from '../../src/data';
 import type { RankTier } from '../../src/data';
 import {
   buildTeam,
+  cardFaction,
   cardTier,
   collectModifiers,
   createNewGame,
@@ -59,24 +60,21 @@ console.log(
 );
 console.log('| Team | size | power gain | wins | health left (with) | health left (without) |');
 console.log('|---|---|---|---|---|---|');
-for (const [label, g] of [
-  ['element', groups((c) => (c as { element?: string }).element)],
-  ['weapon', groups((c) => (c.item as { kind?: string }).kind)],
-] as const) {
+type Key = (c: (typeof fighters)[number]) => string | undefined;
+const KEYS: [string, Key][] = [
+  ['element', (c) => (c as { element?: string }).element],
+  ['weapon', (c) => (c.item as { kind?: string }).kind],
+  ['direction', (c) => (c as { direction?: string }).direction],
+  ['faction', (c) => cardFaction(content, c.id) ?? undefined],
+];
+for (const [label, key] of KEYS) {
+  const g = groups(key);
   for (const [k, ids] of g) {
     if (ids.length < 4) continue;
     for (const n of [2, 3, 4]) {
       const pick = ids.slice(0, n);
       while (pick.length < 4)
-        pick.push(
-          fighters.find(
-            (f) =>
-              !pick.includes(f.id) &&
-              (label === 'element'
-                ? (f as { element?: string }).element !== k
-                : (f.item as { kind?: string }).kind !== k),
-          )!.id,
-        );
+        pick.push(fighters.find((f) => !pick.includes(f.id) && key(f) !== k)!.id);
       const a = side(pick, false);
       const b = side(pick, true);
       const f = duelTeams(content, a, b);

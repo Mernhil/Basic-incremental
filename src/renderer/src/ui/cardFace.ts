@@ -9,4 +9,7 @@ export interface CardFace {
   /** The direction badge: the main direction's name and what it does (its tooltip); absent on a
    *  card without a direction. */
   direction?: { id: string; name: string; title: string } | null;
+  /** The faction line of a T6 card: the faction's name and its theme (its tooltip); absent on
+   *  every other card. */
+  faction?: { id: string; name: string; title: string } | null;
 }

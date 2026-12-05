@@ -355,7 +355,7 @@ export function validateContent(rawContent: RawContent, options: ContentOptions 
   checkTableUpdate({ cards, dungeons, bonds, expeditions, challenges, resources }, issues);
   checkFarming(farming, resources, issues);
   checkSkills({ cards, skills }, issues);
-  checkMoves({ cards, moves, resources }, issues);
+  checkMoves({ cards, moves, resources, batches }, issues);
   checkRaids({ cards, raids, resources, dungeons, trials }, issues);
   checkArena({ cards, raids, resources, arena }, issues);
   checkHeirlooms({ cards, items, skills, heirlooms, resources, portals, enhancements }, issues);
@@ -530,7 +530,7 @@ export function validateContent(rawContent: RawContent, options: ContentOptions 
  * moves and no other card does, no name is used twice, and the Cores that open skills exist.
  */
 function checkMoves(
-  c: { cards: Card[]; moves: MovesConfig; resources: Resource[] },
+  c: { cards: Card[]; moves: MovesConfig; resources: Resource[]; batches: Batch[] },
   issues: string[],
 ): void {
   const named = new Set<string>();
@@ -569,6 +569,40 @@ function checkMoves(
     if (mains.has(key))
       issues.push(`${where} › direction: another ${String(card.item.kind)} is a ${card.direction}`);
     mains.add(key);
+  }
+  // Factions (DESIGN.md T6 cards belong to factions): one faction and one team bonus per batch;
+  // every fighting T6 card has a main direction its side leans to and a second trait, one of the
+  // two from its faction's theme, and no two T6 cards of a weapon type share both.
+  const batchIds = c.batches.map((b) => b.id);
+  for (const b of batchIds) {
+    if (!c.moves.factions[b]) issues.push(`moves.json › factions: no faction for batch "${b}"`);
+    if (!c.moves.teamBonuses.faction[b])
+      issues.push(`moves.json › teamBonuses › faction: no bonus for batch "${b}"`);
+  }
+  for (const f of [...Object.keys(c.moves.factions), ...Object.keys(c.moves.teamBonuses.faction)])
+    if (!batchIds.includes(f)) issues.push(`moves.json › factions › ${f}: unknown batch`);
+  const pairs = new Set<string>();
+  for (const card of c.cards) {
+    if (card.job !== 'fighting' || card.tier !== 'mythic') continue;
+    const where = `cards.json › ${card.id}`;
+    if (!card.direction || !card.trait) {
+      issues.push(`${where} › direction: a T6 card needs a main direction and a second trait`);
+      continue;
+    }
+    const side = card.side ? c.moves.sides[card.side] : undefined;
+    if (side && !side.includes(card.direction))
+      issues.push(
+        `${where} › direction: the ${card.side} side does not lead with ${card.direction}`,
+      );
+    const theme = c.moves.factions[card.batch ?? batchIds[0] ?? '']?.directions;
+    if (theme && !theme.includes(card.direction) && !theme.includes(card.trait))
+      issues.push(`${where} › direction: neither part is of its faction's theme`);
+    const key = `${String(card.item.kind)}:${card.direction}:${card.trait}`;
+    if (pairs.has(key))
+      issues.push(
+        `${where} › direction: another T6 ${String(card.item.kind)} is ${card.direction} + ${card.trait}`,
+      );
+    pairs.add(key);
   }
 }
 

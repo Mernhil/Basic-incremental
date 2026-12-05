@@ -115,6 +115,13 @@ export type DetailStatKey =
   | 'output'
   | 'works';
 
+/** A faction as the screens show it: its name and its theme in words. */
+export interface FactionView {
+  id: string;
+  name: string;
+  text: string;
+}
+
 /** A direction as the screens show it: its name and what it does. */
 export interface DirectionView {
   id: Direction;
@@ -247,6 +254,8 @@ export interface CardEntry {
   /** A fighting card's main direction and second trait, with their shown names; null without. */
   direction: DirectionView | null;
   trait: DirectionView | null;
+  /** A T6 fighting card's faction; null on every other card. */
+  faction: FactionView | null;
   /** A fighting card's Ability (a worker's one ability). */
   ability: string;
   /** A fighting card's support effect; empty for a worker (it has one ability). */

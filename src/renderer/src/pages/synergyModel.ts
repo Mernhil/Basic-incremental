@@ -86,7 +86,7 @@ export function synergyView(state: GameState, content: Content, mode: LoadoutMod
     const name = bonusName(b);
     if (b.active)
       bonuses.push({ id: b.id, text: c.bonus(name, b.count, bonusValue(b), b.text), active: true });
-    else if (b.id.startsWith('element:'))
+    else if (b.id.startsWith('element:') || b.id.startsWith('faction:'))
       bonuses.push({ id: b.id, text: c.hint(name, b.count), active: false });
   }
   const tags = new Map<string, TagView[]>();

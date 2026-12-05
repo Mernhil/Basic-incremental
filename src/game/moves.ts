@@ -24,8 +24,9 @@ import { cloneState, type GameState, type OwnedCard } from './state';
  * ultimate on the full gauge (today's signature attack, plus effects). A Wood to Prismatic card is
  * its weapon plus its direction (DESIGN.md Every card has a direction): the weapon type's kit gives
  * the ultimate, the direction the skill and a passive line, both growing with the tier; a second
- * trait adds another direction's passive at a share. A T6 or Heirloom card has its own named moves,
- * built from the kit, its element and its side.
+ * trait adds another direction's passive at a share. A T6 card is weapon, direction, element and
+ * faction: its own named moves, its direction's skill and passive on Prismatic's step, its element's
+ * and side's layers. An Heirloom has no direction yet: its kit, trigger and chain.
  *
  * The fight deals effects as their average, the way it deals crits (combat.ts `critFactor`): an
  * effect that lasts `seconds` out of every `period` counts for that share of the time, and a one-off
@@ -96,6 +97,9 @@ const HEALING: readonly MoveEffect['kind'][] = ['heal', 'shield', 'regen', 'drai
 /** Effects the shield power (`move.shieldPower`) strengthens. */
 const SHIELDING: readonly MoveEffect['kind'][] = ['shield', 'ward'];
 
+/** The debuffs on the enemy that last a time: `move.debuffSeconds` lengthens these. */
+const TIMED_DEBUFFS: readonly MoveEffect['kind'][] = ['wound', 'expose', 'weaken', 'mark'];
+
 /** One move's effects with each kind and target once (its kit, layers and twist merged). */
 export function mergeEffects(list: readonly MoveEffect[]): MoveEffect[] {
   const out: MoveEffect[] = [];
@@ -135,6 +139,7 @@ function scaled(
   seconds: number,
   healPower = 1,
   shieldPower = 1,
+  debuffSeconds = 1,
 ): MoveEffect[] {
   return mergeEffects(list).map((e) => ({
     ...e,
@@ -143,7 +148,14 @@ function scaled(
       value *
       (HEALING.includes(e.kind) ? healPower : 1) *
       (SHIELDING.includes(e.kind) ? shieldPower : 1),
-    ...(e.seconds !== undefined && e.seconds > 0 ? { seconds: e.seconds * seconds } : {}),
+    ...(e.seconds !== undefined && e.seconds > 0
+      ? {
+          seconds:
+            e.seconds *
+            seconds *
+            (e.on === 'enemy' && TIMED_DEBUFFS.includes(e.kind) ? debuffSeconds : 1),
+        }
+      : {}),
   }));
 }
 
@@ -175,8 +187,10 @@ export function cardMoves(
   const seconds = tier.seconds * lean.seconds * lasts;
   const heal = Math.max(0, stat('move.healPower', rules.healPower));
   const shield = Math.max(0, stat('move.shieldPower', 1));
+  const debuff = Math.max(0, stat('move.debuffSeconds', 1));
   // The ladder (the skill ladder, user 2026-11-28): Wood to Prismatic carry their own step; a
-  // T6 or Heirloom card stands on Prismatic's, adds its trigger and, as an Heirloom, its chain.
+  // T6 or Heirloom card stands on Prismatic's. A T6 card has a direction, whose passive stands
+  // where the kit's trigger was; an Heirloom has none yet and keeps its trigger and its chain.
   const stepTier = top ? 'prismatic' : (card.tier as keyof typeof kit.ladder);
   const step = kit.ladder[stepTier];
   // The direction gives the skill (its name, timer, hit and effects by tier); a card without one
@@ -185,7 +199,7 @@ export function cardMoves(
   const dir = direction ? rules.directions[direction] : null;
   const skillBase = dir ? dir.skill : kit.skill;
   const skillStep = dir ? (stepTier === 'wood' ? [] : dir.ladder[stepTier]) : step.skill;
-  const trigger = top ? kit.trigger : { skill: [], ult: [] };
+  const trigger = top && !dir ? kit.trigger : { skill: [], ult: [] };
   const chain = card.tier === 'heirloom' ? kit.chain : { skill: [], ult: [] };
 
   let skill: ResolvedSkill | null = null;
@@ -201,6 +215,7 @@ export function cardMoves(
         seconds,
         heal,
         shield,
+        debuff,
       ),
       open: owned?.skillOpen === true,
     };
@@ -224,6 +239,7 @@ export function cardMoves(
     seconds,
     heal,
     shield,
+    debuff,
   );
   const passiveOf = (d: Direction, share: number, trait: boolean): ResolvedPassive => ({
     direction: d,
