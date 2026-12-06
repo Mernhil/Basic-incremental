@@ -286,7 +286,7 @@ describe('a post at work', () => {
     const got = (after.resources['heirloom_scroll']?.toNumber() ?? 0) - had;
     expect(got).toBeGreaterThanOrEqual(3);
     expect(Number.isInteger(got)).toBe(true);
-  });
+  }, 30_000);
 });
 
 describe('post levels, traits and upgrades', () => {

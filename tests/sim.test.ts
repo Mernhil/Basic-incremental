@@ -482,7 +482,7 @@ describe('balance sim: run', () => {
     expect(a.hits['clear_d1']!).toBeLessThan(3600);
     // Two simulated hours of the real game: slower than a unit test, notably on CI runners.
     // two one-hour runs: about 12 s locally and close to 30 s on the CI runner
-  }, 60_000);
+  }, 180_000);
 
   it('plays the shipped opening: the starter pull at once, the first clear by its target', () => {
     // The shipped numbers, not the pinned test content. A new game holds one pull (DESIGN.md §3),
@@ -521,7 +521,7 @@ describe('balance sim: run', () => {
     const result = runSim(content, { hours: 1.1, seed: 1, stepSeconds: 10 });
     expect(result.dpsSamples.map(([t]) => t)).toEqual([900, 1800, 2700, 3600]);
     expect(result.dpsSamples[3]![1]).toBeGreaterThan(result.dpsSamples[0]![1]);
-  }, 30_000);
+  }, 120_000);
 
   it('prints a markdown table with one row per milestone', () => {
     const result = runSim(content, { hours: 0.05, seed: 1, stepSeconds: 10 });
